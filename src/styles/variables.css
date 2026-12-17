@@ -1,0 +1,11 @@
+:root {
+  --container-max: 1120px;
+  --narrow-max: 680px;
+  --header-height: 64px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --transition-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-smooth: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}

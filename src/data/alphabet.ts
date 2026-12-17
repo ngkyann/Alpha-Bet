@@ -1,0 +1,28 @@
+import type { GreekLetterBase } from '../types/app'
+
+export const GREEK_ALPHABET: readonly GreekLetterBase[] = [
+  { id: 'alpha', name: 'Alpha', symbol: 'Α', lowercase: 'α', order: 1 },
+  { id: 'beta', name: 'Beta', symbol: 'Β', lowercase: 'β', order: 2 },
+  { id: 'gamma', name: 'Gamma', symbol: 'Γ', lowercase: 'γ', order: 3 },
+  { id: 'delta', name: 'Delta', symbol: 'Δ', lowercase: 'δ', order: 4 },
+  { id: 'epsilon', name: 'Epsilon', symbol: 'Ε', lowercase: 'ε', order: 5 },
+  { id: 'zeta', name: 'Zeta', symbol: 'Ζ', lowercase: 'ζ', order: 6 },
+  { id: 'eta', name: 'Eta', symbol: 'Η', lowercase: 'η', order: 7 },
+  { id: 'theta', name: 'Theta', symbol: 'Θ', lowercase: 'θ', order: 8 },
+  { id: 'iota', name: 'Iota', symbol: 'Ι', lowercase: 'ι', order: 9 },
+  { id: 'kappa', name: 'Kappa', symbol: 'Κ', lowercase: 'κ', order: 10 },
+  { id: 'lambda', name: 'Lambda', symbol: 'Λ', lowercase: 'λ', order: 11 },
+  { id: 'mu', name: 'Mu', symbol: 'Μ', lowercase: 'μ', order: 12 },
+  { id: 'nu', name: 'Nu', symbol: 'Ν', lowercase: 'ν', order: 13 },
+  { id: 'xi', name: 'Xi', symbol: 'Ξ', lowercase: 'ξ', order: 14 },
+  { id: 'omicron', name: 'Omicron', symbol: 'Ο', lowercase: 'ο', order: 15 },
+  { id: 'pi', name: 'Pi', symbol: 'Π', lowercase: 'π', order: 16 },
+  { id: 'rho', name: 'Rho', symbol: 'Ρ', lowercase: 'ρ', order: 17 },
+  { id: 'sigma', name: 'Sigma', symbol: 'Σ', lowercase: 'σ', order: 18 },
+  { id: 'tau', name: 'Tau', symbol: 'Τ', lowercase: 'τ', order: 19 },
+  { id: 'upsilon', name: 'Upsilon', symbol: 'Υ', lowercase: 'υ', order: 20 },
+  { id: 'phi', name: 'Phi', symbol: 'Φ', lowercase: 'φ', order: 21 },
+  { id: 'chi', name: 'Chi', symbol: 'Χ', lowercase: 'χ', order: 22 },
+  { id: 'psi', name: 'Psi', symbol: 'Ψ', lowercase: 'ψ', order: 23 },
+  { id: 'omega', name: 'Omega', symbol: 'Ω', lowercase: 'ω', order: 24 },
+]
