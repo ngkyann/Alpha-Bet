@@ -77,7 +77,7 @@ a {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 15px;
@@ -85,15 +85,22 @@ a {
   flex-shrink: 0;
 }
 
-.brand-mark {
+.brand-logo {
   width: 34px;
   height: 34px;
-  display: grid;
-  place-items: center;
   border-radius: 10px;
-  background: var(--text);
-  color: var(--surface);
-  font: 700 21px/1 var(--font-display);
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+}
+
+.brand:hover .brand-logo {
+  transform: scale(1.08) rotate(-2deg);
+  box-shadow: 0 6px 16px rgba(79, 97, 196, 0.28);
+}
+
+.brand:active .brand-logo {
+  transform: scale(0.95);
 }
 
 .topbar-right {
@@ -134,21 +141,46 @@ a {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-/* Language Switcher */
+/* Language Switcher with Sliding Pill */
 .lang-toggle {
-  display: inline-flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   padding: 3px;
-  gap: 2px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card-bg);
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.lang-slider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+  transition: transform 280ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+.lang-toggle[data-lang='vi'] .lang-slider {
+  transform: translateX(0%);
+}
+
+.lang-toggle[data-lang='en'] .lang-slider {
+  transform: translateX(100%);
 }
 
 .lang-option {
+  position: relative;
+  z-index: 1;
   min-height: 30px;
-  padding: 0 9px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -157,15 +189,18 @@ a {
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition: color 220ms ease, transform 160ms ease;
 }
 
 .lang-option:hover {
   color: var(--text);
 }
 
+.lang-option:active {
+  transform: scale(0.94);
+}
+
 .lang-option.is-active {
-  background: var(--text);
   color: var(--surface);
 }
 
@@ -222,6 +257,32 @@ a {
   max-width: var(--container-max);
   margin: 0 auto;
   padding: 0 clamp(16px, 3vw, 36px);
+}
+
+.page-enter {
+  animation: alphaPageEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes alphaPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes alphaCardZoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .subpage-container {
@@ -503,13 +564,26 @@ a {
   border-radius: var(--radius-lg);
   background: var(--card-bg-elevated);
   box-shadow: var(--shadow-card);
-  transition: transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
+  animation: alphaCardZoomIn 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(min(var(--item-index, 0), 8) * 45ms);
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .spotlight-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-4px) scale(1.022);
   border-color: var(--line-strong);
   box-shadow: var(--shadow-hover);
+}
+
+.spotlight-card:hover .app-emblem {
+  transform: scale(1.07);
+}
+
+.spotlight-card:active {
+  transform: scale(0.985);
 }
 
 .spotlight-card.is-live {
@@ -663,6 +737,7 @@ a {
   border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: var(--surface);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-emblem.is-sm {
@@ -726,18 +801,29 @@ a {
   background: var(--card-muted-bg);
   cursor: pointer;
   text-align: center;
-  transition: transform var(--transition-smooth), border-color var(--transition-smooth), background-color var(--transition-smooth), box-shadow var(--transition-smooth);
+  animation: alphaCardZoomIn 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(min(var(--item-index, 0), 14) * 18ms);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .alphabet-item:hover {
-  transform: translateY(-3px);
+  transform: translateY(-4px) scale(1.055);
   border-color: var(--line-strong);
-  background: var(--card-bg);
-  box-shadow: var(--shadow-card);
+  background: var(--card-bg-elevated);
+  box-shadow: var(--shadow-hover);
+  z-index: 2;
+}
+
+.alphabet-item:hover .greek-letter {
+  transform: scale(1.08);
 }
 
 .alphabet-item:active {
-  transform: scale(0.97);
+  transform: scale(0.95);
 }
 
 .alphabet-item.is-available {
@@ -802,7 +888,7 @@ a {
     -1px -1px 0 var(--raised-light),
     -3px -3px 7px var(--raised-light),
     3px 3px 7px var(--raised-dark);
-  transition: color var(--transition-fast);
+  transition: color var(--transition-fast), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .alphabet-item.is-available:hover .greek-letter {
@@ -1076,12 +1162,21 @@ a {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow 240ms ease;
 }
 
 .switcher-item:hover {
   border-color: var(--line-strong);
-  transform: translateY(-1px);
+  transform: translateY(-2px) scale(1.018);
+  box-shadow: var(--shadow-card);
+}
+
+.switcher-item:active {
+  transform: scale(0.985);
 }
 
 .switcher-item.is-current {
@@ -1251,6 +1346,20 @@ a {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color var(--transition-fast),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.platform-card:hover {
+  transform: translateY(-2px) scale(1.015);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-card);
+}
+
+.platform-card:active {
+  transform: scale(0.985);
 }
 
 .platform-card.is-recommended {
@@ -1369,7 +1478,69 @@ a {
   }
 }
 
-/* Quick Sheet (Modal on PC/Laptop, Bottom Sheet on Mobile) */
+/* Quick Sheet (Fluid Modal on PC/Laptop, Slide-up Bottom Sheet on Mobile) */
+@keyframes sheetBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetBackdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheetModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.93) translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sheetModalOut {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+}
+
+@keyframes sheetSlideUpIn {
+  from {
+    opacity: 0.9;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetSlideDownOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0.9;
+    transform: translateY(100%);
+  }
+}
+
 .sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -1381,6 +1552,11 @@ a {
   background: var(--backdrop);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  animation: sheetBackdropIn 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sheet-backdrop.is-closing {
+  animation: sheetBackdropOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .quick-sheet {
@@ -1393,6 +1569,11 @@ a {
   border-radius: var(--radius-xl);
   background: var(--card-bg-elevated);
   box-shadow: var(--shadow-sheet);
+  animation: sheetModalIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.quick-sheet.is-closing {
+  animation: sheetModalOut 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .sheet-handle-wrap {
@@ -1459,15 +1640,11 @@ a {
   color: var(--text);
 }
 
-.footer-mark {
+.footer-logo {
   width: 22px;
   height: 22px;
-  display: grid;
-  place-items: center;
   border-radius: 6px;
-  background: var(--text);
-  color: var(--surface);
-  font: 700 13px/1 var(--font-display);
+  flex-shrink: 0;
 }
 
 .footer-tagline {

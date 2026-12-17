@@ -1,14 +1,21 @@
+import type { CSSProperties } from 'react'
 import { useLanguage } from '../../hooks/useLanguage'
 import { formatOrder, getPlatformLabel } from '../../services/appRegistry'
 import type { GreekApp } from '../../types/app'
 
 interface AlphabetItemProps {
   app: GreekApp
+  index?: number
   isWebLive?: boolean
   onSelect: (app: GreekApp) => void
 }
 
-export function AlphabetItem({ app, isWebLive = false, onSelect }: AlphabetItemProps) {
+export function AlphabetItem({
+  app,
+  index = 0,
+  isWebLive = false,
+  onSelect,
+}: AlphabetItemProps) {
   const { t } = useLanguage()
   const statusLabel = !app.available
     ? t.status.comingSoon
@@ -16,9 +23,12 @@ export function AlphabetItem({ app, isWebLive = false, onSelect }: AlphabetItemP
       ? t.status.webLive
       : app.platforms.map(getPlatformLabel).join(' · ')
 
+  const style = { '--item-index': index } as CSSProperties
+
   return (
     <button
       type="button"
+      style={style}
       className={`alphabet-item ${app.available ? 'is-available' : 'is-unavailable'} ${
         isWebLive ? 'is-live' : ''
       }`}

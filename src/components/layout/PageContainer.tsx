@@ -19,7 +19,7 @@ export function PageContainer({
     }
   }, [title])
 
-  const classes = ['container', subpage ? 'subpage-container' : '', className]
+  const classes = ['container', 'page-enter', subpage ? 'subpage-container' : '', className]
     .filter(Boolean)
     .join(' ')
 

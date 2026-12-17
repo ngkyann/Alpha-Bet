@@ -6,9 +6,11 @@ export function LanguageToggle() {
   return (
     <div
       className="lang-toggle"
+      data-lang={lang}
       role="group"
       aria-label={t.language.switchLabel}
     >
+      <span className="lang-slider" aria-hidden="true" />
       <button
         type="button"
         className={`lang-option ${lang === 'vi' ? 'is-active' : ''}`}

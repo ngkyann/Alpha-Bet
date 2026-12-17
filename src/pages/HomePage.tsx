@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Sparkles } from 'lucide-react'
 import { AlphabetGrid } from '../components/alphabet/AlphabetGrid'
 import { AlphabetSearch, type FilterChipOption } from '../components/alphabet/AlphabetSearch'
@@ -210,7 +210,7 @@ export function HomePage() {
           </div>
 
           <div className="spotlight-grid">
-            {AVAILABLE_APPS.map((app) => {
+            {AVAILABLE_APPS.map((app, index) => {
               const webInfo = liveWebMap[app.id]
               const isWebLive = webInfo?.status === 'live'
               const description = webInfo?.description ?? getAppDescription(app, t)
@@ -218,6 +218,7 @@ export function HomePage() {
               return (
                 <article
                   key={app.id}
+                  style={{ '--item-index': index } as CSSProperties}
                   className={`spotlight-card ${isWebLive ? 'is-live' : ''}`}
                 >
                   <div className="spotlight-header-row">

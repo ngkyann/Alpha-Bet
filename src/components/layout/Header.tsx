@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
 import { useLanguage } from '../../hooks/useLanguage'
+import { BrandLogo } from '../ui/BrandLogo'
 import { LanguageToggle } from '../ui/LanguageToggle'
 import { ThemeToggle } from '../ui/ThemeToggle'
 
@@ -16,9 +17,7 @@ export function Header() {
     <header className="topbar">
       <div className="topbar-inner">
         <Link to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            {SITE_META.brandMark}
-          </span>
+          <BrandLogo className="brand-logo" />
           <span className="brand-name">{SITE_META.brandName}</span>
         </Link>
 

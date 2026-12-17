@@ -32,10 +32,11 @@ export function AlphabetGrid({
 
   return (
     <div className="alphabet-grid">
-      {apps.map((app) => (
+      {apps.map((app, index) => (
         <AlphabetItem
           key={app.id}
           app={app}
+          index={index}
           isWebLive={liveWebIds.has(app.id)}
           onSelect={onSelect}
         />

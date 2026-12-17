@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Clock, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useWebBuildInfo } from '../../hooks/useAppLiveInfo'
@@ -20,11 +20,38 @@ interface AppQuickSheetProps {
   onClose: () => void
 }
 
+const EXIT_DURATION_MS = 220
+
 export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
   const { t } = useLanguage()
   const closeBtnRef = useRef<HTMLButtonElement>(null)
+  const closeTimerRef = useRef<number | null>(null)
+  const [isClosing, setIsClosing] = useState(false)
   const webInfo = useWebBuildInfo(app ?? undefined)
   const device = useMemo(() => detectDeviceContext(), [])
+
+  const requestClose = useCallback(() => {
+    if (isClosing) return
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) {
+      onClose()
+      return
+    }
+    setIsClosing(true)
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null
+      setIsClosing(false)
+      onClose()
+    }, EXIT_DURATION_MS)
+  }, [isClosing, onClose])
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (!app) return
@@ -36,7 +63,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose()
+        requestClose()
       }
     }
 
@@ -46,7 +73,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
       window.removeEventListener('keydown', handleKeyDown)
       previousFocused?.focus?.()
     }
-  }, [app, onClose])
+  }, [app, requestClose])
 
   if (!app) return null
 
@@ -56,16 +83,16 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
 
   return (
     <div
-      className="sheet-backdrop"
+      className={`sheet-backdrop ${isClosing ? 'is-closing' : 'is-open'}`}
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
-          onClose()
+          requestClose()
         }
       }}
     >
       <section
-        className="quick-sheet"
+        className={`quick-sheet ${isClosing ? 'is-closing' : 'is-open'}`}
         role="dialog"
         aria-modal="true"
         aria-label={t.sheet.appDetailsAria(app.name)}
@@ -81,7 +108,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
           <IconButton
             label={t.sheet.closeDetails}
             className="sheet-close-btn"
-            onClick={onClose}
+            onClick={requestClose}
             ref={closeBtnRef}
           >
             <X size={18} />
@@ -143,7 +170,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
           <div className="sheet-coming-soon">
             <p className="sheet-coming-copy">{t.sheet.comingSoonBody(app.name)}</p>
             <div className="sheet-secondary-row">
-              <Button variant="primary" onClick={onClose}>
+              <Button variant="primary" onClick={requestClose}>
                 {t.actions.done}
               </Button>
               <Link to={`/verify/${app.id}`} className="btn btn-secondary" onClick={onClose}>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
 import { useLanguage } from '../../hooks/useLanguage'
+import { BrandLogo } from '../ui/BrandLogo'
 
 export function Footer() {
   const { t } = useLanguage()
@@ -9,9 +10,7 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-inner">
         <Link to="/" className="footer-brand">
-          <span className="footer-mark" aria-hidden="true">
-            {SITE_META.brandMark}
-          </span>
+          <BrandLogo className="footer-logo" />
           <span>{SITE_META.brandName}</span>
         </Link>
         <p className="footer-tagline">{t.footer.tagline}</p>
