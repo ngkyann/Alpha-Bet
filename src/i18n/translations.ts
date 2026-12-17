@@ -1,0 +1,603 @@
+export type Language = 'vi' | 'en'
+
+export interface Translations {
+  htmlLang: Language
+  nav: {
+    directory: string
+    about: string
+    primaryNavLabel: string
+  }
+  theme: {
+    system: string
+    light: string
+    dark: string
+    ariaLabel: (label: string) => string
+    title: (label: string) => string
+  }
+  language: {
+    switchLabel: string
+    viName: string
+    enName: string
+  }
+  footer: {
+    tagline: string
+    copyright: string
+  }
+  titles: {
+    home: string
+    about: string
+    notFound: string
+    appNotFound: string
+    appComingSoon: (name: string) => string
+    verify: (name: string) => string
+    downloadsUnavailable: string
+    install: (name: string) => string
+    webUnavailable: string
+    launching: (name: string) => string
+    webStatus: (name: string) => string
+  }
+  home: {
+    eyebrow: string
+    headline: string
+    subtitle: string
+    activeCount: string
+    slotsCount: string
+    liveWebCount: string
+    searchPlaceholder: string
+    searchLabel: string
+    clearSearch: string
+    filterLabel: string
+    filters: {
+      all: string
+      available: string
+      web: string
+      android: string
+      windows: string
+    }
+    spotlightEyebrow: string
+    spotlightHeading: string
+    activeTag: (count: string) => string
+    directoryEyebrow: string
+    directoryHeading: string
+    emptyQuery: (query: string) => string
+    emptyFilter: string
+    resetFilters: string
+  }
+  actions: {
+    open: string
+    download: string
+    info: string
+    done: string
+    infoPage: string
+    backToDirectory: string
+    backToApp: (name: string) => string
+    returnToDirectory: string
+    exploreDirectory: string
+    openAlpha: string
+  }
+  status: {
+    comingSoon: string
+    webLive: string
+    liveOnWeb: string
+    androidApk: string
+    available: string
+    checking: string
+    liveAndReady: string
+    liveAndReadyAt: (id: string) => string
+    pendingBuild: string
+    notAvailable: string
+    pendingUpload: string
+    pendingUploadTitle: string
+  }
+  platforms: {
+    web: string
+    android: string
+    windows: string
+    webApp: string
+    androidApk: string
+    androidPackageDetail: string
+    windowsMsiDetail: string
+    windowsArchiveDetail: string
+    yourDevice: string
+    webBrowser: string
+    webOrAndroid: string
+    webOrWindows: string
+    androidDeviceRecommended: string
+    onlyTarget: (targets: string) => string
+    notYetReleased: string
+  }
+  descriptions: {
+    androidOnly: string
+    webOnly: string
+    multiPlatform: string
+    reservedSlot: string
+    versionInEcosystem: (version: string) => string
+  }
+  sheet: {
+    appDetailsAria: (name: string) => string
+    closeDetails: string
+    applicationEyebrow: string
+    roadmapEyebrow: string
+    comingSoonBody: (name: string) => string
+  }
+  labels: {
+    version: string
+    platforms: string
+    webRuntime: string
+    recommended: string
+    releases: string
+    githubReleases: string
+    supportedPlatformsAria: string
+  }
+  verify: {
+    notFoundEyebrow: string
+    notFoundTitle: string
+    notFoundBody: (id: string) => string
+    comingSoonBody: string
+    infoEyebrow: string
+    infoSubtitle: string
+    checkingBundle: string
+    finePrint: string
+  }
+  install: {
+    eyebrow: string
+    unavailableTitle: string
+    unavailableBody: string
+    subtitle: (version: string) => string
+    noPackages: (name: string) => string
+    webBannerTitle: string
+    webBannerCopy: string
+    finePrintPrefix: string
+    finePrintFallback: string
+  }
+  webApp: {
+    eyebrow: string
+    unavailableTitle: string
+    unavailableNativeBody: (name: string) => string
+    unavailableGenericBody: string
+    openingLabel: (name: string) => string
+    checkingLabel: (name: string) => string
+    pendingSubtitle: (name: string, id: string) => string
+    pendingNotice: (id: string) => string
+  }
+  about: {
+    eyebrow: string
+    body: string
+    registeredApps: string
+    registeredValue: (active: number, total: number) => string
+    supportedTargets: string
+    adaptiveDisplay: string
+    adaptiveDisplayValue: string
+  }
+  notFound: {
+    eyebrow: string
+    title: string
+    body: string
+  }
+  sidebar: {
+    ariaLabel: string
+    installNotesEyebrow: string
+    platformMatrixEyebrow: string
+    installingTitle: (name: string) => string
+    supportedTargetsTitle: string
+    androidTitle: string
+    androidGuide: string
+    windowsMsiTitle: string
+    windowsMsiGuide: string
+    windowsZipTitle: string
+    windowsZipGuide: string
+    webBrowserTitle: string
+    webMissingGuide: string
+    liveInBrowser: string
+    pendingBuild: string
+    supported: string
+    activeEyebrow: string
+    switchTitle: string
+  }
+}
+
+export const TRANSLATIONS: Record<Language, Translations> = {
+  en: {
+    htmlLang: 'en',
+    nav: {
+      directory: 'Directory',
+      about: 'About',
+      primaryNavLabel: 'Primary navigation',
+    },
+    theme: {
+      system: 'System',
+      light: 'Light',
+      dark: 'Dark',
+      ariaLabel: (label) => `Theme mode: ${label}. Click to switch.`,
+      title: (label) => `Theme: ${label}`,
+    },
+    language: {
+      switchLabel: 'Switch language to Vietnamese',
+      viName: 'Tiếng Việt',
+      enName: 'English',
+    },
+    footer: {
+      tagline: 'Central hub for discovering, opening, and downloading applications in the Alpha ecosystem.',
+      copyright: '© 2026 Alpha-Bet',
+    },
+    titles: {
+      home: 'Alpha-Bet — Application Directory',
+      about: 'About — Alpha-Bet',
+      notFound: 'Page not found — Alpha-Bet',
+      appNotFound: 'Application not found — Alpha-Bet',
+      appComingSoon: (name) => `${name} — Coming soon | Alpha-Bet`,
+      verify: (name) => `${name} — Info | Alpha-Bet`,
+      downloadsUnavailable: 'Downloads unavailable — Alpha-Bet',
+      install: (name) => `${name} Downloads — Alpha-Bet`,
+      webUnavailable: 'Web version unavailable — Alpha-Bet',
+      launching: (name) => `Launching ${name} — Alpha-Bet`,
+      webStatus: (name) => `${name} Web Status — Alpha-Bet`,
+    },
+    home: {
+      eyebrow: 'THE ALPHA ECOSYSTEM',
+      headline: 'Explore the Greek alphabet',
+      subtitle: 'Discover, open, and download applications across the Alpha ecosystem from one unified hub.',
+      activeCount: 'active',
+      slotsCount: 'directory slots',
+      liveWebCount: 'live web',
+      searchPlaceholder: 'Search apps, Greek letters, or platforms...',
+      searchLabel: 'Search applications',
+      clearSearch: 'Clear search',
+      filterLabel: 'Filter applications',
+      filters: {
+        all: 'All',
+        available: 'Available',
+        web: 'Web',
+        android: 'Android',
+        windows: 'Windows',
+      },
+      spotlightEyebrow: 'READY TO ACCESS',
+      spotlightHeading: 'Available applications',
+      activeTag: (count) => `${count} active`,
+      directoryEyebrow: 'DISCOVER',
+      directoryHeading: 'Application directory',
+      emptyQuery: (query) => `No applications matched “${query}”.`,
+      emptyFilter: 'No applications match the selected filter.',
+      resetFilters: 'Reset filters',
+    },
+    actions: {
+      open: 'Open',
+      download: 'Download',
+      info: 'Info',
+      done: 'Done',
+      infoPage: 'Info page',
+      backToDirectory: 'Back to directory',
+      backToApp: (name) => `Back to ${name}`,
+      returnToDirectory: 'Return to directory',
+      exploreDirectory: 'Explore directory',
+      openAlpha: 'Open Alpha',
+    },
+    status: {
+      comingSoon: 'Coming soon',
+      webLive: 'Web Live',
+      liveOnWeb: 'Live on Web',
+      androidApk: 'Android APK',
+      available: 'Available',
+      checking: 'Checking...',
+      liveAndReady: 'Live & ready',
+      liveAndReadyAt: (id) => `Live & ready at /app/${id}/`,
+      pendingBuild: 'Build pending',
+      notAvailable: 'Not available',
+      pendingUpload: 'Pending upload',
+      pendingUploadTitle: 'Release package has not been uploaded yet.',
+    },
+    platforms: {
+      web: 'Web',
+      android: 'Android',
+      windows: 'Windows',
+      webApp: 'Web App',
+      androidApk: 'Android APK',
+      androidPackageDetail: 'Android application package (.apk)',
+      windowsMsiDetail: 'Windows x64 installer (.msi)',
+      windowsArchiveDetail: 'Windows desktop installer / archive',
+      yourDevice: 'Your device',
+      webBrowser: 'Web browser',
+      webOrAndroid: 'Web or Android APK',
+      webOrWindows: 'Web or Windows',
+      androidDeviceRecommended: 'Android APK (your device)',
+      onlyTarget: (targets) => `${targets} only`,
+      notYetReleased: 'Not yet released',
+    },
+    descriptions: {
+      androidOnly: 'Android application package (.apk) in the Alpha ecosystem.',
+      webOnly: 'Web application in the Alpha ecosystem.',
+      multiPlatform: 'Multi-platform application in the Alpha ecosystem.',
+      reservedSlot: 'This slot in the Greek alphabet directory is reserved for a future release.',
+      versionInEcosystem: (version) => `Version ${version} in the Alpha ecosystem.`,
+    },
+    sheet: {
+      appDetailsAria: (name) => `${name} application details`,
+      closeDetails: 'Close details',
+      applicationEyebrow: 'APPLICATION',
+      roadmapEyebrow: 'ROADMAP SLOT',
+      comingSoonBody: (name) =>
+        `${name} has not been released yet. All 24 Greek alphabet slots are mapped in the directory so upcoming tools drop right into place as they launch.`,
+    },
+    labels: {
+      version: 'Version',
+      platforms: 'Platforms',
+      webRuntime: 'Web Runtime',
+      recommended: 'Recommended',
+      releases: 'Releases',
+      githubReleases: 'GitHub Releases',
+      supportedPlatformsAria: 'Supported platforms',
+    },
+    verify: {
+      notFoundEyebrow: 'NOT FOUND',
+      notFoundTitle: 'Application not found',
+      notFoundBody: (id) => `No entry in the Alpha-Bet directory matches “${id}”.`,
+      comingSoonBody:
+        'This application has not been released yet. Explore active applications in the panel beside or return to the full directory.',
+      infoEyebrow: 'APPLICATION INFO',
+      infoSubtitle: 'Review supported platforms and launch or download this application.',
+      checkingBundle: 'Checking web bundle...',
+      finePrint:
+        'Only officially registered builds appear here. You can return to the Alpha-Bet directory at any time.',
+    },
+    install: {
+      eyebrow: 'DOWNLOAD CENTER',
+      unavailableTitle: 'Downloads unavailable',
+      unavailableBody: 'No downloadable packages are published for this entry yet.',
+      subtitle: (version) => `Release v${version} · Official installers & packages`,
+      noPackages: (name) => `No native desktop or mobile packages are configured for ${name}.`,
+      webBannerTitle: 'Run immediately in your browser',
+      webBannerCopy: 'No installation needed — the web build is live.',
+      finePrintPrefix: 'Official installers and packages are served directly from ',
+      finePrintFallback:
+        'Download links automatically activate as soon as release packages are attached to the release directory.',
+    },
+    webApp: {
+      eyebrow: 'WEB APPLICATION',
+      unavailableTitle: 'Web version unavailable',
+      unavailableNativeBody: (name) =>
+        `${name} currently ships as a native package without a web runtime.`,
+      unavailableGenericBody: 'This application does not currently provide a web runtime.',
+      openingLabel: (name) => `Opening ${name} web workspace...`,
+      checkingLabel: (name) => `Checking ${name} web bundle...`,
+      pendingSubtitle: (name, id) =>
+        `The web build for ${name} has not been published to /app/${id}/ yet.`,
+      pendingNotice: (id) =>
+        `Route /app/${id}/ is reserved and waiting for the web build artifacts.`,
+    },
+    about: {
+      eyebrow: 'ABOUT THE PROJECT',
+      body: 'A central hub for discovering, opening, and downloading applications across the Alpha ecosystem. Every entry maps to a slot in the 24-letter Greek alphabet so web apps and cross-platform packages stay organized in one place.',
+      registeredApps: 'Registered applications',
+      registeredValue: (active, total) => `${active} of ${total} letters active`,
+      supportedTargets: 'Supported targets',
+      adaptiveDisplay: 'Adaptive display',
+      adaptiveDisplayValue: 'System, Light & Dark modes',
+    },
+    notFound: {
+      eyebrow: '404 · NOT FOUND',
+      title: "This page doesn't exist.",
+      body: 'The route you requested could not be found in Alpha-Bet.',
+    },
+    sidebar: {
+      ariaLabel: 'Ecosystem details',
+      installNotesEyebrow: 'INSTALL NOTES',
+      platformMatrixEyebrow: 'PLATFORM MATRIX',
+      installingTitle: (name) => `Installing ${name}`,
+      supportedTargetsTitle: 'Supported targets',
+      androidTitle: 'Android (.apk)',
+      androidGuide: 'Download the APK file and allow package installation on your device.',
+      windowsMsiTitle: 'Windows (.msi)',
+      windowsMsiGuide: 'Download and run the Windows x64 .msi installer to set up the desktop app.',
+      windowsZipTitle: 'Windows (.zip)',
+      windowsZipGuide: 'Extract the archive to a local folder and launch the executable.',
+      webBrowserTitle: 'Web browser',
+      webMissingGuide: 'Not yet released for web browsers — use a native build instead.',
+      liveInBrowser: 'Live in browser',
+      pendingBuild: 'Pending build',
+      supported: 'Supported',
+      activeEyebrow: 'ACTIVE IN ALPHA-BET',
+      switchTitle: 'Switch application',
+    },
+  },
+  vi: {
+    htmlLang: 'vi',
+    nav: {
+      directory: 'Danh mục',
+      about: 'Giới thiệu',
+      primaryNavLabel: 'Điều hướng chính',
+    },
+    theme: {
+      system: 'Hệ thống',
+      light: 'Sáng',
+      dark: 'Tối',
+      ariaLabel: (label) => `Giao diện: ${label}. Nhấn để chuyển.`,
+      title: (label) => `Giao diện: ${label}`,
+    },
+    language: {
+      switchLabel: 'Chuyển ngôn ngữ sang tiếng Anh',
+      viName: 'Tiếng Việt',
+      enName: 'English',
+    },
+    footer: {
+      tagline: 'Trung tâm khám phá, mở và tải về các ứng dụng trong hệ sinh thái Alpha.',
+      copyright: '© 2026 Alpha-Bet',
+    },
+    titles: {
+      home: 'Alpha-Bet — Danh mục ứng dụng',
+      about: 'Giới thiệu — Alpha-Bet',
+      notFound: 'Không tìm thấy trang — Alpha-Bet',
+      appNotFound: 'Không tìm thấy ứng dụng — Alpha-Bet',
+      appComingSoon: (name) => `${name} — Sắp ra mắt | Alpha-Bet`,
+      verify: (name) => `${name} — Thông tin | Alpha-Bet`,
+      downloadsUnavailable: 'Chưa có bản tải — Alpha-Bet',
+      install: (name) => `Tải ${name} — Alpha-Bet`,
+      webUnavailable: 'Chưa có bản Web — Alpha-Bet',
+      launching: (name) => `Đang mở ${name} — Alpha-Bet`,
+      webStatus: (name) => `Trạng thái Web ${name} — Alpha-Bet`,
+    },
+    home: {
+      eyebrow: 'HỆ SINH THÁI ALPHA',
+      headline: 'Khám phá bảng chữ cái Hy Lạp',
+      subtitle: 'Khám phá, mở trực tiếp và tải về các ứng dụng trong hệ sinh thái Alpha từ một nơi duy nhất.',
+      activeCount: 'đang chạy',
+      slotsCount: 'mục chữ cái',
+      liveWebCount: 'web trực tuyến',
+      searchPlaceholder: 'Tìm ứng dụng, ký tự Hy Lạp hoặc nền tảng...',
+      searchLabel: 'Tìm kiếm ứng dụng',
+      clearSearch: 'Xóa tìm kiếm',
+      filterLabel: 'Lọc ứng dụng',
+      filters: {
+        all: 'Tất cả',
+        available: 'Khả dụng',
+        web: 'Web',
+        android: 'Android',
+        windows: 'Windows',
+      },
+      spotlightEyebrow: 'SẴN SÀNG TRUY CẬP',
+      spotlightHeading: 'Ứng dụng khả dụng',
+      activeTag: (count) => `${count} khả dụng`,
+      directoryEyebrow: 'KHÁM PHÁ',
+      directoryHeading: 'Danh mục ứng dụng',
+      emptyQuery: (query) => `Không tìm thấy ứng dụng nào cho “${query}”.`,
+      emptyFilter: 'Không có ứng dụng nào khớp bộ lọc đã chọn.',
+      resetFilters: 'Đặt lại bộ lọc',
+    },
+    actions: {
+      open: 'Mở',
+      download: 'Tải',
+      info: 'Thông tin',
+      done: 'Xong',
+      infoPage: 'Trang thông tin',
+      backToDirectory: 'Về danh mục',
+      backToApp: (name) => `Quay lại ${name}`,
+      returnToDirectory: 'Quay về danh mục',
+      exploreDirectory: 'Xem danh mục',
+      openAlpha: 'Mở Alpha',
+    },
+    status: {
+      comingSoon: 'Sắp ra mắt',
+      webLive: 'Web trực tuyến',
+      liveOnWeb: 'Chạy trên Web',
+      androidApk: 'Android APK',
+      available: 'Khả dụng',
+      checking: 'Đang kiểm tra...',
+      liveAndReady: 'Sẵn sàng',
+      liveAndReadyAt: (id) => `Đang chạy tại /app/${id}/`,
+      pendingBuild: 'Chờ phát hành',
+      notAvailable: 'Chưa hỗ trợ',
+      pendingUpload: 'Chưa có tệp',
+      pendingUploadTitle: 'Gói cài đặt chưa được tải lên.',
+    },
+    platforms: {
+      web: 'Web',
+      android: 'Android',
+      windows: 'Windows',
+      webApp: 'Ứng dụng Web',
+      androidApk: 'Android APK',
+      androidPackageDetail: 'Gói cài đặt Android (.apk)',
+      windowsMsiDetail: 'Trình cài đặt Windows x64 (.msi)',
+      windowsArchiveDetail: 'Gói cài đặt Windows',
+      yourDevice: 'Thiết bị của bạn',
+      webBrowser: 'Trình duyệt Web',
+      webOrAndroid: 'Web hoặc Android APK',
+      webOrWindows: 'Web hoặc Windows',
+      androidDeviceRecommended: 'Android APK (thiết bị này)',
+      onlyTarget: (targets) => `Chỉ hỗ trợ ${targets}`,
+      notYetReleased: 'Chưa phát hành',
+    },
+    descriptions: {
+      androidOnly: 'Ứng dụng Android (.apk) trong hệ sinh thái Alpha.',
+      webOnly: 'Ứng dụng Web trong hệ sinh thái Alpha.',
+      multiPlatform: 'Ứng dụng đa nền tảng trong hệ sinh thái Alpha.',
+      reservedSlot: 'Vị trí này trong danh mục Hy Lạp được dành cho bản phát hành sắp tới.',
+      versionInEcosystem: (version) => `Phiên bản ${version} trong hệ sinh thái Alpha.`,
+    },
+    sheet: {
+      appDetailsAria: (name) => `Chi tiết ứng dụng ${name}`,
+      closeDetails: 'Đóng chi tiết',
+      applicationEyebrow: 'ỨNG DỤNG',
+      roadmapEyebrow: 'LỘ TRÌNH',
+      comingSoonBody: (name) =>
+        `${name} chưa được phát hành. Toàn bộ 24 ký tự Hy Lạp đều được đánh dấu sẵn để các công cụ mới bổ sung vào danh mục khi ra mắt.`,
+    },
+    labels: {
+      version: 'Phiên bản',
+      platforms: 'Nền tảng',
+      webRuntime: 'Bản Web',
+      recommended: 'Đề xuất',
+      releases: 'Phát hành',
+      githubReleases: 'GitHub Releases',
+      supportedPlatformsAria: 'Nền tảng hỗ trợ',
+    },
+    verify: {
+      notFoundEyebrow: 'KHÔNG TÌM THẤY',
+      notFoundTitle: 'Không tìm thấy ứng dụng',
+      notFoundBody: (id) => `Không có mục nào trong Alpha-Bet khớp với “${id}”.`,
+      comingSoonBody:
+        'Ứng dụng này chưa được phát hành. Bạn có thể chuyển sang các ứng dụng đang hoạt động bên cạnh hoặc quay lại danh mục.',
+      infoEyebrow: 'THÔNG TIN ỨNG DỤNG',
+      infoSubtitle: 'Kiểm tra các nền tảng hỗ trợ và mở trực tiếp hoặc tải gói cài đặt.',
+      checkingBundle: 'Đang kiểm tra bản Web...',
+      finePrint:
+        'Chỉ các bản phát hành chính thức mới hiển thị tại đây. Bạn có thể quay lại danh mục bất cứ lúc nào.',
+    },
+    install: {
+      eyebrow: 'TRUNG TÂM TẢI VỀ',
+      unavailableTitle: 'Chưa có bản tải',
+      unavailableBody: 'Mục này chưa có gói cài đặt nào được phát hành.',
+      subtitle: (version) => `Phiên bản v${version} · Bộ cài đặt chính thức`,
+      noPackages: (name) => `Chưa cấu hình gói cài đặt riêng cho ${name}.`,
+      webBannerTitle: 'Mở ngay trên trình duyệt',
+      webBannerCopy: 'Không cần cài đặt — bản Web đã sẵn sàng.',
+      finePrintPrefix: 'Các bộ cài đặt chính thức được tải trực tiếp từ ',
+      finePrintFallback: 'Liên kết tải về sẽ tự động kích hoạt khi tệp phát hành được gắn lên hệ thống.',
+    },
+    webApp: {
+      eyebrow: 'ỨNG DỤNG WEB',
+      unavailableTitle: 'Chưa hỗ trợ bản Web',
+      unavailableNativeBody: (name) =>
+        `${name} hiện chỉ phát hành gói cài đặt thiết bị và chưa có bản Web.`,
+      unavailableGenericBody: 'Ứng dụng này hiện chưa cung cấp bản chạy trên trình duyệt.',
+      openingLabel: (name) => `Đang mở ${name} trên trình duyệt...`,
+      checkingLabel: (name) => `Đang kiểm tra bản Web ${name}...`,
+      pendingSubtitle: (name, id) =>
+        `Bản Web cho ${name} chưa được đưa lên đường dẫn /app/${id}/.`,
+      pendingNotice: (id) =>
+        `Đường dẫn /app/${id}/ đã được giữ chỗ và đang chờ tệp build Web.`,
+    },
+    about: {
+      eyebrow: 'VỀ DỰ ÁN',
+      body: 'Trung tâm tập trung để khám phá, mở và tải về các ứng dụng thuộc hệ sinh thái Alpha. Mỗi ứng dụng gắn với một chữ cái Hy Lạp trong bộ 24 ký tự để bản Web và gói đa nền tảng luôn gọn gàng tại một chỗ.',
+      registeredApps: 'Ứng dụng đã đăng ký',
+      registeredValue: (active, total) => `${active} / ${total} chữ cái hoạt động`,
+      supportedTargets: 'Nền tảng hỗ trợ',
+      adaptiveDisplay: 'Giao diện thích ứng',
+      adaptiveDisplayValue: 'Theo hệ thống, Sáng & Tối',
+    },
+    notFound: {
+      eyebrow: '404 · KHÔNG TÌM THẤY',
+      title: 'Trang này không tồn tại.',
+      body: 'Đường dẫn bạn truy cập không có trong hệ thống Alpha-Bet.',
+    },
+    sidebar: {
+      ariaLabel: 'Thông tin hệ sinh thái',
+      installNotesEyebrow: 'HƯỚNG DẪN CÀI ĐẶT',
+      platformMatrixEyebrow: 'BẢNG NỀN TẢNG',
+      installingTitle: (name) => `Cài đặt ${name}`,
+      supportedTargetsTitle: 'Nền tảng hỗ trợ',
+      androidTitle: 'Android (.apk)',
+      androidGuide: 'Tải tệp APK và cho phép cài đặt ứng dụng trên thiết bị Android của bạn.',
+      windowsMsiTitle: 'Windows (.msi)',
+      windowsMsiGuide: 'Tải và chạy trình cài đặt Windows x64 (.msi) để cài ứng dụng lên máy.',
+      windowsZipTitle: 'Windows (.zip)',
+      windowsZipGuide: 'Giải nén tệp vào thư mục bất kỳ và mở ứng dụng.',
+      webBrowserTitle: 'Trình duyệt Web',
+      webMissingGuide: 'Chưa phát hành trên trình duyệt — hãy dùng gói cài đặt cho thiết bị.',
+      liveInBrowser: 'Đang chạy trên Web',
+      pendingBuild: 'Chờ bản dựng',
+      supported: 'Có hỗ trợ',
+      activeEyebrow: 'ĐANG HOẠT ĐỘNG',
+      switchTitle: 'Chuyển ứng dụng',
+    },
+  },
+}

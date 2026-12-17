@@ -1,4 +1,5 @@
-import { formatOrder } from '../../services/appRegistry'
+import { useLanguage } from '../../hooks/useLanguage'
+import { formatOrder, getAppDescription } from '../../services/appRegistry'
 import type { GreekApp, WebBuildInfo } from '../../types/app'
 import { AppStatus } from './AppStatus'
 
@@ -17,13 +18,16 @@ export function AppHeader({
   webInfo,
   compact = false,
 }: AppHeaderProps) {
+  const { t } = useLanguage()
   const version = webInfo?.version ?? app.version
   const resolvedSubtitle =
     webInfo?.description ??
     subtitle ??
     (app.available
-      ? `Version ${version ?? '1.0.0'} in the Alpha ecosystem.`
-      : 'This slot in the Greek alphabet directory is reserved for a future release.')
+      ? app.platforms.length === 1 && app.platforms[0] === 'android'
+        ? getAppDescription(app, t)
+        : t.descriptions.versionInEcosystem(version ?? '1.0.0')
+      : t.descriptions.reservedSlot)
 
   return (
     <div className={`app-header ${compact ? 'is-compact' : ''}`}>

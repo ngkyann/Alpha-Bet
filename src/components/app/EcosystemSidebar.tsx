@@ -1,5 +1,6 @@
 import { ArrowUpRight, CheckCircle2, Globe, Laptop, MinusCircle, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useLanguage } from '../../hooks/useLanguage'
 import { AVAILABLE_APPS, formatOrder, getDownloadFileName, getPlatformLabel } from '../../services/appRegistry'
 import type { GreekApp, WebBuildStatus } from '../../types/app'
 
@@ -14,6 +15,7 @@ export function EcosystemSidebar({
   webStatus,
   mode = 'verify',
 }: EcosystemSidebarProps) {
+  const { t } = useLanguage()
   const androidFileName = currentApp ? getDownloadFileName(currentApp, 'android') : ''
   const windowsFileName = currentApp ? getDownloadFileName(currentApp, 'windows') : ''
   const isWindowsMsi = windowsFileName.toLowerCase().endsWith('.msi')
@@ -22,71 +24,71 @@ export function EcosystemSidebar({
     ? [
         {
           id: 'web',
-          label: 'Web App',
+          label: t.platforms.webApp,
           Icon: Globe,
           supported: currentApp.platforms.includes('web'),
           detail: !currentApp.platforms.includes('web')
-            ? 'Not available'
+            ? t.status.notAvailable
             : webStatus === 'live'
-              ? 'Live in browser'
+              ? t.sidebar.liveInBrowser
               : webStatus === 'pending'
-                ? 'Pending build'
-                : 'Supported',
+                ? t.sidebar.pendingBuild
+                : t.sidebar.supported,
         },
         {
           id: 'android',
-          label: 'Android APK',
+          label: t.platforms.androidApk,
           Icon: Smartphone,
           supported: currentApp.platforms.includes('android'),
           detail: currentApp.platforms.includes('android')
             ? androidFileName
-            : 'Not available',
+            : t.status.notAvailable,
         },
         {
           id: 'windows',
-          label: 'Windows',
+          label: t.platforms.windows,
           Icon: Laptop,
           supported: currentApp.platforms.includes('windows'),
           detail: currentApp.platforms.includes('windows')
             ? windowsFileName
-            : 'Not available',
+            : t.status.notAvailable,
         },
       ]
     : []
 
   return (
-    <aside className="companion-column" aria-label="Ecosystem details">
+    <aside className="companion-column" aria-label={t.sidebar.ariaLabel}>
       {currentApp && currentApp.available && (
         <section className="panel-card companion-card">
           <span className="eyebrow">
-            {mode === 'install' ? 'INSTALL NOTES' : 'PLATFORM MATRIX'}
+            {mode === 'install' ? t.sidebar.installNotesEyebrow : t.sidebar.platformMatrixEyebrow}
           </span>
           <h2 className="companion-title">
-            {mode === 'install' ? `Installing ${currentApp.name}` : 'Supported targets'}
+            {mode === 'install'
+              ? t.sidebar.installingTitle(currentApp.name)
+              : t.sidebar.supportedTargetsTitle}
           </h2>
 
           {mode === 'install' ? (
             <ul className="guide-list">
               {currentApp.platforms.includes('android') && (
                 <li>
-                  <strong>Android (.apk)</strong>
-                  <span>Download the APK file and allow package installation on your device.</span>
+                  <strong>{t.sidebar.androidTitle}</strong>
+                  <span>{t.sidebar.androidGuide}</span>
                 </li>
               )}
               {currentApp.platforms.includes('windows') && (
                 <li>
-                  <strong>{isWindowsMsi ? 'Windows (.msi)' : 'Windows (.zip)'}</strong>
+                  <strong>{isWindowsMsi ? t.sidebar.windowsMsiTitle : t.sidebar.windowsZipTitle}</strong>
                   <span>
-                    {isWindowsMsi
-                      ? 'Download and run the Windows x64 .msi installer to set up the desktop app.'
-                      : 'Extract the archive to a local folder and launch the executable.'}
+                    {isWindowsMsi ? t.sidebar.windowsMsiGuide : t.sidebar.windowsZipGuide}
                   </span>
                 </li>
               )}
               {!currentApp.platforms.includes('web') && (
                 <li>
-                  <strong>Web browser</strong>
-                  <span>Not yet released for web browsers — use a native build instead.</span>
+                  <strong>{t.sidebar.webBrowserTitle}</strong>
+                  <span>{t.sidebar.webMissingGuide}</span>
                 </li>
               )}
             </ul>
@@ -114,8 +116,8 @@ export function EcosystemSidebar({
       )}
 
       <section className="panel-card companion-card">
-        <span className="eyebrow">ACTIVE IN ALPHA-BET</span>
-        <h2 className="companion-title">Switch application</h2>
+        <span className="eyebrow">{t.sidebar.activeEyebrow}</span>
+        <h2 className="companion-title">{t.sidebar.switchTitle}</h2>
 
         <div className="switcher-list">
           {AVAILABLE_APPS.map((item) => {

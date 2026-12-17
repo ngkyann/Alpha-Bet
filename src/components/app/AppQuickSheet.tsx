@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { CheckCircle2, Clock, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useWebBuildInfo } from '../../hooks/useAppLiveInfo'
+import { useLanguage } from '../../hooks/useLanguage'
 import {
   detectDeviceContext,
   formatOrder,
@@ -20,6 +21,7 @@ interface AppQuickSheetProps {
 }
 
 export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
+  const { t } = useLanguage()
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const webInfo = useWebBuildInfo(app ?? undefined)
   const device = useMemo(() => detectDeviceContext(), [])
@@ -66,7 +68,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
         className="quick-sheet"
         role="dialog"
         aria-modal="true"
-        aria-label={`${app.name} application details`}
+        aria-label={t.sheet.appDetailsAria(app.name)}
       >
         <div className="sheet-handle-wrap" aria-hidden="true">
           <span className="sheet-handle" />
@@ -77,7 +79,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
             {formatOrder(app.order)} / 24 · {app.symbol} {app.lowercase}
           </span>
           <IconButton
-            label="Close details"
+            label={t.sheet.closeDetails}
             className="sheet-close-btn"
             onClick={onClose}
             ref={closeBtnRef}
@@ -88,7 +90,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
 
         <AppHeader
           app={app}
-          eyebrow={app.available ? 'APPLICATION' : 'ROADMAP SLOT'}
+          eyebrow={app.available ? t.sheet.applicationEyebrow : t.sheet.roadmapEyebrow}
           webInfo={webInfo}
           compact
         />
@@ -97,36 +99,36 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
           <>
             <dl className="info-list">
               <div>
-                <dt>Version</dt>
+                <dt>{t.labels.version}</dt>
                 <dd>{webInfo?.version ?? app.version ?? '1.0.0'}</dd>
               </div>
               <div>
-                <dt>Platforms</dt>
+                <dt>{t.labels.platforms}</dt>
                 <dd>{app.platforms.map(getPlatformLabel).join(' · ')}</dd>
               </div>
               {hasWeb && (
                 <div>
-                  <dt>Web Runtime</dt>
+                  <dt>{t.labels.webRuntime}</dt>
                   <dd className={isWebLive ? 'text-live' : 'text-muted'}>
                     {isCheckingWeb ? (
-                      'Checking build...'
+                      t.status.checking
                     ) : isWebLive ? (
                       <span className="inline-status">
                         <CheckCircle2 size={14} aria-hidden="true" />
-                        Live & ready
+                        {t.status.liveAndReady}
                       </span>
                     ) : (
                       <span className="inline-status">
                         <Clock size={14} aria-hidden="true" />
-                        Pending build
+                        {t.status.pendingBuild}
                       </span>
                     )}
                   </dd>
                 </div>
               )}
               <div>
-                <dt>Recommended</dt>
-                <dd>{getRecommendedTarget(app, device)}</dd>
+                <dt>{t.labels.recommended}</dt>
+                <dd>{getRecommendedTarget(app, device, t)}</dd>
               </div>
             </dl>
 
@@ -139,16 +141,13 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
           </>
         ) : (
           <div className="sheet-coming-soon">
-            <p className="sheet-coming-copy">
-              <strong>{app.name}</strong> has not been released yet. All 24 Greek alphabet slots are
-              mapped in the directory so upcoming tools drop right into place as they launch.
-            </p>
+            <p className="sheet-coming-copy">{t.sheet.comingSoonBody(app.name)}</p>
             <div className="sheet-secondary-row">
               <Button variant="primary" onClick={onClose}>
-                Done
+                {t.actions.done}
               </Button>
               <Link to={`/verify/${app.id}`} className="btn btn-secondary" onClick={onClose}>
-                Info page
+                {t.actions.infoPage}
               </Link>
             </div>
           </div>

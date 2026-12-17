@@ -1,3 +1,4 @@
+import { useLanguage } from '../../hooks/useLanguage'
 import { formatOrder, getPlatformLabel } from '../../services/appRegistry'
 import type { GreekApp } from '../../types/app'
 
@@ -8,10 +9,11 @@ interface AlphabetItemProps {
 }
 
 export function AlphabetItem({ app, isWebLive = false, onSelect }: AlphabetItemProps) {
+  const { t } = useLanguage()
   const statusLabel = !app.available
-    ? 'Coming soon'
+    ? t.status.comingSoon
     : isWebLive
-      ? 'Web live'
+      ? t.status.webLive
       : app.platforms.map(getPlatformLabel).join(' · ')
 
   return (
@@ -39,11 +41,11 @@ export function AlphabetItem({ app, isWebLive = false, onSelect }: AlphabetItemP
 
       <span className="availability">
         {!app.available
-          ? 'Coming soon'
+          ? t.status.comingSoon
           : isWebLive
-            ? 'Web Live'
+            ? t.status.webLive
             : app.platforms.length === 1 && app.platforms[0] === 'android'
-              ? 'Android APK'
+              ? t.status.androidApk
               : app.platforms.map(getPlatformLabel).join(' · ')}
       </span>
     </button>

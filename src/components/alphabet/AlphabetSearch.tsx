@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import { Search, X } from 'lucide-react'
+import { useLanguage } from '../../hooks/useLanguage'
 import type { DirectoryFilter } from '../../types/app'
 
 export interface FilterChipOption {
@@ -31,6 +32,8 @@ export const AlphabetSearch = forwardRef<HTMLInputElement, AlphabetSearchProps>(
     },
     ref,
   ) {
+    const { t } = useLanguage()
+
     return (
       <div className="search-controls">
         <div className={`search-box ${inputFocused ? 'is-focused' : ''}`}>
@@ -42,8 +45,8 @@ export const AlphabetSearch = forwardRef<HTMLInputElement, AlphabetSearchProps>(
             onChange={(event) => onQueryChange(event.target.value)}
             onFocus={() => onFocusChange(true)}
             onBlur={() => onFocusChange(false)}
-            placeholder="Search apps, Greek letters, or platforms..."
-            aria-label="Search applications"
+            placeholder={t.home.searchPlaceholder}
+            aria-label={t.home.searchLabel}
             autoComplete="off"
             spellCheck={false}
           />
@@ -52,7 +55,7 @@ export const AlphabetSearch = forwardRef<HTMLInputElement, AlphabetSearchProps>(
               type="button"
               className="search-clear"
               onClick={() => onQueryChange('')}
-              aria-label="Clear search"
+              aria-label={t.home.clearSearch}
             >
               <X size={15} />
             </button>
@@ -63,7 +66,7 @@ export const AlphabetSearch = forwardRef<HTMLInputElement, AlphabetSearchProps>(
           )}
         </div>
 
-        <div className="filter-strip" role="tablist" aria-label="Filter applications">
+        <div className="filter-strip" role="tablist" aria-label={t.home.filterLabel}>
           {filters.map((filter) => {
             const selected = activeFilter === filter.id
             return (

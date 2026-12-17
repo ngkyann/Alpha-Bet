@@ -1,5 +1,6 @@
 import { ArrowUpRight, Download, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useLanguage } from '../../hooks/useLanguage'
 import { getWebLaunchHref } from '../../services/appRegistry'
 import type { GreekApp, WebBuildStatus } from '../../types/app'
 
@@ -24,6 +25,7 @@ export function AppActionBar({
   size = 'sm',
   onNavigate,
 }: AppActionBarProps) {
+  const { t } = useLanguage()
   const hasWeb = app.platforms.includes('web') && webStatus !== 'pending'
   const hasDownloads = app.platforms.some((p) => p === 'android' || p === 'windows')
   const btnSizeClass = size === 'sm' ? 'btn-sm' : ''
@@ -38,7 +40,7 @@ export function AppActionBar({
           href={webHref}
           className={`btn btn-primary ${btnSizeClass} ${!hasDownloads && !showInfoButton ? 'btn-span-all' : !hasDownloads ? 'btn-span-2' : ''}`.trim()}
         >
-          <span>Open</span>
+          <span>{t.actions.open}</span>
           <ArrowUpRight size={15} aria-hidden="true" />
         </a>
       )}
@@ -50,7 +52,7 @@ export function AppActionBar({
           className={`btn ${hasWeb ? 'btn-secondary' : 'btn-primary'} ${btnSizeClass} ${!hasWeb ? (showInfoButton ? 'btn-span-2' : 'btn-span-all') : ''}`.trim()}
         >
           <Download size={15} aria-hidden="true" />
-          <span>Download</span>
+          <span>{t.actions.download}</span>
         </Link>
       )}
 
@@ -61,7 +63,7 @@ export function AppActionBar({
           className={`btn btn-secondary ${btnSizeClass} ${!hasWeb && !hasDownloads ? 'btn-span-all' : ''}`.trim()}
         >
           <Info size={15} aria-hidden="true" />
-          <span>Info</span>
+          <span>{t.actions.info}</span>
         </Link>
       )}
     </div>

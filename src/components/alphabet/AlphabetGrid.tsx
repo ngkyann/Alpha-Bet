@@ -1,3 +1,4 @@
+import { useLanguage } from '../../hooks/useLanguage'
 import type { GreekApp } from '../../types/app'
 import { AlphabetItem } from './AlphabetItem'
 
@@ -16,16 +17,14 @@ export function AlphabetGrid({
   onSelect,
   onReset,
 }: AlphabetGridProps) {
+  const { t } = useLanguage()
+
   if (apps.length === 0) {
     return (
       <div className="empty-state">
-        <p>
-          {query
-            ? `No applications matched “${query}”.`
-            : 'No applications match the selected filter.'}
-        </p>
+        <p>{query ? t.home.emptyQuery(query) : t.home.emptyFilter}</p>
         <button type="button" className="btn btn-secondary btn-sm" onClick={onReset}>
-          Reset filters
+          {t.home.resetFilters}
         </button>
       </div>
     )

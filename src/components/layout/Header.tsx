@@ -1,8 +1,17 @@
-import { NavLink, Link } from 'react-router-dom'
-import { NAV_ITEMS, SITE_META } from '../../data/navigation'
+import { Link, NavLink } from 'react-router-dom'
+import { SITE_META } from '../../data/navigation'
+import { useLanguage } from '../../hooks/useLanguage'
+import { LanguageToggle } from '../ui/LanguageToggle'
 import { ThemeToggle } from '../ui/ThemeToggle'
 
 export function Header() {
+  const { t } = useLanguage()
+
+  const navItems = [
+    { to: '/', label: t.nav.directory },
+    { to: '/about', label: t.nav.about },
+  ] as const
+
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -14,8 +23,8 @@ export function Header() {
         </Link>
 
         <div className="topbar-right">
-          <nav className="nav-links" aria-label="Primary navigation">
-            {NAV_ITEMS.map((item) => (
+          <nav className="nav-links" aria-label={t.nav.primaryNavLabel}>
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -26,6 +35,7 @@ export function Header() {
               </NavLink>
             ))}
           </nav>
+          <LanguageToggle />
           <ThemeToggle />
         </div>
       </div>

@@ -7,29 +7,31 @@ import { PlatformCard } from '../components/app/PlatformCard'
 import { PageContainer } from '../components/layout/PageContainer'
 import { Button } from '../components/ui/Button'
 import { useWebBuildInfo } from '../hooks/useAppLiveInfo'
+import { useLanguage } from '../hooks/useLanguage'
 import { detectDeviceContext, getAppById, getWebLaunchHref } from '../services/appRegistry'
 import type { DownloadPlatform } from '../types/app'
 
 export function InstallPage() {
   const { appId = '' } = useParams()
+  const { t } = useLanguage()
   const app = getAppById(appId)
   const webInfo = useWebBuildInfo(app)
   const device = useMemo(() => detectDeviceContext(), [])
 
   if (!app || !app.available) {
     return (
-      <PageContainer subpage title="Downloads unavailable — Alpha-Bet">
+      <PageContainer subpage title={t.titles.downloadsUnavailable}>
         <Link to="/" className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
-          <span>Back to directory</span>
+          <span>{t.actions.backToDirectory}</span>
         </Link>
         <div className="subpage-layout">
           <section className="panel-card message-panel">
-            <span className="eyebrow">DOWNLOAD CENTER</span>
-            <h1>Downloads unavailable</h1>
-            <p>No downloadable packages are published for this entry yet.</p>
+            <span className="eyebrow">{t.install.eyebrow}</span>
+            <h1>{t.install.unavailableTitle}</h1>
+            <p>{t.install.unavailableBody}</p>
             <Button kind="link" to="/" variant="primary">
-              Back to directory
+              {t.actions.backToDirectory}
             </Button>
           </section>
           <EcosystemSidebar mode="directory" />
@@ -43,18 +45,18 @@ export function InstallPage() {
   )
 
   return (
-    <PageContainer subpage title={`${app.name} Downloads — Alpha-Bet`}>
+    <PageContainer subpage title={t.titles.install(app.name)}>
       <Link to={`/verify/${app.id}`} className="back-link">
         <ArrowLeft size={16} aria-hidden="true" />
-        <span>Back to {app.name}</span>
+        <span>{t.actions.backToApp(app.name)}</span>
       </Link>
 
       <div className="subpage-layout">
         <section className="panel-card">
           <AppHeader
             app={app}
-            eyebrow="DOWNLOAD CENTER"
-            subtitle={`Release v${webInfo?.version ?? app.version ?? '1.0.0'} · Official installers & packages`}
+            eyebrow={t.install.eyebrow}
+            subtitle={t.install.subtitle(webInfo?.version ?? app.version ?? '1.0.0')}
             webInfo={webInfo}
           />
 
@@ -69,20 +71,18 @@ export function InstallPage() {
                 />
               ))
             ) : (
-              <p className="panel-copy">
-                No native desktop or mobile packages are configured for {app.name}.
-              </p>
+              <p className="panel-copy">{t.install.noPackages(app.name)}</p>
             )}
           </div>
 
           {webInfo?.status === 'live' && (
             <div className="web-fallback-banner">
               <div>
-                <strong>Run immediately in your browser</strong>
-                <span>No installation needed — the web build is live.</span>
+                <strong>{t.install.webBannerTitle}</strong>
+                <span>{t.install.webBannerCopy}</span>
               </div>
               <Button kind="anchor" href={getWebLaunchHref(app.id)} variant="primary" className="btn-sm">
-                <span>Open</span>
+                <span>{t.actions.open}</span>
                 <ArrowUpRight size={15} aria-hidden="true" />
               </Button>
             </div>
@@ -91,18 +91,18 @@ export function InstallPage() {
           <p className="fine-print">
             {app.repository ? (
               <>
-                Official installers and packages are served directly from{' '}
+                {t.install.finePrintPrefix}
                 <a
                   href={`${app.repository}/releases`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  GitHub Releases
+                  {t.labels.githubReleases}
                 </a>
                 .
               </>
             ) : (
-              'Download links automatically activate as soon as release packages are attached to the release directory.'
+              t.install.finePrintFallback
             )}
           </p>
         </section>

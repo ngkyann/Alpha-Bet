@@ -6,16 +6,19 @@ import { AppActionBar } from '../components/app/AppActionBar'
 import { AppQuickSheet } from '../components/app/AppQuickSheet'
 import { AppStatus } from '../components/app/AppStatus'
 import { PageContainer } from '../components/layout/PageContainer'
+import { useLanguage } from '../hooks/useLanguage'
 import {
   APPS,
   AVAILABLE_APPS,
   formatOrder,
+  getAppDescription,
   getPlatformLabel,
   probeWebApp,
 } from '../services/appRegistry'
 import type { DirectoryFilter, GreekApp, WebBuildInfo } from '../types/app'
 
 export function HomePage() {
+  const { t } = useLanguage()
   const [query, setQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState<DirectoryFilter>('all')
   const [inputFocused, setInputFocused] = useState(false)
@@ -76,25 +79,25 @@ export function HomePage() {
 
   const filterOptions = useMemo<FilterChipOption[]>(
     () => [
-      { id: 'all', label: 'All', count: APPS.length },
-      { id: 'available', label: 'Available', count: AVAILABLE_APPS.length },
+      { id: 'all', label: t.home.filters.all, count: APPS.length },
+      { id: 'available', label: t.home.filters.available, count: AVAILABLE_APPS.length },
       {
         id: 'web',
-        label: 'Web',
+        label: t.home.filters.web,
         count: APPS.filter((app) => app.platforms.includes('web')).length,
       },
       {
         id: 'android',
-        label: 'Android',
+        label: t.home.filters.android,
         count: APPS.filter((app) => app.platforms.includes('android')).length,
       },
       {
         id: 'windows',
-        label: 'Windows',
+        label: t.home.filters.windows,
         count: APPS.filter((app) => app.platforms.includes('windows')).length,
       },
     ],
-    [],
+    [t],
   )
 
   const liveWebIds = useMemo(() => {
@@ -121,9 +124,9 @@ export function HomePage() {
 
       const statusText = app.available
         ? liveWebIds.has(app.id)
-          ? 'available live'
-          : 'available'
-        : 'coming soon'
+          ? 'available live khả dụng trực tuyến'
+          : 'available khả dụng'
+        : 'coming soon sắp ra mắt'
 
       const haystack = [
         app.name,
@@ -149,25 +152,24 @@ export function HomePage() {
   }
 
   return (
-    <PageContainer title="Alpha-Bet — Application Directory">
+    <PageContainer title={t.titles.home}>
       <section className="hero-panel">
         <div className="hero-intro">
           <span className="eyebrow">
             <span className="eyebrow-dot" aria-hidden="true" />
-            THE ALPHA ECOSYSTEM
+            {t.home.eyebrow}
           </span>
           <h1>
-            Explore the Greek alphabet<span className="accent-dot">.</span>
+            {t.home.headline}
+            <span className="accent-dot">.</span>
           </h1>
-          <p className="hero-copy">
-            Discover, open, and download applications across the Alpha ecosystem from one unified hub.
-          </p>
+          <p className="hero-copy">{t.home.subtitle}</p>
           <div className="hero-stats" aria-label="Ecosystem summary">
             <span>
-              <strong>{formatOrder(AVAILABLE_APPS.length)}</strong> active
+              <strong>{formatOrder(AVAILABLE_APPS.length)}</strong> {t.home.activeCount}
             </span>
             <span>
-              <strong>{APPS.length}</strong> directory slots
+              <strong>{APPS.length}</strong> {t.home.slotsCount}
             </span>
             <span>
               <strong>
@@ -175,7 +177,7 @@ export function HomePage() {
                   ? liveWebIds.size
                   : APPS.filter((app) => app.platforms.includes('web')).length}
               </strong>{' '}
-              live web workspace
+              {t.home.liveWebCount}
             </span>
           </div>
         </div>
@@ -200,21 +202,18 @@ export function HomePage() {
             <div>
               <span className="eyebrow">
                 <Sparkles size={11} aria-hidden="true" />
-                READY TO ACCESS
+                {t.home.spotlightEyebrow}
               </span>
-              <h2 id="spotlight-heading">Available applications</h2>
+              <h2 id="spotlight-heading">{t.home.spotlightHeading}</h2>
             </div>
-            <span className="count">{formatOrder(AVAILABLE_APPS.length)} active</span>
+            <span className="count">{t.home.activeTag(formatOrder(AVAILABLE_APPS.length))}</span>
           </div>
 
           <div className="spotlight-grid">
             {AVAILABLE_APPS.map((app) => {
               const webInfo = liveWebMap[app.id]
               const isWebLive = webInfo?.status === 'live'
-              const description =
-                webInfo?.description ??
-                app.description ??
-                'Application in the Alpha ecosystem.'
+              const description = webInfo?.description ?? getAppDescription(app, t)
 
               return (
                 <article
@@ -243,7 +242,7 @@ export function HomePage() {
                       </div>
                     </div>
 
-                    <div className="spotlight-platforms" aria-label="Supported platforms">
+                    <div className="spotlight-platforms" aria-label={t.labels.supportedPlatformsAria}>
                       {app.platforms.map((platform) => (
                         <span key={platform} className="platform-pill">
                           {getPlatformLabel(platform)}
@@ -269,8 +268,8 @@ export function HomePage() {
       <section className="directory" aria-labelledby="directory-heading">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">DISCOVER</span>
-            <h2 id="directory-heading">Application directory</h2>
+            <span className="eyebrow">{t.home.directoryEyebrow}</span>
+            <h2 id="directory-heading">{t.home.directoryHeading}</h2>
           </div>
           <span className="count">
             {formatOrder(filteredApps.length)} / {APPS.length}

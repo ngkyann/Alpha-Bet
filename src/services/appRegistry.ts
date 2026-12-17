@@ -1,4 +1,5 @@
 import { GREEK_ALPHABET } from '../data/alphabet'
+import type { Translations } from '../i18n/translations'
 import type {
   DeviceContext,
   DeviceOS,
@@ -256,20 +257,41 @@ export function detectDeviceContext(): DeviceContext {
   return { os, isTouchDevice, preferredLabel }
 }
 
-export function getRecommendedTarget(app: GreekApp, device: DeviceContext): string {
+export function getRecommendedTarget(
+  app: GreekApp,
+  device: DeviceContext,
+  t?: Translations,
+): string {
   if (device.os === 'android' && app.platforms.includes('android')) {
-    return app.platforms.includes('web') ? 'Web or Android APK' : 'Android APK (your device)'
+    if (app.platforms.includes('web')) {
+      return t ? t.platforms.webOrAndroid : 'Web or Android APK'
+    }
+    return t ? t.platforms.androidDeviceRecommended : 'Android APK (your device)'
   }
   if (device.os === 'windows' && app.platforms.includes('windows')) {
-    return app.platforms.includes('web') ? 'Web or Windows' : 'Windows'
+    if (app.platforms.includes('web')) {
+      return t ? t.platforms.webOrWindows : 'Web or Windows'
+    }
+    return getPlatformLabel('windows')
   }
   if (app.platforms.includes('web')) {
-    return 'Web browser'
+    return t ? t.platforms.webBrowser : 'Web browser'
   }
   if (app.platforms.length > 0) {
-    return `${app.platforms.map(getPlatformLabel).join(' · ')} only`
+    const targets = app.platforms.map(getPlatformLabel).join(' · ')
+    return t ? t.platforms.onlyTarget(targets) : `${targets} only`
   }
-  return 'Not yet released'
+  return t ? t.platforms.notYetReleased : 'Not yet released'
+}
+
+export function getAppDescription(app: GreekApp, t: Translations): string {
+  if (app.platforms.length === 1 && app.platforms[0] === 'android') {
+    return t.descriptions.androidOnly
+  }
+  if (app.platforms.length === 1 && app.platforms[0] === 'web') {
+    return t.descriptions.webOnly
+  }
+  return app.description ?? t.descriptions.multiPlatform
 }
 
 export function formatBytes(bytes?: number): string | null {
