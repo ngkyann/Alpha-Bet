@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EcosystemSidebar } from '../components/app/EcosystemSidebar'
 import { PageContainer } from '../components/layout/PageContainer'
+import { BrandLogo } from '../components/ui/BrandLogo'
 import { Button } from '../components/ui/Button'
 import { useLanguage } from '../hooks/useLanguage'
 import { APPS, AVAILABLE_APPS, getWebLaunchHref } from '../services/appRegistry'
@@ -18,8 +19,13 @@ export function AboutPage() {
 
       <div className="subpage-layout">
         <section className="panel-card about-card">
-          <span className="eyebrow">{t.about.eyebrow}</span>
-          <h1 className="about-title">Alpha-Bet</h1>
+          <div className="about-header">
+            <BrandLogo className="about-logo" highRes />
+            <div>
+              <span className="eyebrow">{t.about.eyebrow}</span>
+              <h1 className="about-title">Alpha-Bet</h1>
+            </div>
+          </div>
           <p className="panel-copy">{t.about.body}</p>
 
           <dl className="info-list">
