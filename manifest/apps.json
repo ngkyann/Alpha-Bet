@@ -1,0 +1,20 @@
+{
+  "alpha": {
+    "name": "Alpha",
+    "version": "1.0.0",
+    "web": true,
+    "downloads": {
+      "android": true,
+      "windows": true
+    }
+  },
+  "theta": {
+    "name": "Theta",
+    "version": "1.0.0",
+    "web": true,
+    "downloads": {
+      "android": true,
+      "windows": false
+    }
+  }
+}
