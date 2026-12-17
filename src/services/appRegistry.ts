@@ -34,6 +34,17 @@ function resolveDownloadUrls(entry?: ManifestAppEntry): Partial<Record<DownloadP
   return urls
 }
 
+function resolveDescription(entry: ManifestAppEntry, platforms: Platform[]): string {
+  if (entry.description) return entry.description
+  if (platforms.length === 1 && platforms[0] === 'android') {
+    return 'Android application package (.apk) in the Alpha ecosystem.'
+  }
+  if (platforms.length === 1 && platforms[0] === 'web') {
+    return 'Web application in the Alpha ecosystem.'
+  }
+  return 'Multi-platform application in the Alpha ecosystem.'
+}
+
 export const APPS: readonly GreekApp[] = GREEK_ALPHABET.map((letter) => {
   const entry = manifest[letter.id]
   if (!entry) {
@@ -45,13 +56,16 @@ export const APPS: readonly GreekApp[] = GREEK_ALPHABET.map((letter) => {
     }
   }
 
+  const platforms = resolvePlatforms(entry)
+
   return {
     ...letter,
     name: entry.name || letter.name,
     available: true,
     version: entry.version,
-    description: entry.description,
-    platforms: resolvePlatforms(entry),
+    repository: entry.repository,
+    description: resolveDescription(entry, platforms),
+    platforms,
     downloadUrls: resolveDownloadUrls(entry),
   }
 })
@@ -74,6 +88,33 @@ export function getPlatformLabel(platform: Platform): string {
 
 export function getDefaultDownloadFile(appId: string, platform: DownloadPlatform): string {
   return platform === 'android' ? `${appId}.apk` : `${appId}-windows.zip`
+}
+
+export function getDownloadFileName(app: GreekApp, platform: DownloadPlatform): string {
+  const configuredUrl = app.downloadUrls[platform]
+  if (configuredUrl) {
+    const cleanPath = configuredUrl.split('?')[0].split('#')[0]
+    const lastSegment = cleanPath.split('/').pop()
+    if (lastSegment) return lastSegment
+  }
+  return getDefaultDownloadFile(app.id, platform)
+}
+
+export function getDirectDownloadArtifact(
+  app: GreekApp,
+  platform: DownloadPlatform,
+): DownloadArtifactInfo | null {
+  const fileName = getDownloadFileName(app, platform)
+  if (!app.available || !app.platforms.includes(platform)) {
+    return { status: 'unavailable', fileName }
+  }
+
+  const explicitUrl = app.downloadUrls[platform]
+  if (explicitUrl && /^https?:\/\//i.test(explicitUrl)) {
+    return { status: 'ready', url: explicitUrl, fileName }
+  }
+
+  return null
 }
 
 /**
@@ -144,17 +185,13 @@ export function probeDownloadArtifact(
   app: GreekApp,
   platform: DownloadPlatform,
 ): Promise<DownloadArtifactInfo> {
-  const fileName = getDefaultDownloadFile(app.id, platform)
-  if (!app.available || !app.platforms.includes(platform)) {
-    return Promise.resolve({ status: 'unavailable', fileName })
+  const direct = getDirectDownloadArtifact(app, platform)
+  if (direct) {
+    return Promise.resolve(direct)
   }
 
-  const explicitUrl = app.downloadUrls[platform]
-  if (explicitUrl && /^https?:\/\//i.test(explicitUrl)) {
-    return Promise.resolve({ status: 'ready', url: explicitUrl, fileName })
-  }
-
-  const targetUrl = explicitUrl || `/downloads/${app.id}/${fileName}`
+  const fileName = getDownloadFileName(app, platform)
+  const targetUrl = app.downloadUrls[platform] || `/downloads/${app.id}/${fileName}`
   const cacheKey = `${app.id}:${platform}:${targetUrl}`
   const cached = downloadCache.get(cacheKey)
   if (cached) return cached
@@ -217,6 +254,22 @@ export function detectDeviceContext(): DeviceContext {
         : 'Web browser'
 
   return { os, isTouchDevice, preferredLabel }
+}
+
+export function getRecommendedTarget(app: GreekApp, device: DeviceContext): string {
+  if (device.os === 'android' && app.platforms.includes('android')) {
+    return app.platforms.includes('web') ? 'Web or Android APK' : 'Android APK (your device)'
+  }
+  if (device.os === 'windows' && app.platforms.includes('windows')) {
+    return app.platforms.includes('web') ? 'Web or Windows' : 'Windows'
+  }
+  if (app.platforms.includes('web')) {
+    return 'Web browser'
+  }
+  if (app.platforms.length > 0) {
+    return `${app.platforms.map(getPlatformLabel).join(' · ')} only`
+  }
+  return 'Not yet released'
 }
 
 export function formatBytes(bytes?: number): string | null {

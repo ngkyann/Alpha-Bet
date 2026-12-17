@@ -37,7 +37,12 @@ export function AppHeader({
       <div className="app-header-copy">
         <div className="app-header-meta">
           <span className="eyebrow">{eyebrow}</span>
-          <AppStatus available={app.available} webStatus={webInfo?.status} compact />
+          <AppStatus
+            available={app.available}
+            platforms={app.platforms}
+            webStatus={webInfo?.status}
+            compact
+          />
         </div>
         <h1 className="app-title">{app.name}</h1>
         <p className="app-subtitle">{resolvedSubtitle}</p>

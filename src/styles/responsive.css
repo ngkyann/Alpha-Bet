@@ -1,7 +1,43 @@
-/* Tablet & compact laptops */
+/* Standard laptops & small desktops */
+@media (max-width: 1199px) {
+  .alphabet-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Tablets & compact laptops */
 @media (max-width: 960px) {
+  .hero-panel {
+    grid-template-columns: 1fr;
+    padding: 24px 22px;
+    gap: 20px;
+    text-align: center;
+  }
+
+  .hero-intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .hero-copy {
+    margin: 10px auto 14px;
+  }
+
+  .hero-stats,
+  .filter-strip {
+    justify-content: center;
+  }
+
   .alphabet-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .subpage-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
 }
 
@@ -18,20 +54,21 @@
     padding-right: 16px;
   }
 
-  .hero {
-    padding: 26px 0 22px;
+  .hero-panel {
+    margin: 14px 0 22px;
+    padding: 20px 16px;
+    gap: 16px;
+    border-radius: var(--radius-lg);
   }
 
-  .hero h1 {
-    font-size: clamp(28px, 7.6vw, 38px);
+  .hero-intro h1 {
+    font-size: clamp(26px, 7.4vw, 34px);
   }
 
   .hero-copy {
-    margin: 10px auto 18px;
-    font-size: 14px;
+    font-size: 13.5px;
   }
 
-  /* Prevent iOS Safari auto-zoom when focusing inputs */
   .search-box input {
     font-size: 16px;
   }
@@ -51,7 +88,7 @@
   }
 
   .spotlight-section {
-    margin-bottom: 28px;
+    margin-bottom: 26px;
   }
 
   .spotlight-grid {
@@ -61,6 +98,16 @@
 
   .spotlight-card {
     padding: 16px;
+  }
+
+  .spotlight-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .spotlight-platforms {
+    justify-content: flex-start;
   }
 
   .alphabet-grid {
@@ -81,13 +128,14 @@
     font-size: 12.5px;
   }
 
-  .narrow {
-    padding-top: 20px;
+  .subpage-container {
+    padding-top: 18px;
     padding-bottom: 44px;
   }
 
-  .panel-card {
-    padding: 20px 18px;
+  .panel-card,
+  .companion-card {
+    padding: 18px 16px;
     border-radius: var(--radius-lg);
   }
 
@@ -206,6 +254,12 @@
 
   .theme-toggle-label {
     display: none;
+  }
+
+  .app-action-bar .btn-sm {
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 12px;
   }
 }
 

@@ -2,14 +2,14 @@ import { useEffect, type ReactNode } from 'react'
 
 interface PageContainerProps {
   title?: string
-  narrow?: boolean
+  subpage?: boolean
   className?: string
   children: ReactNode
 }
 
 export function PageContainer({
   title,
-  narrow = false,
+  subpage = false,
   className = '',
   children,
 }: PageContainerProps) {
@@ -19,7 +19,9 @@ export function PageContainer({
     }
   }, [title])
 
-  const classes = ['container', narrow ? 'narrow' : '', className].filter(Boolean).join(' ')
+  const classes = ['container', subpage ? 'subpage-container' : '', className]
+    .filter(Boolean)
+    .join(' ')
 
   return <main className={classes}>{children}</main>
 }

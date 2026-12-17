@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
-import { probeDownloadArtifact, probeWebApp } from '../services/appRegistry'
+import {
+  getDirectDownloadArtifact,
+  probeDownloadArtifact,
+  probeWebApp,
+} from '../services/appRegistry'
 import type { DownloadArtifactInfo, DownloadPlatform, GreekApp, WebBuildInfo } from '../types/app'
 
 interface WebBuildState {
@@ -48,9 +52,10 @@ export function useDownloadArtifactInfo(
 ): DownloadArtifactInfo | null {
   const [state, setState] = useState<DownloadState | null>(null)
   const requestKey = app ? `${app.id}:${platform}` : ''
+  const directArtifact = app ? getDirectDownloadArtifact(app, platform) : null
 
   useEffect(() => {
-    if (!app) return
+    if (!app || directArtifact) return
     let cancelled = false
 
     probeDownloadArtifact(app, platform).then((result) => {
@@ -62,9 +67,10 @@ export function useDownloadArtifactInfo(
     return () => {
       cancelled = true
     }
-  }, [app, platform])
+  }, [app, directArtifact, platform])
 
   if (!app) return null
+  if (directArtifact) return directArtifact
   if (state && state.key === requestKey) {
     return state.result
   }

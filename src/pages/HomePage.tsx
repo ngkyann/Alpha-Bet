@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Download, ExternalLink, Info, Sparkles } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Sparkles } from 'lucide-react'
 import { AlphabetGrid } from '../components/alphabet/AlphabetGrid'
 import { AlphabetSearch, type FilterChipOption } from '../components/alphabet/AlphabetSearch'
+import { AppActionBar } from '../components/app/AppActionBar'
 import { AppQuickSheet } from '../components/app/AppQuickSheet'
 import { AppStatus } from '../components/app/AppStatus'
 import { PageContainer } from '../components/layout/PageContainer'
-import { Button } from '../components/ui/Button'
 import {
   APPS,
   AVAILABLE_APPS,
   formatOrder,
   getPlatformLabel,
-  getWebLaunchHref,
   probeWebApp,
 } from '../services/appRegistry'
 import type { DirectoryFilter, GreekApp, WebBuildInfo } from '../types/app'
@@ -25,7 +23,6 @@ export function HomePage() {
   const [liveWebMap, setLiveWebMap] = useState<Record<string, WebBuildInfo>>({})
   const searchInputRef = useRef<HTMLInputElement>(null)
 
-  // Probe live Flutter Web builds once so the hub reflects actual runtime state.
   useEffect(() => {
     let cancelled = false
     Promise.all(
@@ -47,7 +44,6 @@ export function HomePage() {
     }
   }, [])
 
-  // Global "/" shortcut focuses search; Escape clears or blurs when search is focused.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -154,28 +150,48 @@ export function HomePage() {
 
   return (
     <PageContainer title="Alpha-Bet — Application Directory">
-      <section className="hero">
-        <span className="eyebrow">
-          <span className="eyebrow-dot" aria-hidden="true" />
-          THE ALPHA ECOSYSTEM
-        </span>
-        <h1>
-          Explore the Greek alphabet<span className="accent-dot">.</span>
-        </h1>
-        <p className="hero-copy">
-          Discover, launch, and download applications across the Alpha ecosystem from one unified hub.
-        </p>
+      <section className="hero-panel">
+        <div className="hero-intro">
+          <span className="eyebrow">
+            <span className="eyebrow-dot" aria-hidden="true" />
+            THE ALPHA ECOSYSTEM
+          </span>
+          <h1>
+            Explore the Greek alphabet<span className="accent-dot">.</span>
+          </h1>
+          <p className="hero-copy">
+            Discover, open, and download applications across the Alpha ecosystem from one unified hub.
+          </p>
+          <div className="hero-stats" aria-label="Ecosystem summary">
+            <span>
+              <strong>{formatOrder(AVAILABLE_APPS.length)}</strong> active
+            </span>
+            <span>
+              <strong>{APPS.length}</strong> directory slots
+            </span>
+            <span>
+              <strong>
+                {Object.keys(liveWebMap).length > 0
+                  ? liveWebIds.size
+                  : APPS.filter((app) => app.platforms.includes('web')).length}
+              </strong>{' '}
+              live web workspace
+            </span>
+          </div>
+        </div>
 
-        <AlphabetSearch
-          ref={searchInputRef}
-          query={query}
-          onQueryChange={setQuery}
-          activeFilter={activeFilter}
-          onFilterChange={setActiveFilter}
-          filters={filterOptions}
-          inputFocused={inputFocused}
-          onFocusChange={setInputFocused}
-        />
+        <div className="hero-controls">
+          <AlphabetSearch
+            ref={searchInputRef}
+            query={query}
+            onQueryChange={setQuery}
+            activeFilter={activeFilter}
+            onFilterChange={setActiveFilter}
+            filters={filterOptions}
+            inputFocused={inputFocused}
+            onFocusChange={setInputFocused}
+          />
+        </div>
       </section>
 
       {showSpotlight && (
@@ -188,28 +204,24 @@ export function HomePage() {
               </span>
               <h2 id="spotlight-heading">Available applications</h2>
             </div>
-            <span className="count">
-              {formatOrder(AVAILABLE_APPS.length)} active
-            </span>
+            <span className="count">{formatOrder(AVAILABLE_APPS.length)} active</span>
           </div>
 
           <div className="spotlight-grid">
             {AVAILABLE_APPS.map((app) => {
               const webInfo = liveWebMap[app.id]
               const isWebLive = webInfo?.status === 'live'
-              const webHref = getWebLaunchHref(app.id)
-              const hasDownloads = app.platforms.some((p) => p === 'android' || p === 'windows')
               const description =
                 webInfo?.description ??
                 app.description ??
-                'Multi-platform application in the Alpha ecosystem.'
+                'Application in the Alpha ecosystem.'
 
               return (
                 <article
                   key={app.id}
                   className={`spotlight-card ${isWebLive ? 'is-live' : ''}`}
                 >
-                  <div className="spotlight-top">
+                  <div className="spotlight-header-row">
                     <div className="spotlight-identity">
                       <div className="app-emblem is-available is-sm" aria-hidden="true">
                         <span className="app-emblem-glyph">{app.symbol}</span>
@@ -218,67 +230,35 @@ export function HomePage() {
                       <div>
                         <div className="spotlight-title-row">
                           <h3>{app.name}</h3>
-                          <span className="version-tag">v{webInfo?.version ?? app.version ?? '1.0.0'}</span>
+                          <span className="version-tag">
+                            v{webInfo?.version ?? app.version ?? '1.0.0'}
+                          </span>
                         </div>
-                        <AppStatus available={app.available} webStatus={webInfo?.status ?? null} compact />
+                        <AppStatus
+                          available={app.available}
+                          platforms={app.platforms}
+                          webStatus={webInfo?.status ?? null}
+                          compact
+                        />
                       </div>
+                    </div>
+
+                    <div className="spotlight-platforms" aria-label="Supported platforms">
+                      {app.platforms.map((platform) => (
+                        <span key={platform} className="platform-pill">
+                          {getPlatformLabel(platform)}
+                        </span>
+                      ))}
                     </div>
                   </div>
 
                   <p className="spotlight-desc">{description}</p>
 
-                  <div className="spotlight-platforms" aria-label="Supported platforms">
-                    {app.platforms.map((platform) => (
-                      <span key={platform} className="platform-pill">
-                        {getPlatformLabel(platform)}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="spotlight-actions">
-                    {isWebLive ? (
-                      <>
-                        <Button kind="anchor" href={webHref} variant="primary" className="btn-sm">
-                          <span>Open {app.name}</span>
-                          <ArrowUpRight size={15} aria-hidden="true" />
-                        </Button>
-                        <a
-                          href={webHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn-secondary btn-sm btn-icon-only"
-                          aria-label={`Open ${app.name} in new tab`}
-                          title="Open in new tab"
-                        >
-                          <ExternalLink size={15} />
-                        </a>
-                      </>
-                    ) : (
-                      <Button kind="link" to={`/verify/${app.id}`} variant="primary" className="btn-sm">
-                        <span>Open overview</span>
-                        <ArrowUpRight size={15} aria-hidden="true" />
-                      </Button>
-                    )}
-
-                    {hasDownloads && (
-                      <Link
-                        to={`/app/${app.id}/install`}
-                        className="btn btn-secondary btn-sm"
-                      >
-                        <Download size={14} aria-hidden="true" />
-                        <span>Download</span>
-                      </Link>
-                    )}
-
-                    <Link
-                      to={`/verify/${app.id}`}
-                      className="btn btn-ghost btn-sm"
-                      aria-label={`More info about ${app.name}`}
-                    >
-                      <Info size={14} aria-hidden="true" />
-                      <span>Verify</span>
-                    </Link>
-                  </div>
+                  <AppActionBar
+                    app={app}
+                    webStatus={webInfo?.status ?? null}
+                    size="sm"
+                  />
                 </article>
               )
             })}

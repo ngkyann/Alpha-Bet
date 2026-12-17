@@ -18,6 +18,7 @@ export interface GreekLetterBase {
 export interface GreekApp extends GreekLetterBase {
   available: boolean
   version?: string
+  repository?: string
   description?: string
   platforms: Platform[]
   downloadUrls: Partial<Record<DownloadPlatform, string>>

@@ -1,9 +1,10 @@
 :root {
   --surface: #e9ecef;
   --surface-tint: rgba(233, 236, 239, 0.84);
+  --ambient-glow: rgba(79, 97, 196, 0.08);
   --card-bg: rgba(255, 255, 255, 0.56);
   --card-bg-elevated: rgba(255, 255, 255, 0.84);
-  --card-muted-bg: rgba(255, 255, 255, 0.26);
+  --card-muted-bg: rgba(255, 255, 255, 0.28);
   --text: #222731;
   --muted: #5e6775;
   --line: rgba(44, 54, 72, 0.12);
@@ -24,6 +25,7 @@
 :root[data-theme='dark'] {
   --surface: #1b1f26;
   --surface-tint: rgba(27, 31, 38, 0.84);
+  --ambient-glow: rgba(154, 168, 255, 0.08);
   --card-bg: rgba(38, 44, 54, 0.72);
   --card-bg-elevated: rgba(45, 52, 64, 0.94);
   --card-muted-bg: rgba(32, 37, 46, 0.56);

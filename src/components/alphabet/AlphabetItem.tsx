@@ -12,7 +12,7 @@ export function AlphabetItem({ app, isWebLive = false, onSelect }: AlphabetItemP
     ? 'Coming soon'
     : isWebLive
       ? 'Web live'
-      : 'Available'
+      : app.platforms.map(getPlatformLabel).join(' · ')
 
   return (
     <button
@@ -38,11 +38,13 @@ export function AlphabetItem({ app, isWebLive = false, onSelect }: AlphabetItemP
       <span className="letter-name">{app.name}</span>
 
       <span className="availability">
-        {app.available
-          ? isWebLive
+        {!app.available
+          ? 'Coming soon'
+          : isWebLive
             ? 'Web Live'
-            : app.platforms.map(getPlatformLabel).join(' · ')
-          : 'Coming soon'}
+            : app.platforms.length === 1 && app.platforms[0] === 'android'
+              ? 'Android APK'
+              : app.platforms.map(getPlatformLabel).join(' · ')}
       </span>
     </button>
   )

@@ -1,6 +1,6 @@
 import { Clock, Download, Laptop, Smartphone } from 'lucide-react'
 import { useDownloadArtifactInfo } from '../../hooks/useAppLiveInfo'
-import { formatBytes } from '../../services/appRegistry'
+import { formatBytes, getDownloadFileName } from '../../services/appRegistry'
 import type { DeviceOS, DownloadPlatform, GreekApp } from '../../types/app'
 
 interface PlatformCardProps {
@@ -9,25 +9,18 @@ interface PlatformCardProps {
   deviceOs?: DeviceOS
 }
 
-const PLATFORM_META: Record<
-  DownloadPlatform,
-  { title: string; detail: string; Icon: typeof Smartphone }
-> = {
-  android: {
-    title: 'Android',
-    detail: 'Android application package (.apk)',
-    Icon: Smartphone,
-  },
-  windows: {
-    title: 'Windows',
-    detail: 'Windows desktop installer / archive',
-    Icon: Laptop,
-  },
-}
-
 export function PlatformCard({ app, platform, deviceOs }: PlatformCardProps) {
   const artifact = useDownloadArtifactInfo(app, platform)
-  const { title, detail, Icon } = PLATFORM_META[platform]
+  const fileName = artifact?.fileName ?? getDownloadFileName(app, platform)
+  const isMsi = fileName.toLowerCase().endsWith('.msi')
+  const title = platform === 'android' ? 'Android' : 'Windows'
+  const detail =
+    platform === 'android'
+      ? 'Android application package (.apk)'
+      : isMsi
+        ? 'Windows x64 installer (.msi)'
+        : 'Windows desktop installer / archive'
+  const Icon = platform === 'android' ? Smartphone : Laptop
   const isCurrentDevice = deviceOs === platform
   const formattedSize = formatBytes(artifact?.sizeBytes)
 
@@ -45,7 +38,7 @@ export function PlatformCard({ app, platform, deviceOs }: PlatformCardProps) {
         <span>{detail}</span>
         {artifact && (
           <small className="platform-file-meta">
-            {artifact.fileName}
+            {fileName}
             {formattedSize ? ` · ${formattedSize}` : ''}
           </small>
         )}
@@ -59,7 +52,8 @@ export function PlatformCard({ app, platform, deviceOs }: PlatformCardProps) {
           <a
             className="btn btn-primary btn-sm"
             href={artifact.url}
-            download={artifact.fileName}
+            download={fileName}
+            rel="noopener noreferrer"
           >
             <Download size={15} />
             <span>Download</span>

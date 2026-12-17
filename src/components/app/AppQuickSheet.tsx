@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { ArrowUpRight, CheckCircle2, Clock, Download, ExternalLink, Info, X } from 'lucide-react'
+import { CheckCircle2, Clock, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useWebBuildInfo } from '../../hooks/useAppLiveInfo'
 import {
   detectDeviceContext,
   formatOrder,
   getPlatformLabel,
-  getWebLaunchHref,
+  getRecommendedTarget,
 } from '../../services/appRegistry'
 import type { GreekApp } from '../../types/app'
+import { AppActionBar } from './AppActionBar'
 import { AppHeader } from './AppHeader'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
@@ -47,10 +48,9 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
 
   if (!app) return null
 
+  const hasWeb = app.platforms.includes('web')
   const isWebLive = webInfo?.status === 'live'
-  const isCheckingWeb = app.available && app.platforms.includes('web') && webInfo === null
-  const hasDownloads = app.platforms.some((p) => p === 'android' || p === 'windows')
-  const webHref = getWebLaunchHref(app.id)
+  const isCheckingWeb = hasWeb && webInfo === null
 
   return (
     <div
@@ -104,73 +104,38 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
                 <dt>Platforms</dt>
                 <dd>{app.platforms.map(getPlatformLabel).join(' · ')}</dd>
               </div>
+              {hasWeb && (
+                <div>
+                  <dt>Web Runtime</dt>
+                  <dd className={isWebLive ? 'text-live' : 'text-muted'}>
+                    {isCheckingWeb ? (
+                      'Checking build...'
+                    ) : isWebLive ? (
+                      <span className="inline-status">
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        Live & ready
+                      </span>
+                    ) : (
+                      <span className="inline-status">
+                        <Clock size={14} aria-hidden="true" />
+                        Pending build
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
               <div>
-                <dt>Web Runtime</dt>
-                <dd className={isWebLive ? 'text-live' : 'text-muted'}>
-                  {isCheckingWeb ? (
-                    'Checking build...'
-                  ) : isWebLive ? (
-                    <span className="inline-status">
-                      <CheckCircle2 size={14} aria-hidden="true" />
-                      Mounted & ready
-                    </span>
-                  ) : (
-                    <span className="inline-status">
-                      <Clock size={14} aria-hidden="true" />
-                      Pending deployment
-                    </span>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Best for this device</dt>
-                <dd>{device.preferredLabel}</dd>
+                <dt>Recommended</dt>
+                <dd>{getRecommendedTarget(app, device)}</dd>
               </div>
             </dl>
 
-            <div className="sheet-actions">
-              {isWebLive ? (
-                <div className="launch-split">
-                  <Button kind="anchor" href={webHref} variant="primary" className="launch-main">
-                    <span>Open {app.name}</span>
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                  </Button>
-                  <a
-                    href={webHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-secondary btn-icon-only"
-                    aria-label={`Open ${app.name} in new tab`}
-                    title="Open in new tab"
-                  >
-                    <ExternalLink size={17} />
-                  </a>
-                </div>
-              ) : (
-                <Button kind="link" to={`/verify/${app.id}`} variant="primary" onClick={onClose}>
-                  <span>Open verification page</span>
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </Button>
-              )}
-
-              <div className="sheet-secondary-row">
-                {hasDownloads && (
-                  <Button
-                    kind="link"
-                    to={`/app/${app.id}/install`}
-                    variant="secondary"
-                    onClick={onClose}
-                  >
-                    <Download size={16} aria-hidden="true" />
-                    <span>Downloads</span>
-                  </Button>
-                )}
-                <Button kind="link" to={`/verify/${app.id}`} variant="secondary" onClick={onClose}>
-                  <Info size={16} aria-hidden="true" />
-                  <span>Details</span>
-                </Button>
-              </div>
-            </div>
+            <AppActionBar
+              app={app}
+              webStatus={webInfo?.status ?? null}
+              size="md"
+              onNavigate={onClose}
+            />
           </>
         ) : (
           <div className="sheet-coming-soon">
@@ -183,7 +148,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
                 Done
               </Button>
               <Link to={`/verify/${app.id}`} className="btn btn-secondary" onClick={onClose}>
-                Open permalink
+                Info page
               </Link>
             </div>
           </div>

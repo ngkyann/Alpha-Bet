@@ -1,6 +1,6 @@
 :root {
-  --container-max: 1120px;
-  --narrow-max: 680px;
+  --container-max: 1320px;
+  --subpage-max: 1180px;
   --header-height: 64px;
   --radius-sm: 10px;
   --radius-md: 14px;

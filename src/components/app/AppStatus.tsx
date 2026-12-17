@@ -1,12 +1,18 @@
-import type { WebBuildStatus } from '../../types/app'
+import type { Platform, WebBuildStatus } from '../../types/app'
 
 interface AppStatusProps {
   available: boolean
+  platforms?: readonly Platform[]
   webStatus?: WebBuildStatus | null
   compact?: boolean
 }
 
-export function AppStatus({ available, webStatus, compact = false }: AppStatusProps) {
+export function AppStatus({
+  available,
+  platforms = [],
+  webStatus,
+  compact = false,
+}: AppStatusProps) {
   if (!available) {
     return <span className="status-pill muted-pill">Coming soon</span>
   }
@@ -20,11 +26,11 @@ export function AppStatus({ available, webStatus, compact = false }: AppStatusPr
     )
   }
 
-  if (webStatus === 'pending') {
+  if (!platforms.includes('web') && platforms.includes('android')) {
     return (
       <span className="status-pill ready-pill">
         <span className="status-dot is-ready" aria-hidden="true" />
-        {compact ? 'Registered' : 'Available · Web pending'}
+        Android APK
       </span>
     )
   }

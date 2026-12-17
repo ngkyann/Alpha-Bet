@@ -8,6 +8,7 @@ export interface ManifestDownloads {
 export interface ManifestAppEntry {
   name: string
   version: string
+  repository?: string
   web?: boolean
   description?: string
   downloads?: ManifestDownloads

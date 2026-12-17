@@ -2,18 +2,20 @@
   "alpha": {
     "name": "Alpha",
     "version": "1.0.0",
+    "repository": "https://github.com/ngkyann/Alpha",
     "web": true,
     "downloads": {
-      "android": true,
-      "windows": true
+      "android": "https://github.com/ngkyann/Alpha/releases/latest/download/Alpha.apk",
+      "windows": "https://github.com/ngkyann/Alpha/releases/latest/download/Alpha-Windows-x64.msi"
     }
   },
   "theta": {
     "name": "Theta",
     "version": "1.0.0",
-    "web": true,
+    "repository": "https://github.com/ngkyann/Theta",
+    "web": false,
     "downloads": {
-      "android": true,
+      "android": "https://github.com/ngkyann/Theta/releases/latest/download/Theta.apk",
       "windows": false
     }
   }
