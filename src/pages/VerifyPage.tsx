@@ -1,13 +1,16 @@
 import { useMemo } from 'react'
-import { ArrowLeft, CheckCircle2, Clock, ExternalLink } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Clock, Copy, ExternalLink } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AppActionBar } from '../components/app/AppActionBar'
 import { AppHeader } from '../components/app/AppHeader'
 import { EcosystemSidebar } from '../components/app/EcosystemSidebar'
+import { ReleaseNotesCard } from '../components/app/ReleaseNotesCard'
 import { PageContainer } from '../components/layout/PageContainer'
 import { Button } from '../components/ui/Button'
 import { useWebBuildInfo } from '../hooks/useAppLiveInfo'
+import { useGitHubRelease } from '../hooks/useGitHubRelease'
 import { useLanguage } from '../hooks/useLanguage'
+import { useToast } from '../hooks/useToast'
 import {
   detectDeviceContext,
   getAppById,
@@ -18,9 +21,20 @@ import {
 export function VerifyPage() {
   const { appId = '' } = useParams()
   const { t } = useLanguage()
+  const { showToast } = useToast()
   const app = getAppById(appId)
   const webInfo = useWebBuildInfo(app)
+  const { release, loading: releaseLoading } = useGitHubRelease(app?.available ? app.repository : undefined)
   const device = useMemo(() => detectDeviceContext(), [])
+
+  const handleCopyPageLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      showToast(t.share.copiedLink, 'success')
+    } catch {
+      showToast(t.share.copyFailed, 'error')
+    }
+  }
 
   if (!app) {
     return (
@@ -70,13 +84,20 @@ export function VerifyPage() {
   const hasWeb = app.platforms.includes('web')
   const isWebLive = webInfo?.status === 'live'
   const isCheckingWeb = hasWeb && webInfo === null
+  const displayVersion = release?.version ?? webInfo?.version ?? app.version ?? '1.0.0'
 
   return (
     <PageContainer subpage title={t.titles.verify(app.name)}>
-      <Link to="/" className="back-link">
-        <ArrowLeft size={16} aria-hidden="true" />
-        <span>{t.actions.backToDirectory}</span>
-      </Link>
+      <div className="subpage-top-row">
+        <Link to="/" className="back-link">
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span>{t.actions.backToDirectory}</span>
+        </Link>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyPageLink}>
+          <Copy size={14} aria-hidden="true" />
+          <span>{t.share.copyLink}</span>
+        </button>
+      </div>
 
       <div className="subpage-layout">
         <section className="panel-card verify-layout">
@@ -90,7 +111,7 @@ export function VerifyPage() {
           <dl className="info-list">
             <div>
               <dt>{t.labels.version}</dt>
-              <dd>{webInfo?.version ?? app.version ?? '1.0.0'}</dd>
+              <dd>{displayVersion}</dd>
             </div>
             <div>
               <dt>{t.labels.platforms}</dt>
@@ -143,6 +164,12 @@ export function VerifyPage() {
             webStatus={webInfo?.status ?? null}
             showInfoButton={false}
             size="md"
+          />
+
+          <ReleaseNotesCard
+            release={release}
+            loading={releaseLoading}
+            repositoryUrl={app.repository}
           />
 
           <p className="fine-print">{t.verify.finePrint}</p>

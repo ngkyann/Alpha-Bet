@@ -1,34 +1,38 @@
 # Alpha-Bet
 
-Central hub for discovering, accessing and downloading applications in the Alpha ecosystem.
+Central hub for discovering, opening, and downloading applications in the Alpha ecosystem.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
 - npm
 
-## Run locally
+## Scripts
 ```bash
 npm install
-npm run dev
-```
-
-## Build
-```bash
-npm run build
-npm run preview
+npm run dev       # Start local Vite dev server
+npm run lint      # Run ESLint
+npm run test      # Run Vitest unit tests
+npm run build     # Type-check with tsc -b and build for production
+npm run preview   # Preview the production dist/ bundle locally
 ```
 
 ## Routes
-- `/` — application directory
-- `/verify/:appId` — app confirmation page
-- `/app/:appId/` — web app mount point
-- `/app/:appId/install` — download page
-- `/about` — about page
+- `/` — application directory with spotlight cards, search (`/` or `Ctrl+K`), URL-synced filters (`?q=&filter=`), and recently opened shortcuts
+- `/verify/:appId` — application info, runtime status, release notes, and share link
+- `/app/:appId/` — mounted web app entry point (currently live for **Alpha** at `public/app/alpha/`)
+- `/app/:appId/install` — download center with direct GitHub Release links, file sizes, changelog, and QR codes for Android APKs on desktop
+- `/about` — project overview
 
-## App navigation
-The directory uses React Router's `useNavigate()` to open `/verify/{appId}`. The verify page uses React Router `Link` to open `/app/{appId}/` or `/app/{appId}/install`.
+## Application Configuration
+All registered apps, repositories, web availability, and GitHub Release download URLs are centralized in `manifest/apps.json`:
+- **Alpha** (`https://github.com/ngkyann/Alpha`): Web (`/app/alpha/`), Android (`Alpha.apk`), Windows (`Alpha-Windows-x64.msi`)
+- **Theta** (`https://github.com/ngkyann/Theta`): Android only (`Theta.apk`)
 
-The `/app/:appId/` page is currently a placeholder. Once a Flutter Web build is published, configure the hosting layer to serve that build under the matching path, preserving Flutter's asset paths and setting the correct base href. The APK and Windows download URLs are placeholders until release artifacts are uploaded.
+Release metadata (latest tag, asset sizes, publish date, release notes) is fetched from the GitHub Releases API with a 15-minute client cache and automatically falls back to `manifest/apps.json` when offline or rate-limited.
 
-## Theme
-The theme control cycles between System, Light and Dark and stores the selection in localStorage.
+## Localization & Theme
+- Bilingual **VI / EN** interface with a sliding switcher stored in `localStorage` (`alpha-bet-lang`).
+- Adaptive **System / Light / Dark** theme stored in `localStorage` (`alpha-bet-theme`) with an inline `<head>` bootstrap script to prevent flash of unstyled content (FOUC).
+
+## Static Sub-Apps Notice
+`public/app/alpha/` contains the built Flutter Web application and is intentionally kept separate from Alpha-Bet's React bundle. Do not register a root Service Worker covering `/app/alpha/*` to avoid conflicting with Flutter's own `flutter_service_worker.js`.

@@ -1,0 +1,25 @@
+{
+  "name": "Alpha-Bet",
+  "short_name": "Alpha-Bet",
+  "description": "Central hub for discovering, opening, and downloading applications in the Alpha ecosystem.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1b1f26",
+  "theme_color": "#1b1f26",
+  "icons": [
+    {
+      "src": "/assets/images/alpha-bet-logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/alpha-bet-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

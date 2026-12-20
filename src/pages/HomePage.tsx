@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Sparkles } from 'lucide-react'
+import { ArrowUpRight, History, Sparkles, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AlphabetGrid } from '../components/alphabet/AlphabetGrid'
 import { AlphabetSearch, type FilterChipOption } from '../components/alphabet/AlphabetSearch'
 import { AppActionBar } from '../components/app/AppActionBar'
@@ -7,6 +8,7 @@ import { AppQuickSheet } from '../components/app/AppQuickSheet'
 import { AppStatus } from '../components/app/AppStatus'
 import { PageContainer } from '../components/layout/PageContainer'
 import { useLanguage } from '../hooks/useLanguage'
+import { useRecentApps } from '../hooks/useRecentApps'
 import {
   APPS,
   AVAILABLE_APPS,
@@ -15,16 +17,35 @@ import {
   getPlatformLabel,
   probeWebApp,
 } from '../services/appRegistry'
+import { normalizeSearchText } from '../services/searchUtils'
 import type { DirectoryFilter, GreekApp, WebBuildInfo } from '../types/app'
+
+const VALID_FILTERS = new Set<DirectoryFilter>(['all', 'available', 'web', 'android', 'windows'])
+
+function parseFilterParam(raw: string | null): DirectoryFilter {
+  if (raw && VALID_FILTERS.has(raw as DirectoryFilter)) {
+    return raw as DirectoryFilter
+  }
+  return 'all'
+}
 
 export function HomePage() {
   const { t } = useLanguage()
-  const [query, setQuery] = useState('')
-  const [activeFilter, setActiveFilter] = useState<DirectoryFilter>('all')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const query = searchParams.get('q') ?? ''
+  const activeFilter = parseFilterParam(searchParams.get('filter'))
   const [inputFocused, setInputFocused] = useState(false)
   const [selectedApp, setSelectedApp] = useState<GreekApp | null>(null)
   const [liveWebMap, setLiveWebMap] = useState<Record<string, WebBuildInfo>>({})
+  const { recentIds, recordRecent, clearRecent } = useRecentApps()
   const searchInputRef = useRef<HTMLInputElement>(null)
+
+  const updateSearchParams = (nextQuery: string, nextFilter: DirectoryFilter) => {
+    const next = new URLSearchParams()
+    if (nextQuery) next.set('q', nextQuery)
+    if (nextFilter !== 'all') next.set('filter', nextFilter)
+    setSearchParams(next, { replace: true })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -47,8 +68,18 @@ export function HomePage() {
     }
   }, [])
 
+  // Supports "/" and Ctrl/Cmd+K to focus search; Escape clears or blurs.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        if (!selectedApp) {
+          event.preventDefault()
+          searchInputRef.current?.focus()
+          searchInputRef.current?.select()
+        }
+        return
+      }
+
       if (event.metaKey || event.ctrlKey || event.altKey) return
 
       const target = event.target as HTMLElement | null
@@ -66,7 +97,9 @@ export function HomePage() {
 
       if (event.key === 'Escape' && document.activeElement === searchInputRef.current) {
         if (query) {
-          setQuery('')
+          const next = new URLSearchParams()
+          if (activeFilter !== 'all') next.set('filter', activeFilter)
+          setSearchParams(next, { replace: true })
         } else {
           searchInputRef.current?.blur()
         }
@@ -75,7 +108,7 @@ export function HomePage() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [query, selectedApp])
+  }, [activeFilter, query, selectedApp, setSearchParams])
 
   const filterOptions = useMemo<FilterChipOption[]>(
     () => [
@@ -108,8 +141,14 @@ export function HomePage() {
     return ids
   }, [liveWebMap])
 
+  const recentApps = useMemo(() => {
+    return recentIds
+      .map((id) => AVAILABLE_APPS.find((app) => app.id === id))
+      .filter((app): app is GreekApp => Boolean(app))
+  }, [recentIds])
+
   const filteredApps = useMemo(() => {
-    const normalized = query.trim().toLowerCase()
+    const normalized = normalizeSearchText(query)
 
     return APPS.filter((app) => {
       if (activeFilter === 'available' && !app.available) return false
@@ -124,32 +163,33 @@ export function HomePage() {
 
       const statusText = app.available
         ? liveWebIds.has(app.id)
-          ? 'available live khả dụng trực tuyến'
-          : 'available khả dụng'
+          ? 'available live web live khả dụng trực tuyến ứng dụng'
+          : 'available khả dụng ứng dụng'
         : 'coming soon sắp ra mắt'
 
-      const haystack = [
-        app.name,
-        app.id,
-        app.symbol,
-        app.lowercase,
-        formatOrder(app.order),
-        statusText,
-        ...app.platforms.map(getPlatformLabel),
-      ]
-        .join(' ')
-        .toLowerCase()
+      const haystack = normalizeSearchText(
+        [
+          app.name,
+          app.id,
+          app.symbol,
+          app.lowercase,
+          formatOrder(app.order),
+          statusText,
+          ...app.platforms.map(getPlatformLabel),
+        ].join(' '),
+      )
 
       return haystack.includes(normalized)
     })
   }, [activeFilter, liveWebIds, query])
 
   const showSpotlight = !query.trim() && activeFilter === 'all'
+  const webProbeReady = Object.keys(liveWebMap).length > 0
+  const liveWebCount = webProbeReady
+    ? liveWebIds.size
+    : APPS.filter((app) => app.platforms.includes('web')).length
 
-  const resetFilters = () => {
-    setQuery('')
-    setActiveFilter('all')
-  }
+  const resetFilters = () => updateSearchParams('', 'all')
 
   return (
     <PageContainer title={t.titles.home}>
@@ -172,12 +212,7 @@ export function HomePage() {
               <strong>{APPS.length}</strong> {t.home.slotsCount}
             </span>
             <span>
-              <strong>
-                {Object.keys(liveWebMap).length > 0
-                  ? liveWebIds.size
-                  : APPS.filter((app) => app.platforms.includes('web')).length}
-              </strong>{' '}
-              {t.home.liveWebCount}
+              <strong>{webProbeReady ? liveWebCount : '–'}</strong> {t.home.liveWebCount}
             </span>
           </div>
         </div>
@@ -186,15 +221,50 @@ export function HomePage() {
           <AlphabetSearch
             ref={searchInputRef}
             query={query}
-            onQueryChange={setQuery}
+            onQueryChange={(next) => updateSearchParams(next, activeFilter)}
             activeFilter={activeFilter}
-            onFilterChange={setActiveFilter}
+            onFilterChange={(next) => updateSearchParams(query, next)}
             filters={filterOptions}
             inputFocused={inputFocused}
             onFocusChange={setInputFocused}
           />
         </div>
       </section>
+
+      {showSpotlight && recentApps.length > 0 && (
+        <section className="recent-bar" aria-label={t.recent.title}>
+          <div className="recent-bar-label">
+            <History size={14} aria-hidden="true" />
+            <span>{t.recent.title}</span>
+          </div>
+          <div className="recent-chips">
+            {recentApps.map((app) => (
+              <Link
+                key={app.id}
+                to={`/verify/${app.id}`}
+                className="recent-chip"
+                onClick={() => recordRecent(app.id)}
+              >
+                <span className="recent-glyph" aria-hidden="true">
+                  {app.symbol}
+                </span>
+                <span>{app.name}</span>
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </Link>
+            ))}
+            <button
+              type="button"
+              className="recent-clear-btn"
+              onClick={clearRecent}
+              aria-label={t.recent.clear}
+              title={t.recent.clear}
+            >
+              <X size={13} aria-hidden="true" />
+              <span>{t.recent.clear}</span>
+            </button>
+          </div>
+        </section>
+      )}
 
       {showSpotlight && (
         <section className="spotlight-section" aria-labelledby="spotlight-heading">
@@ -258,6 +328,7 @@ export function HomePage() {
                     app={app}
                     webStatus={webInfo?.status ?? null}
                     size="sm"
+                    onRecordRecent={recordRecent}
                   />
                 </article>
               )
@@ -286,7 +357,11 @@ export function HomePage() {
         />
       </section>
 
-      <AppQuickSheet app={selectedApp} onClose={() => setSelectedApp(null)} />
+      <AppQuickSheet
+        app={selectedApp}
+        onClose={() => setSelectedApp(null)}
+        onRecordRecent={recordRecent}
+      />
     </PageContainer>
   )
 }

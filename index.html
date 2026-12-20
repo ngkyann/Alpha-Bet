@@ -4,11 +4,53 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#e9ecef" />
-    <meta name="description" content="Alpha-Bet — central hub for discovering, launching, and downloading applications in the Alpha ecosystem." />
+    <meta name="description" content="Alpha-Bet — central hub for discovering, opening, and downloading applications in the Alpha ecosystem." />
+    <link rel="canonical" href="https://alpha-bet.pages.dev/" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/assets/images/alpha-bet-logo-192.png" />
-    <link rel="apple-touch-icon" sizes="192x192" href="/assets/images/alpha-bet-logo-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Alpha-Bet" />
+    <meta property="og:title" content="Alpha-Bet — Application Directory" />
+    <meta property="og:description" content="Central hub for discovering, opening, and downloading applications in the Alpha ecosystem." />
+    <meta property="og:url" content="https://alpha-bet.pages.dev/" />
+    <meta property="og:image" content="https://alpha-bet.pages.dev/assets/images/alpha-bet-logo.png" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Alpha-Bet — Application Directory" />
+    <meta name="twitter:description" content="Central hub for discovering, opening, and downloading applications in the Alpha ecosystem." />
+    <meta name="twitter:image" content="https://alpha-bet.pages.dev/assets/images/alpha-bet-logo.png" />
+
     <title>Alpha-Bet — Application Directory</title>
+    <script>
+      ;(function () {
+        try {
+          var savedTheme = localStorage.getItem('alpha-bet-theme')
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var resolved =
+            savedTheme === 'dark' || savedTheme === 'light'
+              ? savedTheme
+              : prefersDark
+                ? 'dark'
+                : 'light'
+          document.documentElement.dataset.theme = resolved
+          document.documentElement.style.colorScheme = resolved
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1b1f26' : '#e9ecef')
+
+          var savedLang = localStorage.getItem('alpha-bet-lang')
+          var lang =
+            savedLang === 'vi' || savedLang === 'en'
+              ? savedLang
+              : (navigator.language || '').toLowerCase().indexOf('vi') === 0
+                ? 'vi'
+                : 'en'
+          document.documentElement.lang = lang
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
 import { useLanguage } from '../../hooks/useLanguage'
 import { BrandLogo } from '../ui/BrandLogo'
@@ -7,10 +7,13 @@ import { ThemeToggle } from '../ui/ThemeToggle'
 
 export function Header() {
   const { t } = useLanguage()
+  const { pathname } = useLocation()
+
+  const activeTab = pathname === '/about' ? 'about' : 'directory'
 
   const navItems = [
-    { to: '/', label: t.nav.directory },
-    { to: '/about', label: t.nav.about },
+    { to: '/', label: t.nav.directory, id: 'directory' as const },
+    { to: '/about', label: t.nav.about, id: 'about' as const },
   ] as const
 
   return (
@@ -22,7 +25,12 @@ export function Header() {
         </Link>
 
         <div className="topbar-right">
-          <nav className="nav-links" aria-label={t.nav.primaryNavLabel}>
+          <nav
+            className="nav-links"
+            data-active={activeTab}
+            aria-label={t.nav.primaryNavLabel}
+          >
+            <span className="nav-slider" aria-hidden="true" />
             {navItems.map((item) => (
               <NavLink
                 key={item.to}

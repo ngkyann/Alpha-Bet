@@ -1,0 +1,180 @@
+export interface GitHubReleaseAsset {
+  name: string
+  browserDownloadUrl: string
+  sizeBytes: number
+  downloadCount: number
+  contentType: string
+}
+
+export interface GitHubReleaseInfo {
+  tagName: string
+  version: string
+  name: string
+  body: string
+  publishedAt: string | null
+  htmlUrl: string
+  assets: GitHubReleaseAsset[]
+  fetchedAt: number
+}
+
+interface RawGitHubAsset {
+  name?: string
+  browser_download_url?: string
+  size?: number
+  download_count?: number
+  content_type?: string
+}
+
+interface RawGitHubRelease {
+  tag_name?: string
+  name?: string
+  body?: string
+  published_at?: string
+  html_url?: string
+  assets?: RawGitHubAsset[]
+}
+
+const CACHE_PREFIX = 'alpha-bet-gh-release:'
+const CACHE_TTL_MS = 15 * 60 * 1000
+const memoryCache = new Map<string, Promise<GitHubReleaseInfo | null>>()
+
+/**
+ * Extracts `{ owner, repo }` from a standard GitHub repository URL.
+ */
+export function parseGitHubRepo(repositoryUrl?: string): { owner: string; repo: string } | null {
+  if (!repositoryUrl) return null
+  try {
+    const parsed = new URL(repositoryUrl)
+    if (parsed.hostname.toLowerCase() !== 'github.com') return null
+    const segments = parsed.pathname.split('/').filter(Boolean)
+    if (segments.length < 2) return null
+    const owner = segments[0]
+    const repo = segments[1].replace(/\.git$/i, '')
+    if (!owner || !repo) return null
+    return { owner, repo }
+  } catch {
+    return null
+  }
+}
+
+export function normalizeReleaseVersion(tagName: string): string {
+  return tagName.trim().replace(/^v(?=\d)/i, '')
+}
+
+function readCachedRelease(cacheKey: string): GitHubReleaseInfo | null {
+  try {
+    const raw = localStorage.getItem(cacheKey)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as GitHubReleaseInfo
+    if (!parsed || typeof parsed.fetchedAt !== 'number') return null
+    if (Date.now() - parsed.fetchedAt > CACHE_TTL_MS) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function writeCachedRelease(cacheKey: string, info: GitHubReleaseInfo): void {
+  try {
+    localStorage.setItem(cacheKey, JSON.stringify(info))
+  } catch {
+    // Ignore storage quota or restricted context errors.
+  }
+}
+
+export function mapRawGitHubRelease(raw: RawGitHubRelease, fetchedAt = Date.now()): GitHubReleaseInfo | null {
+  if (!raw.tag_name) return null
+  const assets: GitHubReleaseAsset[] = (raw.assets ?? [])
+    .filter((asset): asset is Required<Pick<RawGitHubAsset, 'name' | 'browser_download_url'>> & RawGitHubAsset =>
+      Boolean(asset.name && asset.browser_download_url),
+    )
+    .map((asset) => ({
+      name: asset.name,
+      browserDownloadUrl: asset.browser_download_url,
+      sizeBytes: typeof asset.size === 'number' ? asset.size : 0,
+      downloadCount: typeof asset.download_count === 'number' ? asset.download_count : 0,
+      contentType: asset.content_type ?? '',
+    }))
+
+  return {
+    tagName: raw.tag_name,
+    version: normalizeReleaseVersion(raw.tag_name),
+    name: raw.name?.trim() || raw.tag_name,
+    body: raw.body?.trim() || '',
+    publishedAt: raw.published_at ?? null,
+    htmlUrl: raw.html_url ?? '',
+    assets,
+    fetchedAt,
+  }
+}
+
+/**
+ * Fetches latest GitHub Release metadata with a 15-minute localStorage cache
+ * and safe `null` fallback on rate limits or network failures.
+ */
+export function fetchLatestGitHubRelease(repositoryUrl?: string): Promise<GitHubReleaseInfo | null> {
+  const repoInfo = parseGitHubRepo(repositoryUrl)
+  if (!repoInfo) return Promise.resolve(null)
+
+  const slug = `${repoInfo.owner}/${repoInfo.repo}`
+  const storageKey = `${CACHE_PREFIX}${slug}`
+
+  const freshCache = readCachedRelease(storageKey)
+  if (freshCache) return Promise.resolve(freshCache)
+
+  const inflight = memoryCache.get(slug)
+  if (inflight) return inflight
+
+  const request = (async (): Promise<GitHubReleaseInfo | null> => {
+    try {
+      const response = await fetch(`https://api.github.com/repos/${slug}/releases/latest`, {
+        headers: { Accept: 'application/vnd.github+json' },
+      })
+      if (!response.ok) return null
+      const raw = (await response.json()) as RawGitHubRelease
+      const mapped = mapRawGitHubRelease(raw)
+      if (mapped) writeCachedRelease(storageKey, mapped)
+      return mapped
+    } catch {
+      return null
+    } finally {
+      memoryCache.delete(slug)
+    }
+  })()
+
+  memoryCache.set(slug, request)
+  return request
+}
+
+export function findReleaseAsset(
+  release: GitHubReleaseInfo | null,
+  fileName: string,
+): GitHubReleaseAsset | null {
+  if (!release) return null
+  const lowerTarget = fileName.toLowerCase()
+  return release.assets.find((asset) => asset.name.toLowerCase() === lowerTarget) ?? null
+}
+
+export function formatReleaseDate(isoDate: string | null | undefined, lang: 'vi' | 'en'): string | null {
+  if (!isoDate) return null
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return null
+  try {
+    return new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).format(date)
+  } catch {
+    return date.toISOString().slice(0, 10)
+  }
+}
+
+export function summarizeReleaseNotes(body: string, maxLines = 10): string[] {
+  if (!body.trim()) return []
+  return body
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^#+\s*/, '').replace(/^[-*]\s*/, '• ').trim())
+    .filter(Boolean)
+    .slice(0, maxLines)
+}

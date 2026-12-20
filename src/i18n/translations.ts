@@ -194,6 +194,42 @@ export interface Translations {
     activeEyebrow: string
     switchTitle: string
   }
+  releases: {
+    latestTag: string
+    publishedOn: string
+    downloadsCount: (count: string) => string
+    changelogTitle: string
+    showChangelog: string
+    hideChangelog: string
+    noChangelog: string
+    viewRelease: string
+    loadingMeta: string
+  }
+  share: {
+    copyLink: string
+    copyDownloadLink: string
+    copiedLink: string
+    copiedDownload: string
+    copyFailed: string
+    qrButton: string
+    qrTitle: (name: string) => string
+    qrSubtitle: string
+    closeQr: string
+  }
+  recent: {
+    eyebrow: string
+    title: string
+    clear: string
+  }
+  error: {
+    eyebrow: string
+    title: string
+    body: string
+    reload: string
+  }
+  keyboard: {
+    hint: string
+  }
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -398,6 +434,42 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       activeEyebrow: 'ACTIVE IN ALPHA-BET',
       switchTitle: 'Switch application',
     },
+    releases: {
+      latestTag: 'Latest release',
+      publishedOn: 'Published',
+      downloadsCount: (count) => `${count} downloads`,
+      changelogTitle: 'Release notes',
+      showChangelog: 'Show release notes',
+      hideChangelog: 'Hide release notes',
+      noChangelog: 'No release notes provided for this build.',
+      viewRelease: 'View on GitHub',
+      loadingMeta: 'Fetching release details...',
+    },
+    share: {
+      copyLink: 'Copy link',
+      copyDownloadLink: 'Copy URL',
+      copiedLink: 'Page link copied to clipboard.',
+      copiedDownload: 'Download URL copied to clipboard.',
+      copyFailed: 'Could not copy link automatically.',
+      qrButton: 'QR code',
+      qrTitle: (name) => `Scan to download ${name}`,
+      qrSubtitle: 'Open your Android camera to scan and download the APK directly.',
+      closeQr: 'Close QR code',
+    },
+    recent: {
+      eyebrow: 'RECENT',
+      title: 'Recently opened',
+      clear: 'Clear',
+    },
+    error: {
+      eyebrow: 'RUNTIME ERROR',
+      title: 'Something went wrong',
+      body: 'An unexpected error interrupted this screen. Reload the page to restore Alpha-Bet.',
+      reload: 'Reload page',
+    },
+    keyboard: {
+      hint: 'Press / or Ctrl+K to search',
+    },
   },
   vi: {
     htmlLang: 'vi',
@@ -598,6 +670,42 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       supported: 'Có hỗ trợ',
       activeEyebrow: 'ĐANG HOẠT ĐỘNG',
       switchTitle: 'Chuyển ứng dụng',
+    },
+    releases: {
+      latestTag: 'Bản mới nhất',
+      publishedOn: 'Ngày phát hành',
+      downloadsCount: (count) => `${count} lượt tải`,
+      changelogTitle: 'Ghi chú phát hành',
+      showChangelog: 'Xem ghi chú phát hành',
+      hideChangelog: 'Ẩn ghi chú phát hành',
+      noChangelog: 'Phiên bản này chưa kèm ghi chú thay đổi.',
+      viewRelease: 'Xem trên GitHub',
+      loadingMeta: 'Đang lấy thông tin phát hành...',
+    },
+    share: {
+      copyLink: 'Sao chép link',
+      copyDownloadLink: 'Chép URL',
+      copiedLink: 'Đã sao chép đường dẫn trang.',
+      copiedDownload: 'Đã sao chép đường dẫn tải xuống.',
+      copyFailed: 'Không thể sao chép tự động.',
+      qrButton: 'Mã QR',
+      qrTitle: (name) => `Quét để tải ${name}`,
+      qrSubtitle: 'Mở camera điện thoại Android để quét và tải tệp APK trực tiếp.',
+      closeQr: 'Đóng mã QR',
+    },
+    recent: {
+      eyebrow: 'GẦN ĐÂY',
+      title: 'Vừa mở gần đây',
+      clear: 'Xóa',
+    },
+    error: {
+      eyebrow: 'LỖI HIỂN THỊ',
+      title: 'Đã xảy ra sự cố',
+      body: 'Một lỗi ngoài ý muốn đã làm gián đoạn màn hình này. Hãy tải lại trang để khôi phục Alpha-Bet.',
+      reload: 'Tải lại trang',
+    },
+    keyboard: {
+      hint: 'Nhấn / hoặc Ctrl+K để tìm nhanh',
     },
   },
 }

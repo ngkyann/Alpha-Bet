@@ -2,6 +2,7 @@ import { ArrowUpRight, Download, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../../hooks/useLanguage'
 import { getWebLaunchHref } from '../../services/appRegistry'
+import { recordRecentAppId } from '../../services/recentApps'
 import type { GreekApp, WebBuildStatus } from '../../types/app'
 
 interface AppActionBarProps {
@@ -10,6 +11,7 @@ interface AppActionBarProps {
   showInfoButton?: boolean
   size?: 'sm' | 'md'
   onNavigate?: () => void
+  onRecordRecent?: (appId: string) => void
 }
 
 /**
@@ -24,20 +26,26 @@ export function AppActionBar({
   showInfoButton = true,
   size = 'sm',
   onNavigate,
+  onRecordRecent,
 }: AppActionBarProps) {
   const { t } = useLanguage()
   const hasWeb = app.platforms.includes('web') && webStatus !== 'pending'
   const hasDownloads = app.platforms.some((p) => p === 'android' || p === 'windows')
   const btnSizeClass = size === 'sm' ? 'btn-sm' : ''
   const webHref = getWebLaunchHref(app.id)
-
   const columns = showInfoButton ? 3 : 2
+
+  const track = () => {
+    recordRecentAppId(app.id)
+    onRecordRecent?.(app.id)
+  }
 
   return (
     <div className={`app-action-bar cols-${columns}`}>
       {hasWeb && (
         <a
           href={webHref}
+          onClick={track}
           className={`btn btn-primary ${btnSizeClass} ${!hasDownloads && !showInfoButton ? 'btn-span-all' : !hasDownloads ? 'btn-span-2' : ''}`.trim()}
         >
           <span>{t.actions.open}</span>
@@ -48,7 +56,10 @@ export function AppActionBar({
       {hasDownloads && (
         <Link
           to={`/app/${app.id}/install`}
-          onClick={onNavigate}
+          onClick={() => {
+            track()
+            onNavigate?.()
+          }}
           className={`btn ${hasWeb ? 'btn-secondary' : 'btn-primary'} ${btnSizeClass} ${!hasWeb ? (showInfoButton ? 'btn-span-2' : 'btn-span-all') : ''}`.trim()}
         >
           <Download size={15} aria-hidden="true" />
@@ -59,7 +70,10 @@ export function AppActionBar({
       {showInfoButton && (
         <Link
           to={`/verify/${app.id}`}
-          onClick={onNavigate}
+          onClick={() => {
+            track()
+            onNavigate?.()
+          }}
           className={`btn btn-secondary ${btnSizeClass} ${!hasWeb && !hasDownloads ? 'btn-span-all' : ''}`.trim()}
         >
           <Info size={15} aria-hidden="true" />

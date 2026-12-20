@@ -2,4 +2,5 @@
 @import './styles/variables.css';
 @import './styles/themes.css';
 @import './styles/globals.css';
+@import './styles/features.css';
 @import './styles/responsive.css';

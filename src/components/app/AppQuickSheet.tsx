@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { CheckCircle2, Clock, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useWebBuildInfo } from '../../hooks/useAppLiveInfo'
@@ -18,20 +18,26 @@ import { IconButton } from '../ui/IconButton'
 interface AppQuickSheetProps {
   app: GreekApp | null
   onClose: () => void
+  onRecordRecent?: (appId: string) => void
 }
 
 const EXIT_DURATION_MS = 220
+const SWIPE_CLOSE_THRESHOLD = 90
 
-export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
+export function AppQuickSheet({ app, onClose, onRecordRecent }: AppQuickSheetProps) {
   const { t } = useLanguage()
+  const dialogRef = useRef<HTMLElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const closeTimerRef = useRef<number | null>(null)
+  const dragStartYRef = useRef<number | null>(null)
   const [isClosing, setIsClosing] = useState(false)
+  const [dragOffsetY, setDragOffsetY] = useState(0)
   const webInfo = useWebBuildInfo(app ?? undefined)
   const device = useMemo(() => detectDeviceContext(), [])
 
   const requestClose = useCallback(() => {
     if (isClosing) return
+    setDragOffsetY(0)
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reducedMotion) {
       onClose()
@@ -53,6 +59,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
     }
   }, [])
 
+  // Escape dismissal, focus trap, scroll lock, and return focus.
   useEffect(() => {
     if (!app) return
 
@@ -64,6 +71,25 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         requestClose()
+        return
+      }
+
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      )
+      if (focusable.length === 0) return
+
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
       }
     }
 
@@ -75,11 +101,38 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
     }
   }, [app, requestClose])
 
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if (window.innerWidth > 640 || isClosing) return
+    dragStartYRef.current = event.touches[0]?.clientY ?? null
+  }
+
+  const handleTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return
+    const delta = (event.touches[0]?.clientY ?? 0) - dragStartYRef.current
+    if (delta > 0) {
+      setDragOffsetY(delta)
+    }
+  }
+
+  const handleTouchEnd = () => {
+    if (dragStartYRef.current === null) return
+    dragStartYRef.current = null
+    if (dragOffsetY > SWIPE_CLOSE_THRESHOLD) {
+      requestClose()
+    } else {
+      setDragOffsetY(0)
+    }
+  }
+
   if (!app) return null
 
   const hasWeb = app.platforms.includes('web')
   const isWebLive = webInfo?.status === 'live'
   const isCheckingWeb = hasWeb && webInfo === null
+  const dragStyle =
+    dragOffsetY > 0
+      ? { transform: `translateY(${dragOffsetY}px)`, transition: 'none', animation: 'none' }
+      : undefined
 
   return (
     <div
@@ -92,27 +145,36 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
       }}
     >
       <section
+        ref={dialogRef}
+        style={dragStyle}
         className={`quick-sheet ${isClosing ? 'is-closing' : 'is-open'}`}
         role="dialog"
         aria-modal="true"
         aria-label={t.sheet.appDetailsAria(app.name)}
       >
-        <div className="sheet-handle-wrap" aria-hidden="true">
-          <span className="sheet-handle" />
-        </div>
+        <div
+          className="sheet-drag-zone"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div className="sheet-handle-wrap" aria-hidden="true">
+            <span className="sheet-handle" />
+          </div>
 
-        <div className="sheet-top-bar">
-          <span className="sheet-index">
-            {formatOrder(app.order)} / 24 · {app.symbol} {app.lowercase}
-          </span>
-          <IconButton
-            label={t.sheet.closeDetails}
-            className="sheet-close-btn"
-            onClick={requestClose}
-            ref={closeBtnRef}
-          >
-            <X size={18} />
-          </IconButton>
+          <div className="sheet-top-bar">
+            <span className="sheet-index">
+              {formatOrder(app.order)} / 24 · {app.symbol} {app.lowercase}
+            </span>
+            <IconButton
+              label={t.sheet.closeDetails}
+              className="sheet-close-btn"
+              onClick={requestClose}
+              ref={closeBtnRef}
+            >
+              <X size={18} />
+            </IconButton>
+          </div>
         </div>
 
         <AppHeader
@@ -164,6 +226,7 @@ export function AppQuickSheet({ app, onClose }: AppQuickSheetProps) {
               webStatus={webInfo?.status ?? null}
               size="md"
               onNavigate={onClose}
+              onRecordRecent={onRecordRecent}
             />
           </>
         ) : (
