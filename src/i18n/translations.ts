@@ -230,6 +230,49 @@ export interface Translations {
   keyboard: {
     hint: string
   }
+  command: {
+    trigger: string
+    placeholder: string
+    dialogLabel: string
+    empty: string
+    groups: {
+      apps: string
+      navigation: string
+      appearance: string
+    }
+    openWeb: (name: string) => string
+    downloadApp: (name: string) => string
+    appInfo: (name: string) => string
+    themeSystem: string
+    themeLight: string
+    themeDark: string
+    langVi: string
+    langEn: string
+    accentPrefix: (name: string) => string
+    hapticOn: string
+    hapticOff: string
+    close: string
+    hints: string
+  }
+  accent: {
+    label: string
+    indigo: string
+    gold: string
+    cyan: string
+    violet: string
+  }
+  haptic: {
+    label: string
+    enabled: string
+    disabled: string
+  }
+  directoryView: {
+    label: string
+    grid: string
+    orbit: string
+    orbitHint: string
+    orbitCenterLabel: string
+  }
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -470,6 +513,49 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     keyboard: {
       hint: 'Press / or Ctrl+K to search',
     },
+    command: {
+      trigger: 'Commands',
+      placeholder: 'Type an app, theme, language, or accent...',
+      dialogLabel: 'Command palette',
+      empty: 'No matching commands found.',
+      groups: {
+        apps: 'Applications',
+        navigation: 'Navigation',
+        appearance: 'Appearance & Feel',
+      },
+      openWeb: (name) => `Open ${name} Web`,
+      downloadApp: (name) => `Download ${name}`,
+      appInfo: (name) => `${name} info`,
+      themeSystem: 'Theme: System',
+      themeLight: 'Theme: Light',
+      themeDark: 'Theme: Dark',
+      langVi: 'Language: Tiếng Việt (VI)',
+      langEn: 'Language: English (EN)',
+      accentPrefix: (name) => `Accent: ${name}`,
+      hapticOn: 'Haptics: Enabled',
+      hapticOff: 'Haptics: Disabled',
+      close: 'Close commands',
+      hints: '↑↓ Navigate · Enter Run · Esc Close',
+    },
+    accent: {
+      label: 'Accent color',
+      indigo: 'Indigo',
+      gold: 'Sunset Gold',
+      cyan: 'Cyan',
+      violet: 'Violet',
+    },
+    haptic: {
+      label: 'Haptic feedback',
+      enabled: 'Haptics on',
+      disabled: 'Haptics off',
+    },
+    directoryView: {
+      label: 'Directory view mode',
+      grid: 'Grid',
+      orbit: 'Orbit',
+      orbitHint: 'Active apps orbit closer to the center. Tap any letter to inspect.',
+      orbitCenterLabel: 'Alpha-Bet hub',
+    },
   },
   vi: {
     htmlLang: 'vi',
@@ -706,6 +792,49 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     keyboard: {
       hint: 'Nhấn / hoặc Ctrl+K để tìm nhanh',
+    },
+    command: {
+      trigger: 'Lệnh nhanh',
+      placeholder: 'Gõ tên app, giao diện, ngôn ngữ hoặc màu nhấn...',
+      dialogLabel: 'Bảng lệnh nhanh',
+      empty: 'Không tìm thấy lệnh phù hợp.',
+      groups: {
+        apps: 'Ứng dụng',
+        navigation: 'Điều hướng',
+        appearance: 'Giao diện & Phản hồi',
+      },
+      openWeb: (name) => `Mở ${name} Web`,
+      downloadApp: (name) => `Tải ${name}`,
+      appInfo: (name) => `Thông tin ${name}`,
+      themeSystem: 'Giao diện: Hệ thống',
+      themeLight: 'Giao diện: Sáng',
+      themeDark: 'Giao diện: Tối',
+      langVi: 'Ngôn ngữ: Tiếng Việt (VI)',
+      langEn: 'Ngôn ngữ: English (EN)',
+      accentPrefix: (name) => `Màu nhấn: ${name}`,
+      hapticOn: 'Phản hồi rung: Bật',
+      hapticOff: 'Phản hồi rung: Tắt',
+      close: 'Đóng bảng lệnh',
+      hints: '↑↓ Chọn · Enter Chạy · Esc Đóng',
+    },
+    accent: {
+      label: 'Màu nhấn',
+      indigo: 'Chàm Indigo',
+      gold: 'Vàng Hoàng hôn',
+      cyan: 'Xanh Cyan',
+      violet: 'Tím Vũ trụ',
+    },
+    haptic: {
+      label: 'Phản hồi rung',
+      enabled: 'Đang bật rung',
+      disabled: 'Đang tắt rung',
+    },
+    directoryView: {
+      label: 'Chế độ xem danh mục',
+      grid: 'Lưới',
+      orbit: 'Quỹ đạo',
+      orbitHint: 'Các app đang hoạt động nằm gần tâm hơn. Chạm bất kỳ chữ cái nào để xem.',
+      orbitCenterLabel: 'Trung tâm Alpha-Bet',
     },
   },
 }

@@ -1,26 +1,31 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowUpRight, History, Sparkles, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowUpRight, History, LayoutGrid, Orbit, Sparkles, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlphabetGrid } from '../components/alphabet/AlphabetGrid'
+import { AlphabetOrbit } from '../components/alphabet/AlphabetOrbit'
 import { AlphabetSearch, type FilterChipOption } from '../components/alphabet/AlphabetSearch'
-import { AppActionBar } from '../components/app/AppActionBar'
 import { AppQuickSheet } from '../components/app/AppQuickSheet'
-import { AppStatus } from '../components/app/AppStatus'
+import { SpotlightCard } from '../components/app/SpotlightCard'
 import { PageContainer } from '../components/layout/PageContainer'
+import { AccentPicker } from '../components/ui/AccentPicker'
 import { useLanguage } from '../hooks/useLanguage'
+import { usePreferences } from '../hooks/usePreferences'
 import { useRecentApps } from '../hooks/useRecentApps'
 import {
   APPS,
   AVAILABLE_APPS,
   formatOrder,
-  getAppDescription,
   getPlatformLabel,
   probeWebApp,
 } from '../services/appRegistry'
+import { triggerHaptic } from '../services/haptics'
 import { normalizeSearchText } from '../services/searchUtils'
 import type { DirectoryFilter, GreekApp, WebBuildInfo } from '../types/app'
 
+type DirectoryView = 'grid' | 'orbit'
+
 const VALID_FILTERS = new Set<DirectoryFilter>(['all', 'available', 'web', 'android', 'windows'])
+const VIEW_STORAGE_KEY = 'alpha-bet-dir-view'
 
 function parseFilterParam(raw: string | null): DirectoryFilter {
   if (raw && VALID_FILTERS.has(raw as DirectoryFilter)) {
@@ -29,11 +34,21 @@ function parseFilterParam(raw: string | null): DirectoryFilter {
   return 'all'
 }
 
+function readStoredView(): DirectoryView {
+  try {
+    return localStorage.getItem(VIEW_STORAGE_KEY) === 'orbit' ? 'orbit' : 'grid'
+  } catch {
+    return 'grid'
+  }
+}
+
 export function HomePage() {
   const { t } = useLanguage()
+  const { commandOpen } = usePreferences()
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') ?? ''
   const activeFilter = parseFilterParam(searchParams.get('filter'))
+  const [viewMode, setViewMode] = useState<DirectoryView>(readStoredView)
   const [inputFocused, setInputFocused] = useState(false)
   const [selectedApp, setSelectedApp] = useState<GreekApp | null>(null)
   const [liveWebMap, setLiveWebMap] = useState<Record<string, WebBuildInfo>>({})
@@ -45,6 +60,17 @@ export function HomePage() {
     if (nextQuery) next.set('q', nextQuery)
     if (nextFilter !== 'all') next.set('filter', nextFilter)
     setSearchParams(next, { replace: true })
+  }
+
+  const handleViewChange = (next: DirectoryView) => {
+    if (next === viewMode) return
+    triggerHaptic(8)
+    setViewMode(next)
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, next)
+    } catch {
+      // Ignore storage persistence errors.
+    }
   }
 
   useEffect(() => {
@@ -68,18 +94,9 @@ export function HomePage() {
     }
   }, [])
 
-  // Supports "/" and Ctrl/Cmd+K to focus search; Escape clears or blurs.
+  // "/" focuses inline search; Ctrl+K / Cmd+K is handled globally by PreferencesProvider.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        if (!selectedApp) {
-          event.preventDefault()
-          searchInputRef.current?.focus()
-          searchInputRef.current?.select()
-        }
-        return
-      }
-
       if (event.metaKey || event.ctrlKey || event.altKey) return
 
       const target = event.target as HTMLElement | null
@@ -88,7 +105,7 @@ export function HomePage() {
         target instanceof HTMLTextAreaElement ||
         Boolean(target?.isContentEditable)
 
-      if (event.key === '/' && !isEditable && !selectedApp) {
+      if (event.key === '/' && !isEditable && !selectedApp && !commandOpen) {
         event.preventDefault()
         searchInputRef.current?.focus()
         searchInputRef.current?.select()
@@ -108,7 +125,7 @@ export function HomePage() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeFilter, query, selectedApp, setSearchParams])
+  }, [activeFilter, commandOpen, query, selectedApp, setSearchParams])
 
   const filterOptions = useMemo<FilterChipOption[]>(
     () => [
@@ -191,6 +208,11 @@ export function HomePage() {
 
   const resetFilters = () => updateSearchParams('', 'all')
 
+  const handleSelectApp = (app: GreekApp) => {
+    triggerHaptic(6)
+    setSelectedApp(app)
+  }
+
   return (
     <PageContainer title={t.titles.home}>
       <section className="hero-panel">
@@ -215,6 +237,7 @@ export function HomePage() {
               <strong>{webProbeReady ? liveWebCount : '–'}</strong> {t.home.liveWebCount}
             </span>
           </div>
+          <AccentPicker />
         </div>
 
         <div className="hero-controls">
@@ -280,81 +303,78 @@ export function HomePage() {
           </div>
 
           <div className="spotlight-grid">
-            {AVAILABLE_APPS.map((app, index) => {
-              const webInfo = liveWebMap[app.id]
-              const isWebLive = webInfo?.status === 'live'
-              const description = webInfo?.description ?? getAppDescription(app, t)
-
-              return (
-                <article
-                  key={app.id}
-                  style={{ '--item-index': index } as CSSProperties}
-                  className={`spotlight-card ${isWebLive ? 'is-live' : ''}`}
-                >
-                  <div className="spotlight-header-row">
-                    <div className="spotlight-identity">
-                      <div className="app-emblem is-available is-sm" aria-hidden="true">
-                        <span className="app-emblem-glyph">{app.symbol}</span>
-                        <span className="app-emblem-index">{formatOrder(app.order)}</span>
-                      </div>
-                      <div>
-                        <div className="spotlight-title-row">
-                          <h3>{app.name}</h3>
-                          <span className="version-tag">
-                            v{webInfo?.version ?? app.version ?? '1.0.0'}
-                          </span>
-                        </div>
-                        <AppStatus
-                          available={app.available}
-                          platforms={app.platforms}
-                          webStatus={webInfo?.status ?? null}
-                          compact
-                        />
-                      </div>
-                    </div>
-
-                    <div className="spotlight-platforms" aria-label={t.labels.supportedPlatformsAria}>
-                      {app.platforms.map((platform) => (
-                        <span key={platform} className="platform-pill">
-                          {getPlatformLabel(platform)}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <p className="spotlight-desc">{description}</p>
-
-                  <AppActionBar
-                    app={app}
-                    webStatus={webInfo?.status ?? null}
-                    size="sm"
-                    onRecordRecent={recordRecent}
-                  />
-                </article>
-              )
-            })}
+            {AVAILABLE_APPS.map((app, index) => (
+              <SpotlightCard
+                key={app.id}
+                app={app}
+                index={index}
+                webInfo={liveWebMap[app.id]}
+                onRecordRecent={recordRecent}
+              />
+            ))}
           </div>
         </section>
       )}
 
       <section className="directory" aria-labelledby="directory-heading">
-        <div className="section-heading">
+        <div className="section-heading section-heading-row">
           <div>
             <span className="eyebrow">{t.home.directoryEyebrow}</span>
             <h2 id="directory-heading">{t.home.directoryHeading}</h2>
           </div>
-          <span className="count">
-            {formatOrder(filteredApps.length)} / {APPS.length}
-          </span>
+
+          <div className="directory-controls-right">
+            <div
+              className="view-toggle"
+              data-view={viewMode}
+              role="group"
+              aria-label={t.directoryView.label}
+            >
+              <span className="view-slider" aria-hidden="true" />
+              <button
+                type="button"
+                className={`view-option ${viewMode === 'grid' ? 'is-active' : ''}`}
+                onClick={() => handleViewChange('grid')}
+                aria-pressed={viewMode === 'grid'}
+              >
+                <LayoutGrid size={13} aria-hidden="true" />
+                <span>{t.directoryView.grid}</span>
+              </button>
+              <button
+                type="button"
+                className={`view-option ${viewMode === 'orbit' ? 'is-active' : ''}`}
+                onClick={() => handleViewChange('orbit')}
+                aria-pressed={viewMode === 'orbit'}
+              >
+                <Orbit size={13} aria-hidden="true" />
+                <span>{t.directoryView.orbit}</span>
+              </button>
+            </div>
+            <span className="count">
+              {formatOrder(filteredApps.length)} / {APPS.length}
+            </span>
+          </div>
         </div>
 
-        <AlphabetGrid
-          apps={filteredApps}
-          liveWebIds={liveWebIds}
-          query={query.trim()}
-          onSelect={setSelectedApp}
-          onReset={resetFilters}
-        />
+        <div key={viewMode} className="view-switch-panel">
+          {viewMode === 'grid' ? (
+            <AlphabetGrid
+              apps={filteredApps}
+              liveWebIds={liveWebIds}
+              query={query.trim()}
+              onSelect={handleSelectApp}
+              onReset={resetFilters}
+            />
+          ) : (
+            <AlphabetOrbit
+              apps={filteredApps}
+              liveWebIds={liveWebIds}
+              query={query.trim()}
+              onSelect={handleSelectApp}
+              onReset={resetFilters}
+            />
+          )}
+        </div>
       </section>
 
       <AppQuickSheet

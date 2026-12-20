@@ -1,7 +1,15 @@
 import { useLanguage } from '../../hooks/useLanguage'
+import { triggerHaptic } from '../../services/haptics'
 
 export function LanguageToggle() {
   const { lang, setLang, t } = useLanguage()
+
+  const handleSelect = (next: 'vi' | 'en') => {
+    if (next !== lang) {
+      triggerHaptic(8)
+      setLang(next)
+    }
+  }
 
   return (
     <div
@@ -14,7 +22,7 @@ export function LanguageToggle() {
       <button
         type="button"
         className={`lang-option ${lang === 'vi' ? 'is-active' : ''}`}
-        onClick={() => setLang('vi')}
+        onClick={() => handleSelect('vi')}
         aria-pressed={lang === 'vi'}
         title={t.language.viName}
       >
@@ -23,7 +31,7 @@ export function LanguageToggle() {
       <button
         type="button"
         className={`lang-option ${lang === 'en' ? 'is-active' : ''}`}
-        onClick={() => setLang('en')}
+        onClick={() => handleSelect('en')}
         aria-pressed={lang === 'en'}
         title={t.language.enName}
       >

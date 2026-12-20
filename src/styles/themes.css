@@ -1,7 +1,7 @@
 :root {
   --surface: #e9ecef;
   --surface-tint: rgba(233, 236, 239, 0.84);
-  --ambient-glow: rgba(79, 97, 196, 0.08);
+  --ambient-glow: rgba(79, 97, 196, 0.09);
   --card-bg: rgba(255, 255, 255, 0.56);
   --card-bg-elevated: rgba(255, 255, 255, 0.84);
   --card-muted-bg: rgba(255, 255, 255, 0.28);
@@ -25,7 +25,7 @@
 :root[data-theme='dark'] {
   --surface: #1b1f26;
   --surface-tint: rgba(27, 31, 38, 0.84);
-  --ambient-glow: rgba(154, 168, 255, 0.08);
+  --ambient-glow: rgba(154, 168, 255, 0.1);
   --card-bg: rgba(38, 44, 54, 0.72);
   --card-bg-elevated: rgba(45, 52, 64, 0.94);
   --card-muted-bg: rgba(32, 37, 46, 0.56);
@@ -34,7 +34,7 @@
   --line: rgba(255, 255, 255, 0.09);
   --line-strong: rgba(255, 255, 255, 0.18);
   --accent: #9aa8ff;
-  --accent-soft: rgba(154, 168, 255, 0.15);
+  --accent-soft: rgba(154, 168, 255, 0.16);
   --live: #48c78e;
   --live-soft: rgba(72, 199, 142, 0.15);
   --ready-soft: rgba(154, 168, 255, 0.14);
@@ -44,4 +44,47 @@
   --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.36);
   --shadow-sheet: 0 28px 64px rgba(0, 0, 0, 0.56);
   --backdrop: rgba(8, 10, 14, 0.62);
+}
+
+/* Logo-inspired Accent Color Presets */
+:root[data-accent='gold'] {
+  --accent: #c96a1b;
+  --accent-soft: rgba(201, 106, 27, 0.13);
+  --ready-soft: rgba(201, 106, 27, 0.12);
+  --ambient-glow: rgba(232, 134, 52, 0.11);
+}
+
+:root[data-theme='dark'][data-accent='gold'] {
+  --accent: #ffb454;
+  --accent-soft: rgba(255, 180, 84, 0.16);
+  --ready-soft: rgba(255, 180, 84, 0.14);
+  --ambient-glow: rgba(255, 168, 72, 0.11);
+}
+
+:root[data-accent='cyan'] {
+  --accent: #0f82a8;
+  --accent-soft: rgba(15, 130, 168, 0.13);
+  --ready-soft: rgba(15, 130, 168, 0.12);
+  --ambient-glow: rgba(25, 164, 212, 0.11);
+}
+
+:root[data-theme='dark'][data-accent='cyan'] {
+  --accent: #56d3ff;
+  --accent-soft: rgba(86, 211, 255, 0.16);
+  --ready-soft: rgba(86, 211, 255, 0.14);
+  --ambient-glow: rgba(86, 211, 255, 0.11);
+}
+
+:root[data-accent='violet'] {
+  --accent: #7a4fd1;
+  --accent-soft: rgba(122, 79, 209, 0.13);
+  --ready-soft: rgba(122, 79, 209, 0.12);
+  --ambient-glow: rgba(138, 92, 232, 0.11);
+}
+
+:root[data-theme='dark'][data-accent='violet'] {
+  --accent: #c09dff;
+  --accent-soft: rgba(192, 157, 255, 0.16);
+  --ready-soft: rgba(192, 157, 255, 0.14);
+  --ambient-glow: rgba(176, 132, 255, 0.12);
 }

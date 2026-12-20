@@ -1,0 +1,542 @@
+/* Preferences Strip (Accent Colors + Haptic + Command Trigger) */
+.prefs-strip {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.accent-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.accent-dot-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 220ms cubic-bezier(0.34, 1.35, 0.64, 1), box-shadow 200ms ease;
+}
+
+.accent-dot-btn:hover {
+  transform: scale(1.16);
+}
+
+.accent-dot-btn.is-active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+.prefs-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prefs-chip {
+  min-height: 30px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.prefs-chip:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.prefs-chip.is-active {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--accent-soft);
+}
+
+.prefs-kbd {
+  display: none;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prefs-kbd {
+    display: inline-flex;
+  }
+}
+
+/* 3D Tilt & Cursor Spotlight Glare on Desktop Cards */
+.tilt-card {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+}
+
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--accent-soft),
+    transparent 62%
+  );
+  transition: opacity 280ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tilt-card[data-tilting='true'] {
+    transform:
+      perspective(900px)
+      translateY(-4px)
+      rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg))
+      scale(1.022);
+    transition:
+      transform 80ms linear,
+      border-color 220ms ease,
+      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tilt-card[data-tilting='true'] .tilt-glare {
+    opacity: 1;
+  }
+}
+
+/* Command Palette (Ctrl+K) */
+.cmd-backdrop {
+  align-items: flex-start;
+  padding-top: clamp(40px, 12vh, 110px);
+}
+
+.cmd-dialog {
+  width: min(100%, 560px);
+  max-height: min(72dvh, 540px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xl);
+  background: var(--card-bg-elevated);
+  box-shadow: var(--shadow-sheet);
+  animation: sheetModalIn 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cmd-dialog.is-closing {
+  animation: sheetModalOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.cmd-search-row {
+  padding: 12px 14px 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cmd-search-row input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 15px;
+  padding: 4px 0;
+}
+
+.cmd-search-row input::placeholder {
+  color: var(--muted);
+}
+
+.cmd-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+}
+
+.cmd-empty {
+  margin: 24px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.cmd-group + .cmd-group {
+  margin-top: 8px;
+}
+
+.cmd-group-title {
+  padding: 6px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cmd-item {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.cmd-item.is-selected {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.cmd-item-icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.cmd-item.is-selected .cmd-item-icon {
+  color: var(--accent);
+}
+
+.cmd-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.cmd-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-item-meta {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.cmd-item-check {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.cmd-footer {
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+/* Directory View Toggle (Grid | Orbit) */
+.section-heading-row {
+  flex-wrap: wrap;
+}
+
+.directory-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.view-toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card-bg);
+  overflow: hidden;
+}
+
+.view-slider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  transition: transform 280ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+.view-toggle[data-view='grid'] .view-slider {
+  transform: translateX(0%);
+}
+
+.view-toggle[data-view='orbit'] .view-slider {
+  transform: translateX(100%);
+}
+
+.view-option {
+  position: relative;
+  z-index: 1;
+  min-height: 30px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 200ms ease;
+}
+
+.view-option.is-active {
+  color: var(--surface);
+}
+
+.view-switch-panel {
+  animation: alphaPageEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Orbit Ecosystem Map */
+@keyframes orbitPulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 1;
+  }
+}
+
+.orbit-wrap {
+  padding: 16px 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.orbit-stage {
+  position: relative;
+  width: min(100%, 620px);
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--ambient-glow), transparent 65%),
+    var(--card-bg-elevated);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.orbit-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.orbit-ring-inner {
+  width: 47%;
+  height: 47%;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 34%, var(--line));
+}
+
+.orbit-ring-outer {
+  width: 87%;
+  height: 87%;
+  border: 1px solid var(--line);
+}
+
+.orbit-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.orbit-core-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  height: 150%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-soft), transparent 68%);
+  animation: orbitPulse 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.orbit-core-logo {
+  position: relative;
+  display: block;
+  width: clamp(54px, 13vw, 88px);
+  height: clamp(54px, 13vw, 88px);
+  object-fit: contain;
+  filter: drop-shadow(0 8px 22px rgba(20, 26, 56, 0.36));
+}
+
+.orbit-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.orbit-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  animation: alphaCardZoomIn 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(min(var(--item-index, 0), 16) * 20ms);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 240ms ease,
+    background-color 200ms ease;
+}
+
+.orbit-node:hover {
+  transform: translate(-50%, -50%) scale(1.16);
+  z-index: 6;
+}
+
+.orbit-node:active {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+
+.orbit-node.is-inner {
+  width: clamp(54px, 12vw, 76px);
+  height: clamp(54px, 12vw, 76px);
+  gap: 1px;
+  border: 1.5px solid var(--accent);
+  background: var(--card-bg-elevated);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14), 0 0 0 5px var(--accent-soft);
+  z-index: 4;
+}
+
+.orbit-node.is-inner.is-live {
+  border-color: var(--live);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14), 0 0 0 5px var(--live-soft);
+}
+
+.orbit-node.is-inner .orbit-glyph {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 3.8vw, 26px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.orbit-label {
+  font-size: clamp(9px, 1.8vw, 10.5px);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.orbit-node.is-outer {
+  width: clamp(28px, 6.2vw, 42px);
+  height: clamp(28px, 6.2vw, 42px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  z-index: 3;
+}
+
+.orbit-node.is-outer:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--card-bg-elevated);
+  box-shadow: var(--shadow-card);
+}
+
+.orbit-node.is-outer .orbit-glyph {
+  font-family: var(--font-display);
+  font-size: clamp(12px, 2.4vw, 17px);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.orbit-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .cmd-backdrop {
+    padding: 16px 12px;
+    padding-top: 24px;
+  }
+
+  .cmd-search-row input {
+    font-size: 16px;
+  }
+
+  .prefs-strip {
+    margin-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-core-glow {
+    animation: none !important;
+  }
+}

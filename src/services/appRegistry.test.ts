@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ACCENT_PRESETS } from '../i18n/preferencesContext'
 import { TRANSLATIONS } from '../i18n/translations'
 import {
   APPS,
@@ -120,5 +121,12 @@ describe('i18n translation parity', () => {
     const enKeys = collectKeys(TRANSLATIONS.en as unknown as Record<string, unknown>)
     const viKeys = collectKeys(TRANSLATIONS.vi as unknown as Record<string, unknown>)
     expect(viKeys).toEqual(enKeys)
+  })
+
+  it('provides localized labels for all accent presets', () => {
+    for (const preset of ACCENT_PRESETS) {
+      expect(TRANSLATIONS.en.accent[preset.id].length).toBeGreaterThan(0)
+      expect(TRANSLATIONS.vi.accent[preset.id].length).toBeGreaterThan(0)
+    }
   })
 })

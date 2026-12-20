@@ -21,5 +21,46 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Alpha Web",
+      "short_name": "Alpha Web",
+      "description": "Launch Alpha directly in browser",
+      "url": "/app/alpha/",
+      "icons": [
+        {
+          "src": "/assets/images/alpha-bet-logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Download Alpha APK",
+      "short_name": "Alpha APK",
+      "description": "Open Alpha download center",
+      "url": "/app/alpha/install",
+      "icons": [
+        {
+          "src": "/assets/images/alpha-bet-logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Download Theta APK",
+      "short_name": "Theta APK",
+      "description": "Open Theta download center",
+      "url": "/app/theta/install",
+      "icons": [
+        {
+          "src": "/assets/images/alpha-bet-logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
