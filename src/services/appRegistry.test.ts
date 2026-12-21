@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { GREEK_TRIVIA } from '../data/greekTrivia'
 import { ACCENT_PRESETS } from '../i18n/preferencesContext'
 import { TRANSLATIONS } from '../i18n/translations'
 import {
@@ -11,6 +12,8 @@ import {
   getRecommendedTarget,
 } from './appRegistry'
 import {
+  extractSha256,
+  formatShortHash,
   mapRawGitHubRelease,
   normalizeReleaseVersion,
   parseGitHubRepo,
@@ -127,6 +130,26 @@ describe('i18n translation parity', () => {
     for (const preset of ACCENT_PRESETS) {
       expect(TRANSLATIONS.en.accent[preset.id].length).toBeGreaterThan(0)
       expect(TRANSLATIONS.vi.accent[preset.id].length).toBeGreaterThan(0)
+    }
+    expect(TRANSLATIONS.en.accent.aurora.length).toBeGreaterThan(0)
+    expect(TRANSLATIONS.vi.accent.aurora.length).toBeGreaterThan(0)
+  })
+})
+
+describe('SHA-256 digest & Greek trivia helpers', () => {
+  it('extracts and shortens valid sha256 digests', () => {
+    const sample = 'a'.repeat(64)
+    expect(extractSha256(`sha256:${sample}`)).toBe(sample)
+    expect(extractSha256(sample)).toBe(sample)
+    expect(extractSha256('md5:1234')).toBeNull()
+    expect(formatShortHash(sample)).toBe('aaaaaaaa…aaaaaa')
+  })
+
+  it('provides trivia entries for all 24 Greek letters', () => {
+    for (const app of APPS) {
+      expect(GREEK_TRIVIA[app.id]).toBeDefined()
+      expect(GREEK_TRIVIA[app.id].enNote.length).toBeGreaterThan(0)
+      expect(GREEK_TRIVIA[app.id].viNote.length).toBeGreaterThan(0)
     }
   })
 })

@@ -1,3 +1,93 @@
+/* Ambient Starfield Canvas */
+.starfield-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.aurora-swatch {
+  background: linear-gradient(135deg, #f09436, #29b6df, #9c72f0);
+}
+
+/* SHA-256 Digest Copy Pill */
+.sha256-btn {
+  margin-top: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card-bg-elevated);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.sha256-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Greek Alphabet Trivia Card on Upcoming Letter Pages */
+.trivia-card {
+  margin: 16px 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.trivia-card .eyebrow {
+  margin-bottom: 6px;
+}
+
+.trivia-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 6px;
+}
+
+.trivia-heading strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.trivia-heading span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.trivia-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.about-install-row {
+  margin-top: 10px;
+}
+
+.about-install-row .btn {
+  width: 100%;
+}
+
 /* Preferences Strip (Accent Colors + Haptic + Command Trigger) */
 .prefs-strip {
   margin-top: 14px;
@@ -356,6 +446,33 @@
   }
 }
 
+@keyframes orbitSpinCW {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitSpinCCW {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes orbitRingSpinCW {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
 .orbit-wrap {
   padding: 16px 0 8px;
   display: flex;
@@ -375,6 +492,14 @@
     var(--card-bg-elevated);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.orbit-stage:active {
+  cursor: grabbing;
 }
 
 .orbit-ring {
@@ -390,6 +515,12 @@
   width: 47%;
   height: 47%;
   border: 1.5px dashed color-mix(in srgb, var(--accent) 34%, var(--line));
+  will-change: transform;
+  transition: border-color 260ms ease;
+}
+
+.orbit-stage.is-warping .orbit-ring-inner {
+  border-color: var(--accent);
 }
 
 .orbit-ring-outer {
@@ -405,7 +536,17 @@
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  z-index: 2;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 5;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.orbit-core:active,
+.orbit-stage.is-warping .orbit-core {
+  transform: translate(-50%, -50%) scale(1.12);
 }
 
 .orbit-core-glow {
@@ -418,6 +559,12 @@
   background: radial-gradient(circle, var(--accent-soft), transparent 68%);
   animation: orbitPulse 4.8s ease-in-out infinite;
   pointer-events: none;
+  transition: width 260ms ease, height 260ms ease;
+}
+
+.orbit-stage.is-warping .orbit-core-glow {
+  width: 225%;
+  height: 225%;
 }
 
 .orbit-core-logo {
@@ -426,12 +573,23 @@
   width: clamp(54px, 13vw, 88px);
   height: clamp(54px, 13vw, 88px);
   object-fit: contain;
+  pointer-events: none;
   filter: drop-shadow(0 8px 22px rgba(20, 26, 56, 0.36));
 }
 
 .orbit-layer {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.orbit-layer-outer {
+  z-index: 3;
+}
+
+.orbit-layer-inner {
+  z-index: 4;
 }
 
 .orbit-node {
@@ -444,6 +602,7 @@
   border-radius: 50%;
   cursor: pointer;
   padding: 0;
+  pointer-events: auto;
   animation: alphaCardZoomIn 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(min(var(--item-index, 0), 16) * 20ms);
   transition:
@@ -451,6 +610,339 @@
     border-color 200ms ease,
     box-shadow 240ms ease,
     background-color 200ms ease;
+}
+
+.orbit-node-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  will-change: transform;
+}
+
+.orbit-node.is-outer .orbit-node-content {
+  transform: rotate(calc(-1 * var(--outer-angle, 0deg)));
+}
+
+.orbit-node.is-inner .orbit-node-content {
+  transform: rotate(calc(-1 * var(--inner-angle, 0deg)));
+}
+
+.orbit-stage.is-launching {
+  pointer-events: none;
+}
+
+.orbit-node.is-selected {
+  transform: translate(-50%, -50%) scale(1.45);
+  opacity: 0;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+@keyframes orbitPortalFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes orbitPortalZoom {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 0.92;
+    transform: scale(2.4);
+  }
+}
+
+.orbit-portal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: none;
+  animation: orbitPortalFade 220ms ease forwards;
+}
+
+.orbit-portal-emblem {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid var(--accent);
+  background: var(--card-bg-elevated);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24), 0 0 0 12px var(--accent-soft);
+  animation: orbitPortalZoom 390ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.orbit-portal-emblem.is-live {
+  border-color: var(--live);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24), 0 0 0 12px var(--live-soft);
+}
+
+.orbit-portal-emblem.is-outer {
+  border-color: var(--line-strong);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18), 0 0 0 10px var(--card-muted-bg);
+}
+
+.orbit-portal-glyph {
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+
+.orbit-portal-name {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* About Page: Repo link & README / LICENSE Viewer */
+.text-accent {
+  color: var(--accent);
+}
+
+.text-accent:hover {
+  text-decoration: underline;
+}
+
+.about-main-stack {
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  gap: 20px;
+}
+
+.about-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.about-actions .btn {
+  width: 100%;
+  min-width: 0;
+}
+
+.about-docs-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.about-docs-header .eyebrow {
+  margin-bottom: 4px;
+}
+
+.about-docs-header .companion-title {
+  margin: 0;
+}
+
+.doc-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.doc-slider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  transition: transform 280ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+.doc-tabs[data-tab='readme'] .doc-slider {
+  transform: translateX(0%);
+}
+
+.doc-tabs[data-tab='license'] .doc-slider {
+  transform: translateX(100%);
+}
+
+.doc-tab {
+  position: relative;
+  z-index: 1;
+  min-height: 30px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 200ms ease;
+}
+
+.doc-tab.is-active {
+  color: var(--surface);
+}
+
+.doc-panel-body {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  animation: alphaPageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.doc-pre {
+  margin: 10px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.license-pre {
+  margin: 0;
+  color: var(--muted);
+}
+
+.simple-md {
+  display: grid;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.simple-md h2,
+.simple-md h3 {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.025em;
+}
+
+.simple-md h2 {
+  font-size: 18px;
+}
+
+.simple-md h3 {
+  font-size: 15px;
+}
+
+.simple-md p {
+  margin: 0;
+}
+
+.simple-md strong {
+  color: var(--text);
+}
+
+.simple-md a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.simple-md a:hover {
+  text-decoration: underline;
+}
+
+.simple-md code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.simple-md pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.simple-md-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.simple-md-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.simple-md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.simple-md-table th,
+.simple-md-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.simple-md-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.simple-md-table th {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .about-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .orbit-node:hover {
@@ -536,7 +1028,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orbit-core-glow {
+  .orbit-core-glow,
+  .orbit-layer,
+  .orbit-node-content,
+  .orbit-ring-inner {
     animation: none !important;
   }
 }

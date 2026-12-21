@@ -1,4 +1,11 @@
-import type { CSSProperties } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../hooks/useLanguage'
 import { getPlatformLabel } from '../../services/appRegistry'
 import { triggerHaptic } from '../../services/haptics'
@@ -9,9 +16,16 @@ interface AlphabetOrbitProps {
   apps: readonly GreekApp[]
   liveWebIds: ReadonlySet<string>
   query: string
-  onSelect: (app: GreekApp) => void
   onReset: () => void
+  onRecordRecent?: (appId: string) => void
 }
+
+const ZOOM_DURATION_MS = 380
+const BASE_OUTER_DPS = 5 // ~72s per revolution CW
+const BASE_INNER_DPS = -10 // ~36s per revolution CCW
+const BASE_RING_DPS = 6.67 // ~54s per revolution CW
+const WARP_MULTIPLIER = 4.6
+const DRAG_CLICK_THRESHOLD_PX = 8
 
 function getOrbitPosition(index: number, total: number, radiusPercent: number, startDeg = -90) {
   const safeTotal = Math.max(total, 1)
@@ -26,10 +40,187 @@ export function AlphabetOrbit({
   apps,
   liveWebIds,
   query,
-  onSelect,
   onReset,
+  onRecordRecent,
 }: AlphabetOrbitProps) {
   const { t } = useLanguage()
+  const navigate = useNavigate()
+  const [launchingApp, setLaunchingApp] = useState<GreekApp | null>(null)
+  const [isWarping, setIsWarping] = useState(false)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const outerLayerRef = useRef<HTMLDivElement>(null)
+  const innerLayerRef = useRef<HTMLDivElement>(null)
+  const innerRingRef = useRef<HTMLDivElement>(null)
+  const timerRef = useRef<number | null>(null)
+
+  const stateRef = useRef({
+    outerAngle: 0,
+    innerAngle: 0,
+    ringAngle: 0,
+    dragVelocity: 0,
+    warpFactor: 1,
+    warping: false,
+    dragging: false,
+    movedDistance: 0,
+    suppressClick: false,
+    lastPointerAngle: 0,
+    lastPointerX: 0,
+    lastPointerY: 0,
+    lastMoveTime: 0,
+  })
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current)
+      }
+    }
+  }, [])
+
+  // Drives continuous orbit rotation, drag inertia, and warp acceleration via GPU transforms.
+  useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) return
+
+    let rafId = 0
+    let prevTime = performance.now()
+
+    const applyAngles = () => {
+      const s = stateRef.current
+      if (stageRef.current) {
+        stageRef.current.style.setProperty('--outer-angle', `${s.outerAngle.toFixed(2)}deg`)
+        stageRef.current.style.setProperty('--inner-angle', `${s.innerAngle.toFixed(2)}deg`)
+      }
+      if (outerLayerRef.current) {
+        outerLayerRef.current.style.transform = `rotate(${s.outerAngle.toFixed(2)}deg)`
+      }
+      if (innerLayerRef.current) {
+        innerLayerRef.current.style.transform = `rotate(${s.innerAngle.toFixed(2)}deg)`
+      }
+      if (innerRingRef.current) {
+        innerRingRef.current.style.transform = `translate(-50%, -50%) rotate(${s.ringAngle.toFixed(2)}deg)`
+      }
+    }
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - prevTime) / 1000, 0.08)
+      prevTime = now
+      const s = stateRef.current
+
+      const targetWarp = s.warping ? WARP_MULTIPLIER : 1
+      s.warpFactor += (targetWarp - s.warpFactor) * Math.min(1, dt * 5.2)
+
+      if (!s.dragging) {
+        s.outerAngle = (s.outerAngle + (BASE_OUTER_DPS * s.warpFactor + s.dragVelocity) * dt) % 360
+        s.innerAngle = (s.innerAngle + (BASE_INNER_DPS * s.warpFactor - s.dragVelocity * 1.15) * dt) % 360
+        s.ringAngle = (s.ringAngle + (BASE_RING_DPS * s.warpFactor + s.dragVelocity * 0.6) * dt) % 360
+        s.dragVelocity *= Math.pow(0.24, dt)
+        if (Math.abs(s.dragVelocity) < 0.08) {
+          s.dragVelocity = 0
+        }
+      }
+
+      applyAngles()
+      rafId = window.requestAnimationFrame(tick)
+    }
+
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [])
+
+  const getPointerAngle = (clientX: number, clientY: number) => {
+    const el = stageRef.current
+    if (!el) return 0
+    const rect = el.getBoundingClientRect()
+    const cx = rect.left + rect.width / 2
+    const cy = rect.top + rect.height / 2
+    return (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI
+  }
+
+  const handleStagePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('.orbit-core')) return
+    const s = stateRef.current
+    s.dragging = true
+    s.movedDistance = 0
+    s.suppressClick = false
+    s.lastPointerAngle = getPointerAngle(event.clientX, event.clientY)
+    s.lastPointerX = event.clientX
+    s.lastPointerY = event.clientY
+    s.lastMoveTime = performance.now()
+    s.dragVelocity = 0
+  }
+
+  const handleStagePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const s = stateRef.current
+    if (!s.dragging) return
+
+    const dx = event.clientX - s.lastPointerX
+    const dy = event.clientY - s.lastPointerY
+    s.movedDistance += Math.hypot(dx, dy)
+    s.lastPointerX = event.clientX
+    s.lastPointerY = event.clientY
+
+    const nextAngle = getPointerAngle(event.clientX, event.clientY)
+    let deltaDeg = nextAngle - s.lastPointerAngle
+    if (deltaDeg > 180) deltaDeg -= 360
+    if (deltaDeg < -180) deltaDeg += 360
+    s.lastPointerAngle = nextAngle
+
+    const now = performance.now()
+    const dt = Math.max((now - s.lastMoveTime) / 1000, 0.008)
+    s.lastMoveTime = now
+
+    s.outerAngle = (s.outerAngle + deltaDeg) % 360
+    s.innerAngle = (s.innerAngle - deltaDeg * 1.15) % 360
+    s.ringAngle = (s.ringAngle + deltaDeg * 0.6) % 360
+
+    const clampedVel = Math.max(-240, Math.min(240, deltaDeg / dt))
+    s.dragVelocity = s.dragVelocity * 0.35 + clampedVel * 0.65
+
+    if (s.movedDistance > DRAG_CLICK_THRESHOLD_PX) {
+      s.suppressClick = true
+    }
+  }
+
+  const handleStagePointerEnd = () => {
+    const s = stateRef.current
+    s.dragging = false
+    if (s.suppressClick) {
+      window.setTimeout(() => {
+        stateRef.current.suppressClick = false
+      }, 60)
+    }
+  }
+
+  const handleWarpStart = () => {
+    stateRef.current.warping = true
+    setIsWarping(true)
+    triggerHaptic(10)
+  }
+
+  const handleWarpEnd = () => {
+    stateRef.current.warping = false
+    setIsWarping(false)
+  }
+
+  const handleLaunch = (app: GreekApp) => {
+    if (launchingApp || stateRef.current.suppressClick) return
+    triggerHaptic(10)
+    if (app.available) {
+      onRecordRecent?.(app.id)
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      navigate(`/verify/${app.id}`)
+      return
+    }
+
+    setLaunchingApp(app)
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      navigate(`/verify/${app.id}`)
+    }, ZOOM_DURATION_MS)
+  }
 
   if (apps.length === 0) {
     return (
@@ -44,21 +235,40 @@ export function AlphabetOrbit({
 
   const innerApps = apps.filter((app) => app.available)
   const outerApps = apps.filter((app) => !app.available)
+  const launchingIsLive = launchingApp ? liveWebIds.has(launchingApp.id) : false
 
   return (
     <div className="orbit-wrap">
-      <div className="orbit-stage" aria-label={t.directoryView.orbitCenterLabel}>
+      <div
+        ref={stageRef}
+        className={`orbit-stage ${launchingApp ? 'is-launching' : ''} ${isWarping ? 'is-warping' : ''}`}
+        aria-label={t.directoryView.orbitCenterLabel}
+        onPointerDown={handleStagePointerDown}
+        onPointerMove={handleStagePointerMove}
+        onPointerUp={handleStagePointerEnd}
+        onPointerCancel={handleStagePointerEnd}
+        onPointerLeave={handleStagePointerEnd}
+      >
         <div className="orbit-ring orbit-ring-outer" aria-hidden="true" />
-        <div className="orbit-ring orbit-ring-inner" aria-hidden="true" />
+        <div ref={innerRingRef} className="orbit-ring orbit-ring-inner" aria-hidden="true" />
 
-        <div className="orbit-core" aria-hidden="true">
-          <div className="orbit-core-glow" />
+        <button
+          type="button"
+          className="orbit-core"
+          onPointerDown={handleWarpStart}
+          onPointerUp={handleWarpEnd}
+          onPointerCancel={handleWarpEnd}
+          onPointerLeave={handleWarpEnd}
+          aria-label={t.directoryView.orbitCenterLabel}
+        >
+          <span className="orbit-core-glow" aria-hidden="true" />
           <BrandLogo className="orbit-core-logo" highRes />
-        </div>
+        </button>
 
-        <div className="orbit-layer orbit-layer-outer">
+        <div ref={outerLayerRef} className="orbit-layer orbit-layer-outer">
           {outerApps.map((app, index) => {
             const pos = getOrbitPosition(index, outerApps.length, 43.5, -90)
+            const isSelected = launchingApp?.id === app.id
             const style = {
               left: pos.left,
               top: pos.top,
@@ -70,25 +280,25 @@ export function AlphabetOrbit({
                 key={app.id}
                 type="button"
                 style={style}
-                className="orbit-node is-outer"
-                onClick={() => {
-                  triggerHaptic(6)
-                  onSelect(app)
-                }}
+                className={`orbit-node is-outer ${isSelected ? 'is-selected' : ''}`}
+                onClick={() => handleLaunch(app)}
                 aria-label={`${app.name} (${app.symbol}) — ${t.status.comingSoon}`}
                 title={`${app.name} · ${t.status.comingSoon}`}
               >
-                <span className="orbit-glyph" aria-hidden="true">
-                  {app.symbol}
+                <span className="orbit-node-content">
+                  <span className="orbit-glyph" aria-hidden="true">
+                    {app.symbol}
+                  </span>
                 </span>
               </button>
             )
           })}
         </div>
 
-        <div className="orbit-layer orbit-layer-inner">
+        <div ref={innerLayerRef} className="orbit-layer orbit-layer-inner">
           {innerApps.map((app, index) => {
             const isWebLive = liveWebIds.has(app.id)
+            const isSelected = launchingApp?.id === app.id
             const pos = getOrbitPosition(index, innerApps.length, 23.5, -35)
             const style = {
               left: pos.left,
@@ -104,23 +314,37 @@ export function AlphabetOrbit({
                 key={app.id}
                 type="button"
                 style={style}
-                className={`orbit-node is-inner ${isWebLive ? 'is-live' : 'is-ready'}`}
-                onClick={() => {
-                  triggerHaptic(8)
-                  onSelect(app)
-                }}
+                className={`orbit-node is-inner ${isWebLive ? 'is-live' : 'is-ready'} ${
+                  isSelected ? 'is-selected' : ''
+                }`}
+                onClick={() => handleLaunch(app)}
                 aria-label={`${app.name} (${app.symbol}) — ${statusText}`}
                 title={`${app.name} · ${statusText}`}
               >
-                <span className="orbit-glyph" aria-hidden="true">
-                  {app.symbol}
+                <span className="orbit-node-content">
+                  <span className="orbit-glyph" aria-hidden="true">
+                    {app.symbol}
+                  </span>
+                  <span className="orbit-label">{app.name}</span>
                 </span>
-                <span className="orbit-label">{app.name}</span>
               </button>
             )
           })}
         </div>
       </div>
+
+      {launchingApp && (
+        <div className="orbit-portal-backdrop" aria-hidden="true">
+          <div
+            className={`orbit-portal-emblem ${
+              launchingIsLive ? 'is-live' : launchingApp.available ? 'is-ready' : 'is-outer'
+            }`}
+          >
+            <span className="orbit-portal-glyph">{launchingApp.symbol}</span>
+            <span className="orbit-portal-name">{launchingApp.name}</span>
+          </div>
+        </div>
+      )}
 
       <p className="orbit-hint">{t.directoryView.orbitHint}</p>
     </div>

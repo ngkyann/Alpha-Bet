@@ -1,0 +1,138 @@
+import { useEffect, useRef } from 'react'
+import { usePreferences } from '../../hooks/usePreferences'
+
+interface Star {
+  x: number
+  y: number
+  radius: number
+  alpha: number
+  depth: number
+  phase: number
+  speed: number
+}
+
+function createStars(count: number, width: number, height: number): Star[] {
+  const stars: Star[] = []
+  for (let i = 0; i < count; i += 1) {
+    stars.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      radius: 0.6 + Math.random() * 1.35,
+      alpha: 0.16 + Math.random() * 0.48,
+      depth: 0.35 + Math.random() * 0.9,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.45 + Math.random() * 0.95,
+    })
+  }
+  return stars
+}
+
+export function StarfieldBackground() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { resolvedTheme } = usePreferences()
+  const themeRef = useRef(resolvedTheme)
+
+  useEffect(() => {
+    themeRef.current = resolvedTheme
+  }, [resolvedTheme])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let width = window.innerWidth
+    let height = window.innerHeight
+    let dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let stars: Star[] = []
+
+    const resize = () => {
+      width = window.innerWidth
+      height = window.innerHeight
+      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.floor(width * dpr)
+      canvas.height = Math.floor(height * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const count = width < 640 ? 28 : 50
+      stars = createStars(count, width, height)
+    }
+
+    resize()
+
+    let targetX = 0
+    let targetY = 0
+    let currentX = 0
+    let currentY = 0
+    let rafId = 0
+
+    const draw = (timeMs: number) => {
+      const t = timeMs / 1000
+      currentX += (targetX - currentX) * 0.06
+      currentY += (targetY - currentY) * 0.06
+
+      ctx.clearRect(0, 0, width, height)
+      const isDark = themeRef.current === 'dark'
+
+      for (const star of stars) {
+        const twinkle = reducedMotion ? 1 : 0.72 + Math.sin(t * star.speed + star.phase) * 0.28
+        const drawX = (star.x + currentX * star.depth + width) % width
+        const drawY = (star.y + currentY * star.depth + height) % height
+        const opacity = star.alpha * twinkle * (isDark ? 0.92 : 0.38)
+
+        ctx.beginPath()
+        ctx.arc(drawX, drawY, star.radius, 0, Math.PI * 2)
+        ctx.fillStyle = isDark
+          ? `rgba(210, 222, 255, ${opacity.toFixed(3)})`
+          : `rgba(79, 97, 168, ${opacity.toFixed(3)})`
+        ctx.fill()
+      }
+
+      if (!reducedMotion && !document.hidden) {
+        rafId = window.requestAnimationFrame(draw)
+      }
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      const nx = event.clientX / Math.max(width, 1) - 0.5
+      const ny = event.clientY / Math.max(height, 1) - 0.5
+      targetX = -nx * 24
+      targetY = -ny * 20
+    }
+
+    const onDeviceOrientation = (event: DeviceOrientationEvent) => {
+      if (event.gamma === null || event.beta === null) return
+      const gx = Math.max(-25, Math.min(25, event.gamma)) / 25
+      const gy = Math.max(-25, Math.min(25, event.beta - 35)) / 25
+      targetX = gx * 18
+      targetY = gy * 14
+    }
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && !reducedMotion) {
+        window.cancelAnimationFrame(rafId)
+        rafId = window.requestAnimationFrame(draw)
+      }
+    }
+
+    draw(0)
+    if (!reducedMotion) {
+      window.addEventListener('resize', resize)
+      window.addEventListener('pointermove', onPointerMove, { passive: true })
+      window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true })
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    }
+
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('deviceorientation', onDeviceOrientation)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
+
+  return <canvas ref={canvasRef} className="starfield-canvas" aria-hidden="true" />
+}

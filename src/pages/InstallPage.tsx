@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowLeft, ArrowUpRight, Copy } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Copy, Share2 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AppHeader } from '../components/app/AppHeader'
 import { EcosystemSidebar } from '../components/app/EcosystemSidebar'
@@ -12,6 +12,7 @@ import { useGitHubRelease } from '../hooks/useGitHubRelease'
 import { useLanguage } from '../hooks/useLanguage'
 import { useToast } from '../hooks/useToast'
 import { detectDeviceContext, getAppById, getWebLaunchHref } from '../services/appRegistry'
+import { canUseNativeShare, shareOrCopy } from '../services/shareUtils'
 import type { DownloadPlatform } from '../types/app'
 
 export function InstallPage() {
@@ -22,14 +23,15 @@ export function InstallPage() {
   const webInfo = useWebBuildInfo(app)
   const { release, loading: releaseLoading } = useGitHubRelease(app?.available ? app.repository : undefined)
   const device = useMemo(() => detectDeviceContext(), [])
+  const nativeShare = canUseNativeShare()
 
-  const handleCopyPageLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      showToast(t.share.copiedLink, 'success')
-    } catch {
-      showToast(t.share.copyFailed, 'error')
-    }
+  const handleShareOrCopy = async () => {
+    const outcome = await shareOrCopy({
+      title: app ? `${app.name} — Alpha-Bet` : 'Alpha-Bet',
+      url: window.location.href,
+    })
+    if (outcome === 'copied') showToast(t.share.copiedLink, 'success')
+    else if (outcome === 'failed') showToast(t.share.copyFailed, 'error')
   }
 
   if (!app || !app.available) {
@@ -66,9 +68,13 @@ export function InstallPage() {
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{t.actions.backToApp(app.name)}</span>
         </Link>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyPageLink}>
-          <Copy size={14} aria-hidden="true" />
-          <span>{t.share.copyLink}</span>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={handleShareOrCopy}>
+          {nativeShare ? (
+            <Share2 size={14} aria-hidden="true" />
+          ) : (
+            <Copy size={14} aria-hidden="true" />
+          )}
+          <span>{nativeShare ? t.shareNative.button : t.share.copyLink}</span>
         </button>
       </div>
 

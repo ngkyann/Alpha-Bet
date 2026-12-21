@@ -370,8 +370,8 @@ export function HomePage() {
               apps={filteredApps}
               liveWebIds={liveWebIds}
               query={query.trim()}
-              onSelect={handleSelectApp}
               onReset={resetFilters}
+              onRecordRecent={recordRecent}
             />
           )}
         </div>

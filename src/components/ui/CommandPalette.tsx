@@ -49,6 +49,8 @@ export function CommandPalette() {
     toggleHaptic,
     commandOpen,
     closeCommandPalette,
+    canInstallPwa,
+    promptInstallPwa,
   } = usePreferences()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -229,6 +231,33 @@ export function CommandPalette() {
     }
 
     items.push({
+      id: 'accent-aurora',
+      group: 'appearance',
+      label: t.command.accentPrefix(t.accent.aurora),
+      keywords: 'aurora rainbow cau vong cuc quang easter egg accent color',
+      active: accent === 'aurora',
+      swatch: 'linear-gradient(135deg, #f09436, #29b6df, #9c72f0)',
+      Icon: Palette,
+      run: () => {
+        setAccent('aurora')
+        showToast(t.accent.auroraUnlocked, 'info')
+      },
+    })
+
+    if (canInstallPwa) {
+      items.push({
+        id: 'install-pwa',
+        group: 'navigation',
+        label: t.pwa.commandLabel,
+        keywords: 'install pwa app cai dat android desktop',
+        Icon: Download,
+        run: () => {
+          void promptInstallPwa()
+        },
+      })
+    }
+
+    items.push({
       id: 'toggle-haptic',
       group: 'appearance',
       label: hapticEnabled ? t.command.hapticOn : t.command.hapticOff,
@@ -243,7 +272,7 @@ export function CommandPalette() {
     })
 
     return items
-  }, [accent, hapticEnabled, lang, navigate, setAccent, setLang, setTheme, showToast, t, theme, toggleHaptic])
+  }, [accent, canInstallPwa, hapticEnabled, lang, navigate, promptInstallPwa, setAccent, setLang, setTheme, showToast, t, theme, toggleHaptic])
 
   const filtered = useMemo(() => {
     const normalized = normalizeSearchText(query)
@@ -380,7 +409,7 @@ export function CommandPalette() {
                           {entry.swatch ? (
                             <span
                               className="cmd-swatch"
-                              style={{ backgroundColor: entry.swatch }}
+                              style={{ background: entry.swatch }}
                             />
                           ) : (
                             <Icon size={15} />

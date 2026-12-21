@@ -1,9 +1,9 @@
 import { createContext } from 'react'
 import type { ResolvedTheme, ThemeMode } from '../types/app'
 
-export type AccentPreset = 'indigo' | 'gold' | 'cyan' | 'violet'
+export type AccentPreset = 'indigo' | 'gold' | 'cyan' | 'violet' | 'aurora'
 
-export const ACCENT_PRESETS: readonly { id: AccentPreset; swatch: string }[] = [
+export const ACCENT_PRESETS: readonly { id: Exclude<AccentPreset, 'aurora'>; swatch: string }[] = [
   { id: 'indigo', swatch: '#6375e8' },
   { id: 'gold', swatch: '#f09436' },
   { id: 'cyan', swatch: '#29b6df' },
@@ -24,6 +24,8 @@ export interface PreferencesContextValue {
   openCommandPalette: () => void
   closeCommandPalette: () => void
   toggleCommandPalette: () => void
+  canInstallPwa: boolean
+  promptInstallPwa: () => Promise<void>
 }
 
 export const PreferencesContext = createContext<PreferencesContextValue | null>(null)

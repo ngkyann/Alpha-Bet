@@ -88,3 +88,41 @@
   --ready-soft: rgba(192, 157, 255, 0.14);
   --ambient-glow: rgba(176, 132, 255, 0.12);
 }
+
+/* Secret Aurora Mode (Logo 5-tap Easter Egg / Command Palette) */
+@property --aurora-hue {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 230deg;
+}
+
+@keyframes auroraHueCycle {
+  from {
+    --aurora-hue: 22deg;
+  }
+  to {
+    --aurora-hue: 382deg;
+  }
+}
+
+:root[data-accent='aurora'] {
+  --accent: hsl(var(--aurora-hue) 74% 44%);
+  --accent-soft: hsla(var(--aurora-hue) 78% 48% / 0.14);
+  --ready-soft: hsla(var(--aurora-hue) 78% 48% / 0.12);
+  --ambient-glow: hsla(var(--aurora-hue) 84% 55% / 0.14);
+  animation: auroraHueCycle 9s linear infinite;
+}
+
+:root[data-theme='dark'][data-accent='aurora'] {
+  --accent: hsl(var(--aurora-hue) 90% 72%);
+  --accent-soft: hsla(var(--aurora-hue) 88% 68% / 0.17);
+  --ready-soft: hsla(var(--aurora-hue) 88% 68% / 0.14);
+  --ambient-glow: hsla(var(--aurora-hue) 88% 66% / 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-accent='aurora'] {
+    animation: none;
+    --aurora-hue: 268deg;
+  }
+}

@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { Clock, Copy, Download, Laptop, QrCode, Smartphone } from 'lucide-react'
+import { Clock, Copy, Download, Laptop, QrCode, ShieldCheck, Smartphone } from 'lucide-react'
 import { useDownloadArtifactInfo } from '../../hooks/useAppLiveInfo'
 import { useLanguage } from '../../hooks/useLanguage'
 import { useToast } from '../../hooks/useToast'
 import { formatBytes, getDownloadFileName } from '../../services/appRegistry'
-import { findReleaseAsset, type GitHubReleaseInfo } from '../../services/githubReleases'
+import {
+  findReleaseAsset,
+  formatShortHash,
+  type GitHubReleaseInfo,
+} from '../../services/githubReleases'
 import { recordRecentAppId } from '../../services/recentApps'
 import type { DeviceOS, DownloadPlatform, GreekApp } from '../../types/app'
 import { QrDownloadModal } from './QrDownloadModal'
@@ -46,6 +50,16 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
     }
   }
 
+  const handleCopyDigest = async () => {
+    if (!releaseAsset?.digest) return
+    try {
+      await navigator.clipboard.writeText(releaseAsset.digest)
+      showToast(t.sha256.copied, 'success')
+    } catch {
+      showToast(t.share.copyFailed, 'error')
+    }
+  }
+
   return (
     <>
       <div className={`platform-card ${isCurrentDevice ? 'is-recommended' : ''}`}>
@@ -67,6 +81,19 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
                 ? ` · ${releaseAsset.downloadCount.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}↓`
                 : ''}
             </small>
+          )}
+          {releaseAsset?.digest && (
+            <button
+              type="button"
+              className="sha256-btn"
+              onClick={handleCopyDigest}
+              title={t.sha256.copyLabel}
+              aria-label={t.sha256.copyLabel}
+            >
+              <ShieldCheck size={12} aria-hidden="true" />
+              <span>sha256: {formatShortHash(releaseAsset.digest)}</span>
+              <Copy size={11} aria-hidden="true" />
+            </button>
           )}
         </div>
 

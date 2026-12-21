@@ -168,6 +168,14 @@ export interface Translations {
     supportedTargets: string
     adaptiveDisplay: string
     adaptiveDisplayValue: string
+    repository: string
+    license: string
+    licenseValue: string
+    githubButton: string
+    docsEyebrow: string
+    docsTitle: string
+    readmeTab: string
+    licenseTab: string
   }
   notFound: {
     eyebrow: string
@@ -260,6 +268,24 @@ export interface Translations {
     gold: string
     cyan: string
     violet: string
+    aurora: string
+    auroraUnlocked: string
+    auroraDisabled: string
+  }
+  pwa: {
+    installApp: string
+    commandLabel: string
+  }
+  trivia: {
+    eyebrow: string
+    pronunciation: string
+  }
+  sha256: {
+    copyLabel: string
+    copied: string
+  }
+  shareNative: {
+    button: string
   }
   haptic: {
     label: string
@@ -451,6 +477,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       supportedTargets: 'Supported targets',
       adaptiveDisplay: 'Adaptive display',
       adaptiveDisplayValue: 'System, Light & Dark modes',
+      repository: 'Repository',
+      license: 'License',
+      licenseValue: 'MIT License',
+      githubButton: 'GitHub Repo',
+      docsEyebrow: 'DOCUMENTATION',
+      docsTitle: 'README & License',
+      readmeTab: 'README',
+      licenseTab: 'LICENSE',
     },
     notFound: {
       eyebrow: '404 · NOT FOUND',
@@ -543,6 +577,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       gold: 'Sunset Gold',
       cyan: 'Cyan',
       violet: 'Violet',
+      aurora: 'Aurora Rainbow',
+      auroraUnlocked: 'Aurora mode unlocked!',
+      auroraDisabled: 'Switched back to Indigo.',
+    },
+    pwa: {
+      installApp: 'Install app',
+      commandLabel: 'Install Alpha-Bet App (PWA)',
+    },
+    trivia: {
+      eyebrow: 'GREEK ALPHABET NOTE',
+      pronunciation: 'Read as',
+    },
+    sha256: {
+      copyLabel: 'Copy SHA-256 checksum',
+      copied: 'SHA-256 checksum copied.',
+    },
+    shareNative: {
+      button: 'Share',
     },
     haptic: {
       label: 'Haptic feedback',
@@ -553,7 +605,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       label: 'Directory view mode',
       grid: 'Grid',
       orbit: 'Orbit',
-      orbitHint: 'Active apps orbit closer to the center. Tap any letter to inspect.',
+      orbitHint: 'Continuous orbit. Drag to spin, hold center for warp, click any letter to open.',
       orbitCenterLabel: 'Alpha-Bet hub',
     },
   },
@@ -731,6 +783,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       supportedTargets: 'Nền tảng hỗ trợ',
       adaptiveDisplay: 'Giao diện thích ứng',
       adaptiveDisplayValue: 'Theo hệ thống, Sáng & Tối',
+      repository: 'Mã nguồn',
+      license: 'Giấy phép',
+      licenseValue: 'MIT License',
+      githubButton: 'Repo GitHub',
+      docsEyebrow: 'TÀI LIỆU DỰ ÁN',
+      docsTitle: 'README & Giấy phép',
+      readmeTab: 'README',
+      licenseTab: 'LICENSE',
     },
     notFound: {
       eyebrow: '404 · KHÔNG TÌM THẤY',
@@ -823,6 +883,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       gold: 'Vàng Hoàng hôn',
       cyan: 'Xanh Cyan',
       violet: 'Tím Vũ trụ',
+      aurora: 'Cực quang Aurora',
+      auroraUnlocked: 'Đã mở khóa chế độ Aurora cầu vồng!',
+      auroraDisabled: 'Đã quay về màu Chàm Indigo.',
+    },
+    pwa: {
+      installApp: 'Cài App',
+      commandLabel: 'Cài đặt ứng dụng Alpha-Bet (PWA)',
+    },
+    trivia: {
+      eyebrow: 'CHÚ THÍCH CHỮ CÁI HY LẠP',
+      pronunciation: 'Cách đọc',
+    },
+    sha256: {
+      copyLabel: 'Chép mã SHA-256',
+      copied: 'Đã sao chép mã SHA-256.',
+    },
+    shareNative: {
+      button: 'Chia sẻ',
     },
     haptic: {
       label: 'Phản hồi rung',
@@ -833,7 +911,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       label: 'Chế độ xem danh mục',
       grid: 'Lưới',
       orbit: 'Quỹ đạo',
-      orbitHint: 'Các app đang hoạt động nằm gần tâm hơn. Chạm bất kỳ chữ cái nào để xem.',
+      orbitHint: 'Kéo để xoay có quán tính, giữ logo giữa để tăng tốc, nhấn chữ cái để mở trang.',
       orbitCenterLabel: 'Trung tâm Alpha-Bet',
     },
   },

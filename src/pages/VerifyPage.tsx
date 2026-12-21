@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowLeft, CheckCircle2, Clock, Copy, ExternalLink } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Clock, Copy, ExternalLink, Share2 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AppActionBar } from '../components/app/AppActionBar'
 import { AppHeader } from '../components/app/AppHeader'
@@ -7,6 +7,7 @@ import { EcosystemSidebar } from '../components/app/EcosystemSidebar'
 import { ReleaseNotesCard } from '../components/app/ReleaseNotesCard'
 import { PageContainer } from '../components/layout/PageContainer'
 import { Button } from '../components/ui/Button'
+import { GREEK_TRIVIA } from '../data/greekTrivia'
 import { useWebBuildInfo } from '../hooks/useAppLiveInfo'
 import { useGitHubRelease } from '../hooks/useGitHubRelease'
 import { useLanguage } from '../hooks/useLanguage'
@@ -17,23 +18,25 @@ import {
   getPlatformLabel,
   getRecommendedTarget,
 } from '../services/appRegistry'
+import { canUseNativeShare, shareOrCopy } from '../services/shareUtils'
 
 export function VerifyPage() {
   const { appId = '' } = useParams()
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const { showToast } = useToast()
   const app = getAppById(appId)
   const webInfo = useWebBuildInfo(app)
   const { release, loading: releaseLoading } = useGitHubRelease(app?.available ? app.repository : undefined)
   const device = useMemo(() => detectDeviceContext(), [])
+  const nativeShare = canUseNativeShare()
 
-  const handleCopyPageLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      showToast(t.share.copiedLink, 'success')
-    } catch {
-      showToast(t.share.copyFailed, 'error')
-    }
+  const handleShareOrCopy = async () => {
+    const outcome = await shareOrCopy({
+      title: app ? `${app.name} — Alpha-Bet` : 'Alpha-Bet',
+      url: window.location.href,
+    })
+    if (outcome === 'copied') showToast(t.share.copiedLink, 'success')
+    else if (outcome === 'failed') showToast(t.share.copyFailed, 'error')
   }
 
   if (!app) {
@@ -59,6 +62,7 @@ export function VerifyPage() {
   }
 
   if (!app.available) {
+    const trivia = GREEK_TRIVIA[app.id]
     return (
       <PageContainer subpage title={t.titles.appComingSoon(app.name)}>
         <Link to="/" className="back-link">
@@ -69,6 +73,20 @@ export function VerifyPage() {
           <section className="panel-card">
             <AppHeader app={app} eyebrow={t.sheet.roadmapEyebrow} />
             <p className="panel-copy">{t.verify.comingSoonBody}</p>
+            {trivia && (
+              <div className="trivia-card">
+                <span className="eyebrow">{t.trivia.eyebrow}</span>
+                <div className="trivia-heading">
+                  <strong>
+                    {app.symbol} {app.lowercase}
+                  </strong>
+                  <span>
+                    {t.trivia.pronunciation}: {trivia.greekName} ({trivia.transliteration})
+                  </span>
+                </div>
+                <p>{lang === 'vi' ? trivia.viNote : trivia.enNote}</p>
+              </div>
+            )}
             <div className="action-stack">
               <Button kind="link" to="/" variant="primary">
                 {t.actions.backToDirectory}
@@ -93,9 +111,13 @@ export function VerifyPage() {
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{t.actions.backToDirectory}</span>
         </Link>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyPageLink}>
-          <Copy size={14} aria-hidden="true" />
-          <span>{t.share.copyLink}</span>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={handleShareOrCopy}>
+          {nativeShare ? (
+            <Share2 size={14} aria-hidden="true" />
+          ) : (
+            <Copy size={14} aria-hidden="true" />
+          )}
+          <span>{nativeShare ? t.shareNative.button : t.share.copyLink}</span>
         </button>
       </div>
 

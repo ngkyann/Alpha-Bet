@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { readHapticPreference, triggerHaptic, writeHapticPreference } from '../services/haptics'
 import type { ResolvedTheme, ThemeMode } from '../types/app'
 import { PreferencesContext, type AccentPreset } from './preferencesContext'
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
 
 const THEME_STORAGE_KEY = 'alpha-bet-theme'
 const ACCENT_STORAGE_KEY = 'alpha-bet-accent'
@@ -23,7 +28,13 @@ function readStoredTheme(): ThemeMode {
 function readStoredAccent(): AccentPreset {
   try {
     const saved = localStorage.getItem(ACCENT_STORAGE_KEY)
-    if (saved === 'indigo' || saved === 'gold' || saved === 'cyan' || saved === 'violet') {
+    if (
+      saved === 'indigo' ||
+      saved === 'gold' ||
+      saved === 'cyan' ||
+      saved === 'violet' ||
+      saved === 'aurora'
+    ) {
       return saved
     }
   } catch {
@@ -43,6 +54,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [accent, setAccentState] = useState<AccentPreset>(readStoredAccent)
   const [hapticEnabled, setHapticState] = useState<boolean>(readHapticPreference)
   const [commandOpen, setCommandOpen] = useState(false)
+  const [canInstallPwa, setCanInstallPwa] = useState(false)
+  const deferredInstallRef = useRef<BeforeInstallPromptEvent | null>(null)
 
   const resolvedTheme: ResolvedTheme = theme === 'system' ? systemTheme : theme
 
@@ -90,6 +103,30 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  // Listen for browser PWA install prompt (Android Chrome / Desktop Edge & Chrome).
+  useEffect(() => {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    if (isStandalone) return
+
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault()
+      deferredInstallRef.current = event as BeforeInstallPromptEvent
+      setCanInstallPwa(true)
+    }
+
+    const onInstalled = () => {
+      deferredInstallRef.current = null
+      setCanInstallPwa(false)
+    }
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
   }, [])
 
   const setTheme = useCallback((next: ThemeMode) => {
@@ -150,6 +187,18 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setCommandOpen((current) => !current)
   }, [])
 
+  const promptInstallPwa = useCallback(async () => {
+    const promptEvent = deferredInstallRef.current
+    if (!promptEvent) return
+    triggerHaptic(10)
+    await promptEvent.prompt()
+    const choice = await promptEvent.userChoice
+    if (choice.outcome === 'accepted') {
+      deferredInstallRef.current = null
+      setCanInstallPwa(false)
+    }
+  }, [])
+
   return (
     <PreferencesContext.Provider
       value={{
@@ -166,6 +215,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         openCommandPalette,
         closeCommandPalette,
         toggleCommandPalette,
+        canInstallPwa,
+        promptInstallPwa,
       }}
     >
       {children}

@@ -1,13 +1,22 @@
+import { useRef } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
 import { useLanguage } from '../../hooks/useLanguage'
+import { usePreferences } from '../../hooks/usePreferences'
+import { useToast } from '../../hooks/useToast'
 import { BrandLogo } from '../ui/BrandLogo'
 import { LanguageToggle } from '../ui/LanguageToggle'
 import { ThemeToggle } from '../ui/ThemeToggle'
 
+const AURORA_TAP_COUNT = 5
+const AURORA_TAP_WINDOW_MS = 2500
+
 export function Header() {
   const { t } = useLanguage()
+  const { accent, setAccent } = usePreferences()
+  const { showToast } = useToast()
   const { pathname } = useLocation()
+  const tapTimesRef = useRef<number[]>([])
 
   const activeTab = pathname === '/about' ? 'about' : 'directory'
 
@@ -16,10 +25,23 @@ export function Header() {
     { to: '/about', label: t.nav.about, id: 'about' as const },
   ] as const
 
+  const handleBrandClick = () => {
+    const now = Date.now()
+    const recent = [...tapTimesRef.current.filter((time) => now - time < AURORA_TAP_WINDOW_MS), now]
+    tapTimesRef.current = recent
+
+    if (recent.length >= AURORA_TAP_COUNT) {
+      tapTimesRef.current = []
+      const next = accent === 'aurora' ? 'indigo' : 'aurora'
+      setAccent(next)
+      showToast(next === 'aurora' ? t.accent.auroraUnlocked : t.accent.auroraDisabled, 'info')
+    }
+  }
+
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link to="/" className="brand">
+        <Link to="/" className="brand" onClick={handleBrandClick}>
           <BrandLogo className="brand-logo" />
           <span className="brand-name">{SITE_META.brandName}</span>
         </Link>

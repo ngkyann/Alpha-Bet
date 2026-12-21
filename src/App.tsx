@@ -4,6 +4,7 @@ import { Header } from './components/layout/Header'
 import { ScrollToTop } from './components/layout/ScrollToTop'
 import { CommandPalette } from './components/ui/CommandPalette'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
+import { StarfieldBackground } from './components/ui/StarfieldBackground'
 import { ToastProvider } from './components/ui/ToastProvider'
 import { LanguageProvider } from './i18n/LanguageProvider'
 import { PreferencesProvider } from './i18n/PreferencesProvider'
@@ -21,6 +22,7 @@ export default function App() {
         <ToastProvider>
           <ErrorBoundary>
             <ScrollToTop />
+            <StarfieldBackground />
             <div className="app-shell">
               <Header />
 

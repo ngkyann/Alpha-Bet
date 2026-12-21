@@ -4,6 +4,7 @@ export interface GitHubReleaseAsset {
   sizeBytes: number
   downloadCount: number
   contentType: string
+  digest: string | null
 }
 
 export interface GitHubReleaseInfo {
@@ -23,6 +24,7 @@ interface RawGitHubAsset {
   size?: number
   download_count?: number
   content_type?: string
+  digest?: string | null
 }
 
 interface RawGitHubRelease {
@@ -82,6 +84,20 @@ function writeCachedRelease(cacheKey: string, info: GitHubReleaseInfo): void {
   }
 }
 
+export function extractSha256(digest?: string | null): string | null {
+  if (!digest) return null
+  const trimmed = digest.trim()
+  const match = trimmed.match(/^sha256:([a-f0-9]{64})$/i)
+  if (match) return match[1].toLowerCase()
+  if (/^[a-f0-9]{64}$/i.test(trimmed)) return trimmed.toLowerCase()
+  return null
+}
+
+export function formatShortHash(hash: string): string {
+  if (hash.length <= 16) return hash
+  return `${hash.slice(0, 8)}…${hash.slice(-6)}`
+}
+
 export function mapRawGitHubRelease(raw: RawGitHubRelease, fetchedAt = Date.now()): GitHubReleaseInfo | null {
   if (!raw.tag_name) return null
   const assets: GitHubReleaseAsset[] = (raw.assets ?? [])
@@ -94,6 +110,7 @@ export function mapRawGitHubRelease(raw: RawGitHubRelease, fetchedAt = Date.now(
       sizeBytes: typeof asset.size === 'number' ? asset.size : 0,
       downloadCount: typeof asset.download_count === 'number' ? asset.download_count : 0,
       contentType: asset.content_type ?? '',
+      digest: extractSha256(asset.digest),
     }))
 
   return {
