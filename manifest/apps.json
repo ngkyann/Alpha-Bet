@@ -1,13 +1,14 @@
 {
   "alpha": {
     "name": "Alpha",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "repository": "https://github.com/ngkyann/Alpha",
     "web": true,
     "downloads": {
-      "android": "https://github.com/ngkyann/Alpha/releases/download/v1.2.0/app-arm64-v8a-release.apk",
-      "windows": "https://github.com/ngkyann/Alpha/releases/download/v1.2.0/alpha-windows-v1.2.0.msi"
-    }
+      "android": "https://github.com/ngkyann/Alpha/releases/download/v1.2.1/app-arm64-v8a-release.apk",
+      "windows": "https://github.com/ngkyann/Alpha/releases/download/v1.2.1/alpha-windows-v1.2.1.msi"
+    },
+    "webTag": "v1.2.1"
   },
   "theta": {
     "name": "Theta",
