@@ -29,7 +29,7 @@ function createStars(count: number, width: number, height: number): Star[] {
 
 export function StarfieldBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const { resolvedTheme } = usePreferences()
+  const { resolvedTheme, starfieldEnabled, reducedMotion: prefReducedMotion } = usePreferences()
   const themeRef = useRef(resolvedTheme)
 
   useEffect(() => {
@@ -37,12 +37,14 @@ export function StarfieldBackground() {
   }, [resolvedTheme])
 
   useEffect(() => {
+    if (!starfieldEnabled) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion =
+      prefReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let width = window.innerWidth
     let height = window.innerHeight
     let dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -132,7 +134,9 @@ export function StarfieldBackground() {
       window.removeEventListener('deviceorientation', onDeviceOrientation)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [])
+  }, [prefReducedMotion, starfieldEnabled])
+
+  if (!starfieldEnabled) return null
 
   return <canvas ref={canvasRef} className="starfield-canvas" aria-hidden="true" />
 }

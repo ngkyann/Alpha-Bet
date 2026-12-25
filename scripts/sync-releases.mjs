@@ -1,0 +1,295 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const ROOT_DIR = path.resolve(__dirname, '..')
+const MANIFEST_PATH = path.join(ROOT_DIR, 'manifest', 'apps.json')
+const PUBLIC_APP_DIR = path.join(ROOT_DIR, 'public', 'app')
+
+const args = new Set(process.argv.slice(2))
+const CHECK_ONLY = args.has('--check')
+const FORCE_SYNC = args.has('--force')
+const appArgIdx = process.argv.indexOf('--app')
+const TARGET_APP_FILTER = appArgIdx !== -1 ? process.argv[appArgIdx + 1]?.toLowerCase() : null
+
+function parseGitHubRepo(repositoryUrl) {
+  if (!repositoryUrl) return null
+  try {
+    const parsed = new URL(repositoryUrl)
+    if (parsed.hostname.toLowerCase() !== 'github.com') return null
+    const segments = parsed.pathname.split('/').filter(Boolean)
+    if (segments.length < 2) return null
+    return { owner: segments[0], repo: segments[1].replace(/\.git$/i, '') }
+  } catch {
+    return null
+  }
+}
+
+function normalizeVersion(tagName) {
+  const cleaned = String(tagName || '').trim()
+  const match = cleaned.match(/(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)/)
+  if (match) return match[1]
+  return cleaned.replace(/^(?:version[_-]?|release[_-]?|v)/i, '')
+}
+
+function pickAndroidAsset(assets) {
+  const apks = assets.filter((a) => a.name.toLowerCase().endsWith('.apk'))
+  if (apks.length === 0) return null
+  const universal = apks.find((a) => !/(arm64|armeabi|x86|x64)/i.test(a.name))
+  if (universal) return universal
+  const arm64 = apks.find((a) => /arm64/i.test(a.name))
+  return arm64 || apks[0]
+}
+
+function pickWindowsAsset(assets) {
+  const msi = assets.find((a) => a.name.toLowerCase().endsWith('.msi'))
+  if (msi) return msi
+  const exe = assets.find((a) => a.name.toLowerCase().endsWith('.exe'))
+  if (exe) return exe
+  return assets.find((a) => /win/i.test(a.name) && a.name.toLowerCase().endsWith('.zip')) || null
+}
+
+function pickWebZipAsset(assets) {
+  return (
+    assets.find((a) => /web/i.test(a.name) && a.name.toLowerCase().endsWith('.zip')) || null
+  )
+}
+
+function findFlutterWebRoot(dir) {
+  const indexPath = path.join(dir, 'index.html')
+  if (fs.existsSync(indexPath)) {
+    const html = fs.readFileSync(indexPath, 'utf8')
+    if (
+      fs.existsSync(path.join(dir, 'flutter_bootstrap.js')) ||
+      fs.existsSync(path.join(dir, 'main.dart.js')) ||
+      html.includes('flutter')
+    ) {
+      return dir
+    }
+  }
+  const entries = fs.readdirSync(dir, { withFileTypes: true })
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const found = findFlutterWebRoot(path.join(dir, entry.name))
+    if (found) return found
+  }
+  return null
+}
+
+function extractZip(zipPath, destDir) {
+  fs.mkdirSync(destDir, { recursive: true })
+  if (process.platform === 'win32') {
+    execFileSync(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${destDir.replace(/'/g, "''")}' -Force`,
+      ],
+      { stdio: 'pipe' },
+    )
+    return
+  }
+  execFileSync('unzip', ['-qo', zipPath, '-d', destDir], { stdio: 'pipe' })
+}
+
+function copyDirRecursive(src, dst) {
+  fs.mkdirSync(dst, { recursive: true })
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name)
+    const dstPath = path.join(dst, entry.name)
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, dstPath)
+    } else {
+      fs.copyFileSync(srcPath, dstPath)
+    }
+  }
+}
+
+async function fetchLatestRelease(repo) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'Alpha-Bet-Release-Sync',
+  }
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+  }
+
+  const res = await fetch(`https://api.github.com/repos/${repo.owner}/${repo.repo}/releases/latest`, {
+    headers,
+  })
+  if (!res.ok) {
+    throw new Error(`GitHub API ${res.status} for ${repo.owner}/${repo.repo}`)
+  }
+  return res.json()
+}
+
+async function downloadFile(url, destPath) {
+  const headers = { 'User-Agent': 'Alpha-Bet-Release-Sync' }
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+  }
+  const res = await fetch(url, { headers, redirect: 'follow' })
+  if (!res.ok) {
+    throw new Error(`Download failed (${res.status}): ${url}`)
+  }
+  const buffer = Buffer.from(await res.arrayBuffer())
+  fs.writeFileSync(destPath, buffer)
+}
+
+function ensureBaseHref(indexHtmlPath, appId) {
+  const html = fs.readFileSync(indexHtmlPath, 'utf8')
+  const expectedBase = `<base href="/app/${appId}/">`
+  if (html.includes(expectedBase)) return
+  const updated = html.replace(/<base\s+href="[^"]*"\s*\/?>/i, expectedBase)
+  if (updated !== html) {
+    fs.writeFileSync(indexHtmlPath, updated, 'utf8')
+  }
+}
+
+function readLocalWebVersion(appId) {
+  const versionPath = path.join(PUBLIC_APP_DIR, appId, 'version.json')
+  if (!fs.existsSync(versionPath)) return null
+  try {
+    const data = JSON.parse(fs.readFileSync(versionPath, 'utf8'))
+    return typeof data.version === 'string' ? normalizeVersion(data.version) : null
+  } catch {
+    return null
+  }
+}
+
+async function syncWebBundle(appId, webAsset, latestVersion) {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), `alpha-bet-${appId}-`))
+  const zipPath = path.join(tmpRoot, webAsset.name)
+  const extractDir = path.join(tmpRoot, 'extracted')
+  const targetDir = path.join(PUBLIC_APP_DIR, appId)
+  const stagingDir = path.join(PUBLIC_APP_DIR, `.staging-${appId}`)
+  const backupDir = path.join(PUBLIC_APP_DIR, `.backup-${appId}`)
+
+  try {
+    console.log(`  ↓ Downloading ${webAsset.name} (${(webAsset.size / 1048576).toFixed(1)} MB)...`)
+    await downloadFile(webAsset.browser_download_url, zipPath)
+
+    console.log(`  ↳ Extracting ${webAsset.name}...`)
+    extractZip(zipPath, extractDir)
+
+    const webRoot = findFlutterWebRoot(extractDir)
+    if (!webRoot) {
+      throw new Error(`Could not locate Flutter Web index.html inside ${webAsset.name}`)
+    }
+
+    ensureBaseHref(path.join(webRoot, 'index.html'), appId)
+
+    fs.rmSync(stagingDir, { recursive: true, force: true })
+    copyDirRecursive(webRoot, stagingDir)
+
+    // Ensure version.json reflects the release version if missing or older.
+    const stagedVersionPath = path.join(stagingDir, 'version.json')
+    if (fs.existsSync(stagedVersionPath)) {
+      try {
+        const versionObj = JSON.parse(fs.readFileSync(stagedVersionPath, 'utf8'))
+        if (normalizeVersion(versionObj.version) !== latestVersion) {
+          console.log(`  ℹ Staged version.json reports ${versionObj.version} (release tag: ${latestVersion})`)
+        }
+      } catch {
+        // Leave file as packaged if non-JSON.
+      }
+    }
+
+    fs.rmSync(backupDir, { recursive: true, force: true })
+    if (fs.existsSync(targetDir)) {
+      fs.renameSync(targetDir, backupDir)
+    }
+    try {
+      fs.renameSync(stagingDir, targetDir)
+      fs.rmSync(backupDir, { recursive: true, force: true })
+    } catch (swapError) {
+      if (fs.existsSync(backupDir) && !fs.existsSync(targetDir)) {
+        fs.renameSync(backupDir, targetDir)
+      }
+      throw swapError
+    }
+
+    console.log(`  ✓ Updated public/app/${appId}/ to v${latestVersion}`)
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true })
+    fs.rmSync(stagingDir, { recursive: true, force: true })
+  }
+}
+
+async function main() {
+  const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'))
+  let changed = false
+
+  for (const [appId, entry] of Object.entries(manifest)) {
+    if (TARGET_APP_FILTER && appId.toLowerCase() !== TARGET_APP_FILTER) continue
+    const repo = parseGitHubRepo(entry.repository)
+    if (!repo) continue
+
+    console.log(`Checking ${entry.name} (${repo.owner}/${repo.repo})...`)
+    const release = await fetchLatestRelease(repo)
+    const latestVersion = normalizeVersion(release.tag_name)
+    const assets = Array.isArray(release.assets) ? release.assets : []
+    const localWebVersion = entry.web ? readLocalWebVersion(appId) : null
+
+    const androidAsset = pickAndroidAsset(assets)
+    const windowsAsset = pickWindowsAsset(assets)
+    const webAsset = entry.web ? pickWebZipAsset(assets) : null
+
+    const nextAndroid = androidAsset ? androidAsset.browser_download_url : entry.downloads?.android ?? false
+    const nextWindows = windowsAsset ? windowsAsset.browser_download_url : entry.downloads?.windows ?? false
+
+    const versionChanged = entry.version !== latestVersion
+    const androidChanged = entry.downloads?.android !== nextAndroid
+    const windowsChanged = entry.downloads?.windows !== nextWindows
+    const webNeedsUpdate = Boolean(
+      entry.web && webAsset && (FORCE_SYNC || localWebVersion !== latestVersion),
+    )
+
+    if (!versionChanged && !androidChanged && !windowsChanged && !webNeedsUpdate) {
+      console.log(`  ✓ Already up to date (v${latestVersion})`)
+      continue
+    }
+
+    console.log(
+      `  • Update detected: manifest v${entry.version} → v${latestVersion}` +
+        (entry.web ? ` (local web: ${localWebVersion ?? 'missing'})` : ''),
+    )
+
+    if (CHECK_ONLY) {
+      changed = true
+      continue
+    }
+
+    if (webNeedsUpdate && webAsset) {
+      await syncWebBundle(appId, webAsset, latestVersion)
+      changed = true
+    }
+
+    entry.version = latestVersion
+    entry.downloads = {
+      android: nextAndroid,
+      windows: nextWindows,
+    }
+    changed = true
+  }
+
+  if (!CHECK_ONLY && changed) {
+    fs.writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
+    console.log('✓ Updated manifest/apps.json')
+  }
+
+  if (CHECK_ONLY && changed) {
+    console.log('Updates are available.')
+    process.exitCode = 1
+  }
+}
+
+main().catch((error) => {
+  console.error('Release sync failed:', error.message)
+  process.exit(1)
+})

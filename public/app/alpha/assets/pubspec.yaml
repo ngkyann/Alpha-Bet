@@ -1,0 +1,75 @@
+name: alpha
+description: "Alpha - Multi-Platform BYOK & Local AI Assistant"
+publish_to: "none"
+
+version: 1.2.0+3
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  googleai_dart: ^13.0.0
+  shared_preferences: ^2.3.0
+  flutter_secure_storage: ^11.2.0
+  crypto: ^3.0.7
+  uuid: ^4.0.0
+  http: ^1.2.0
+  flutter_smooth_markdown: ^0.10.0
+  llamadart: ^0.20.1
+  path_provider: ^2.1.3
+  sqflite: ^2.3.0
+  path: ^1.9.0
+  sqflite_common_ffi: ^2.3.3
+  sqflite_common_ffi_web: ^1.2.2
+  flutter_highlight: ^0.7.0
+  image_picker: ^1.2.4
+  file_picker: ^13.4.0
+  archive: ^4.0.0
+  xml: ^6.5.0
+  pdfrx: ^1.0.0
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  url_launcher: ^6.3.0
+  yaml: ^3.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  generate: true
+  uses-material-design: true
+
+  assets:
+    - path: assets/models/Monitor.gguf
+      platforms:
+        - android
+        - ios
+        - windows
+        - macos
+        - linux
+    - assets/images/alpha_logo.png
+    - pubspec.yaml
+
+flutter_launcher_icons:
+  image_path: "assets/images/alpha_logo.png"
+
+  android: true
+  min_sdk_android: 21
+
+  windows:
+    generate: true
+    image_path: "assets/images/alpha_logo.png"
+    icon_size: 256
+
+  web:
+    generate: true
+    image_path: "assets/images/alpha_logo.png"
+    background_color: "#17171D"
+    theme_color: "#17171D"

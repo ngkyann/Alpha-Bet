@@ -60,7 +60,26 @@ export function parseGitHubRepo(repositoryUrl?: string): { owner: string; repo: 
 }
 
 export function normalizeReleaseVersion(tagName: string): string {
-  return tagName.trim().replace(/^v(?=\d)/i, '')
+  const cleaned = tagName.trim()
+  const match = cleaned.match(/(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)/)
+  if (match) return match[1]
+  return cleaned.replace(/^(?:version[_-]?|release[_-]?|v)/i, '')
+}
+
+export function clearReleaseCache(): void {
+  memoryCache.clear()
+  try {
+    const keysToRemove: string[] = []
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i)
+      if (key && key.startsWith(CACHE_PREFIX)) keysToRemove.push(key)
+    }
+    for (const key of keysToRemove) {
+      localStorage.removeItem(key)
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
 }
 
 function readCachedRelease(cacheKey: string): GitHubReleaseInfo | null {
@@ -129,18 +148,23 @@ export function mapRawGitHubRelease(raw: RawGitHubRelease, fetchedAt = Date.now(
  * Fetches latest GitHub Release metadata with a 15-minute localStorage cache
  * and safe `null` fallback on rate limits or network failures.
  */
-export function fetchLatestGitHubRelease(repositoryUrl?: string): Promise<GitHubReleaseInfo | null> {
+export function fetchLatestGitHubRelease(
+  repositoryUrl?: string,
+  options?: { forceRefresh?: boolean },
+): Promise<GitHubReleaseInfo | null> {
   const repoInfo = parseGitHubRepo(repositoryUrl)
   if (!repoInfo) return Promise.resolve(null)
 
   const slug = `${repoInfo.owner}/${repoInfo.repo}`
   const storageKey = `${CACHE_PREFIX}${slug}`
 
-  const freshCache = readCachedRelease(storageKey)
-  if (freshCache) return Promise.resolve(freshCache)
+  if (!options?.forceRefresh) {
+    const freshCache = readCachedRelease(storageKey)
+    if (freshCache) return Promise.resolve(freshCache)
 
-  const inflight = memoryCache.get(slug)
-  if (inflight) return inflight
+    const inflight = memoryCache.get(slug)
+    if (inflight) return inflight
+  }
 
   const request = (async (): Promise<GitHubReleaseInfo | null> => {
     try {
@@ -166,10 +190,36 @@ export function fetchLatestGitHubRelease(repositoryUrl?: string): Promise<GitHub
 export function findReleaseAsset(
   release: GitHubReleaseInfo | null,
   fileName: string,
+  platform?: 'android' | 'windows',
 ): GitHubReleaseAsset | null {
   if (!release) return null
   const lowerTarget = fileName.toLowerCase()
-  return release.assets.find((asset) => asset.name.toLowerCase() === lowerTarget) ?? null
+  const exact = release.assets.find((asset) => asset.name.toLowerCase() === lowerTarget)
+  if (exact) return exact
+
+  // Fallback smart matching when a new release changes asset filenames.
+  if (platform === 'android') {
+    const apks = release.assets.filter((asset) => asset.name.toLowerCase().endsWith('.apk'))
+    if (apks.length === 0) return null
+    return (
+      apks.find((asset) => !/(arm64|armeabi|x86|x64)/i.test(asset.name)) ??
+      apks.find((asset) => /arm64/i.test(asset.name)) ??
+      apks[0]
+    )
+  }
+
+  if (platform === 'windows') {
+    return (
+      release.assets.find((asset) => asset.name.toLowerCase().endsWith('.msi')) ??
+      release.assets.find((asset) => asset.name.toLowerCase().endsWith('.exe')) ??
+      release.assets.find(
+        (asset) => /win/i.test(asset.name) && asset.name.toLowerCase().endsWith('.zip'),
+      ) ??
+      null
+    )
+  }
+
+  return null
 }
 
 export function formatReleaseDate(isoDate: string | null | undefined, lang: 'vi' | 'en'): string | null {

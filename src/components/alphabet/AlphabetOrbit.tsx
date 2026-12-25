@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../hooks/useLanguage'
+import { usePreferences } from '../../hooks/usePreferences'
 import { getPlatformLabel } from '../../services/appRegistry'
 import { triggerHaptic } from '../../services/haptics'
 import type { GreekApp } from '../../types/app'
@@ -44,6 +45,7 @@ export function AlphabetOrbit({
   onRecordRecent,
 }: AlphabetOrbitProps) {
   const { t } = useLanguage()
+  const { reducedMotion: prefReducedMotion } = usePreferences()
   const navigate = useNavigate()
   const [launchingApp, setLaunchingApp] = useState<GreekApp | null>(null)
   const [isWarping, setIsWarping] = useState(false)
@@ -79,7 +81,8 @@ export function AlphabetOrbit({
 
   // Drives continuous orbit rotation, drag inertia, and warp acceleration via GPU transforms.
   useEffect(() => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion =
+      prefReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reducedMotion) return
 
     let rafId = 0
@@ -126,7 +129,7 @@ export function AlphabetOrbit({
 
     rafId = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(rafId)
-  }, [])
+  }, [prefReducedMotion])
 
   const getPointerAngle = (clientX: number, clientY: number) => {
     const el = stageRef.current

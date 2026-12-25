@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties, type PointerEvent } from 'react'
 import { useLanguage } from '../../hooks/useLanguage'
+import { usePreferences } from '../../hooks/usePreferences'
 import { formatOrder, getAppDescription, getPlatformLabel } from '../../services/appRegistry'
 import type { GreekApp, WebBuildInfo } from '../../types/app'
 import { AppActionBar } from './AppActionBar'
@@ -21,12 +22,13 @@ export function SpotlightCard({
   onRecordRecent,
 }: SpotlightCardProps) {
   const { t } = useLanguage()
+  const { tiltEnabled, reducedMotion } = usePreferences()
   const cardRef = useRef<HTMLElement>(null)
   const isWebLive = webInfo?.status === 'live'
   const description = webInfo?.description ?? getAppDescription(app, t)
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
-    if (event.pointerType !== 'mouse') return
+    if (!tiltEnabled || reducedMotion || event.pointerType !== 'mouse') return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const el = cardRef.current
     if (!el) return

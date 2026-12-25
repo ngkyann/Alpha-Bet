@@ -25,8 +25,10 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
   const { showToast } = useToast()
   const [qrOpen, setQrOpen] = useState(false)
   const artifact = useDownloadArtifactInfo(app, platform)
-  const fileName = artifact?.fileName ?? getDownloadFileName(app, platform)
-  const releaseAsset = findReleaseAsset(release, fileName)
+  const defaultFileName = artifact?.fileName ?? getDownloadFileName(app, platform)
+  const releaseAsset = findReleaseAsset(release, defaultFileName, platform)
+  const fileName = releaseAsset?.name ?? defaultFileName
+  const downloadUrl = releaseAsset?.browserDownloadUrl ?? artifact?.url
   const isMsi = fileName.toLowerCase().endsWith('.msi')
   const title = platform === 'android' ? t.platforms.android : t.platforms.windows
   const detail =
@@ -38,12 +40,12 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
   const Icon = platform === 'android' ? Smartphone : Laptop
   const isCurrentDevice = deviceOs === platform
   const formattedSize = formatBytes(releaseAsset?.sizeBytes || artifact?.sizeBytes)
-  const showQrButton = platform === 'android' && deviceOs !== 'android' && artifact?.status === 'ready' && Boolean(artifact.url)
+  const showQrButton = platform === 'android' && deviceOs !== 'android' && Boolean(downloadUrl)
 
   const handleCopyUrl = async () => {
-    if (!artifact?.url) return
+    if (!downloadUrl) return
     try {
-      await navigator.clipboard.writeText(artifact.url)
+      await navigator.clipboard.writeText(downloadUrl)
       showToast(t.share.copiedDownload, 'success')
     } catch {
       showToast(t.share.copyFailed, 'error')
@@ -101,11 +103,11 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
           {!artifact && (
             <span className="status-pill muted-pill">{t.status.checking}</span>
           )}
-          {artifact?.status === 'ready' && artifact.url && (
+          {downloadUrl && (
             <div className="platform-action-group">
               <a
                 className="btn btn-primary btn-sm"
-                href={artifact.url}
+                href={downloadUrl}
                 download={fileName}
                 rel="noopener noreferrer"
                 onClick={() => recordRecentAppId(app.id)}
@@ -135,7 +137,7 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
               )}
             </div>
           )}
-          {artifact?.status === 'pending' && (
+          {!downloadUrl && artifact?.status === 'pending' && (
             <span className="status-pill muted-pill" title={t.status.pendingUploadTitle}>
               <Clock size={12} aria-hidden="true" />
               <span>{t.status.pendingUpload}</span>
@@ -144,12 +146,12 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
         </div>
       </div>
 
-      {showQrButton && artifact?.url && (
+      {showQrButton && downloadUrl && (
         <QrDownloadModal
           open={qrOpen}
           appName={app.name}
           fileName={fileName}
-          url={artifact.url}
+          url={downloadUrl}
           onClose={() => setQrOpen(false)}
         />
       )}

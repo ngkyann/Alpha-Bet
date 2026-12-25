@@ -79,9 +79,11 @@ Requires **Node.js 20.19+ / 22.12+** and **npm**.
 ```bash
 npm install
 npm run dev      # Start local Vite dev server
-npm run lint     # Run ESLint
-npm run test     # Run Vitest unit tests
-npm run build    # Type-check with tsc -b and build production dist/
+npm run lint          # Run ESLint
+npm run test          # Run Vitest unit tests
+npm run sync:releases # Sync latest GitHub Releases and web bundles
+npm run sync:check    # Dry-run check for newer upstream releases
+npm run build         # Type-check with tsc -b and build production dist/
 npm run preview  # Preview dist/ locally
 ```
 

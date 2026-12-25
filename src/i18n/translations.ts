@@ -299,6 +299,39 @@ export interface Translations {
     orbitHint: string
     orbitCenterLabel: string
   }
+  settings: {
+    button: string
+    dialogLabel: string
+    eyebrow: string
+    title: string
+    close: string
+    sections: {
+      general: string
+      appearance: string
+      effects: string
+      updates: string
+    }
+    languageLabel: string
+    themeLabel: string
+    accentLabel: string
+    defaultViewLabel: string
+    starfieldLabel: string
+    starfieldDesc: string
+    tiltLabel: string
+    tiltDesc: string
+    reducedMotionLabel: string
+    reducedMotionDesc: string
+    hapticLabel: string
+    hapticDesc: string
+    checkUpdates: string
+    checkingUpdates: string
+    updatesSummary: (summary: string) => string
+    updatesFailed: string
+    clearCache: string
+    cacheCleared: string
+    resetDefaults: string
+    defaultsRestored: string
+  }
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -608,6 +641,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       orbitHint: 'Continuous orbit. Drag to spin, hold center for warp, click any letter to open.',
       orbitCenterLabel: 'Alpha-Bet hub',
     },
+    settings: {
+      button: 'Settings',
+      dialogLabel: 'Application settings',
+      eyebrow: 'PREFERENCES',
+      title: 'Settings',
+      close: 'Close settings',
+      sections: {
+        general: 'Language & Display',
+        appearance: 'Colors & Layout',
+        effects: 'Effects & Motion',
+        updates: 'Updates & Data',
+      },
+      languageLabel: 'Language',
+      themeLabel: 'Theme',
+      accentLabel: 'Accent color',
+      defaultViewLabel: 'Directory view',
+      starfieldLabel: 'Starfield background',
+      starfieldDesc: 'Subtle parallax stars behind the interface.',
+      tiltLabel: '3D card tilt',
+      tiltDesc: 'Gentle tilt and cursor glare on desktop cards.',
+      reducedMotionLabel: 'Reduce motion',
+      reducedMotionDesc: 'Minimize animations and pause orbit auto-spin.',
+      hapticLabel: 'Haptic feedback',
+      hapticDesc: 'Subtle vibration when tapping controls on mobile.',
+      checkUpdates: 'Check latest releases',
+      checkingUpdates: 'Checking...',
+      updatesSummary: (summary) => `Latest: ${summary}`,
+      updatesFailed: 'Could not reach GitHub Releases right now.',
+      clearCache: 'Clear cache & recent',
+      cacheCleared: 'Cleared release cache and recent history.',
+      resetDefaults: 'Reset defaults',
+      defaultsRestored: 'Restored default settings.',
+    },
   },
   vi: {
     htmlLang: 'vi',
@@ -913,6 +979,39 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       orbit: 'Quỹ đạo',
       orbitHint: 'Kéo để xoay có quán tính, giữ logo giữa để tăng tốc, nhấn chữ cái để mở trang.',
       orbitCenterLabel: 'Trung tâm Alpha-Bet',
+    },
+    settings: {
+      button: 'Cài đặt',
+      dialogLabel: 'Cài đặt ứng dụng',
+      eyebrow: 'TÙY CHỈNH',
+      title: 'Cài đặt',
+      close: 'Đóng cài đặt',
+      sections: {
+        general: 'Ngôn ngữ & Giao diện',
+        appearance: 'Màu sắc & Bố cục',
+        effects: 'Hiệu ứng & Chuyển động',
+        updates: 'Cập nhật & Dữ liệu',
+      },
+      languageLabel: 'Ngôn ngữ',
+      themeLabel: 'Giao diện',
+      accentLabel: 'Màu nhấn',
+      defaultViewLabel: 'Kiểu danh mục',
+      starfieldLabel: 'Nền sao vũ trụ',
+      starfieldDesc: 'Lớp sao mờ trôi parallax phía sau giao diện.',
+      tiltLabel: 'Nghiêng thẻ 3D',
+      tiltDesc: 'Hiệu ứng nghiêng nhẹ & ánh sáng lướt theo chuột trên PC.',
+      reducedMotionLabel: 'Giảm chuyển động',
+      reducedMotionDesc: 'Hạn chế hiệu ứng động và dừng tự xoay Orbit.',
+      hapticLabel: 'Phản hồi rung',
+      hapticDesc: 'Rung nhẹ khi chạm các nút trên điện thoại Android.',
+      checkUpdates: 'Kiểm tra bản mới',
+      checkingUpdates: 'Đang kiểm tra...',
+      updatesSummary: (summary) => `Mới nhất: ${summary}`,
+      updatesFailed: 'Hiện chưa kết nối được GitHub Releases.',
+      clearCache: 'Xóa cache & lịch sử',
+      cacheCleared: 'Đã xóa bộ nhớ đệm release và lịch sử mở gần đây.',
+      resetDefaults: 'Đặt lại mặc định',
+      defaultsRestored: 'Đã khôi phục cài đặt mặc định.',
     },
   },
 }

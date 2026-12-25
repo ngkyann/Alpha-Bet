@@ -1,19 +1,18 @@
 import { useRef } from 'react'
+import { Settings } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
 import { useLanguage } from '../../hooks/useLanguage'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
 import { BrandLogo } from '../ui/BrandLogo'
-import { LanguageToggle } from '../ui/LanguageToggle'
-import { ThemeToggle } from '../ui/ThemeToggle'
 
 const AURORA_TAP_COUNT = 5
 const AURORA_TAP_WINDOW_MS = 2500
 
 export function Header() {
   const { t } = useLanguage()
-  const { accent, setAccent } = usePreferences()
+  const { accent, setAccent, openSettings } = usePreferences()
   const { showToast } = useToast()
   const { pathname } = useLocation()
   const tapTimesRef = useRef<number[]>([])
@@ -64,8 +63,17 @@ export function Header() {
               </NavLink>
             ))}
           </nav>
-          <LanguageToggle />
-          <ThemeToggle />
+
+          <button
+            type="button"
+            className="settings-trigger-btn"
+            onClick={openSettings}
+            aria-label={t.settings.dialogLabel}
+            title={`${t.settings.button} (Ctrl+,)`}
+          >
+            <Settings size={16} aria-hidden="true" />
+            <span className="settings-trigger-label">{t.settings.button}</span>
+          </button>
         </div>
       </div>
     </header>

@@ -4,6 +4,7 @@ import { Header } from './components/layout/Header'
 import { ScrollToTop } from './components/layout/ScrollToTop'
 import { CommandPalette } from './components/ui/CommandPalette'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
+import { SettingsModal } from './components/ui/SettingsModal'
 import { StarfieldBackground } from './components/ui/StarfieldBackground'
 import { ToastProvider } from './components/ui/ToastProvider'
 import { LanguageProvider } from './i18n/LanguageProvider'
@@ -37,6 +38,7 @@ export default function App() {
 
               <Footer />
               <CommandPalette />
+              <SettingsModal />
             </div>
           </ErrorBoundary>
         </ToastProvider>

@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "sync:releases": "node scripts/sync-releases.mjs",
+    "sync:check": "node scripts/sync-releases.mjs --check"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

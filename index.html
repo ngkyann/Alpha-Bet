@@ -52,6 +52,10 @@
           var savedAccent = localStorage.getItem('alpha-bet-accent')
           var validAccents = { indigo: 1, gold: 1, cyan: 1, violet: 1, aurora: 1 }
           document.documentElement.dataset.accent = validAccents[savedAccent] ? savedAccent : 'indigo'
+
+          if (localStorage.getItem('alpha-bet-motion') === 'reduced') {
+            document.documentElement.dataset.motion = 'reduced'
+          }
         } catch (e) {}
       })()
     </script>

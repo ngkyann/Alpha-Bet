@@ -13,6 +13,7 @@ import {
 } from './appRegistry'
 import {
   extractSha256,
+  findReleaseAsset,
   formatShortHash,
   mapRawGitHubRelease,
   normalizeReleaseVersion,
@@ -40,18 +41,19 @@ describe('appRegistry configuration', () => {
     expect(AVAILABLE_APPS.map((app) => app.id)).toEqual(['alpha', 'theta'])
   })
 
-  it('configures Alpha for Web, Android, and Windows with GitHub Releases', () => {
+  it('configures Alpha for Web, Android, and Windows with synced v1.2.0 GitHub Releases', () => {
     const alpha = getAppById('alpha')
     expect(alpha).toBeDefined()
+    expect(alpha?.version).toBe('1.2.0')
     expect(alpha?.platforms).toEqual(['web', 'android', 'windows'])
     expect(alpha?.repository).toBe('https://github.com/ngkyann/Alpha')
-    expect(getDownloadFileName(alpha!, 'android')).toBe('Alpha.apk')
-    expect(getDownloadFileName(alpha!, 'windows')).toBe('Alpha-Windows-x64.msi')
+    expect(getDownloadFileName(alpha!, 'android')).toBe('app-arm64-v8a-release.apk')
+    expect(getDownloadFileName(alpha!, 'windows')).toBe('alpha-windows-v1.2.0.msi')
     expect(getDirectDownloadArtifact(alpha!, 'android')?.url).toBe(
-      'https://github.com/ngkyann/Alpha/releases/latest/download/Alpha.apk',
+      'https://github.com/ngkyann/Alpha/releases/download/v1.2.0/app-arm64-v8a-release.apk',
     )
     expect(getDirectDownloadArtifact(alpha!, 'windows')?.url).toBe(
-      'https://github.com/ngkyann/Alpha/releases/latest/download/Alpha-Windows-x64.msi',
+      'https://github.com/ngkyann/Alpha/releases/download/v1.2.0/alpha-windows-v1.2.0.msi',
     )
   })
 
@@ -87,6 +89,7 @@ describe('githubReleases helpers', () => {
 
   it('normalizes version tags and maps release assets', () => {
     expect(normalizeReleaseVersion('v1.2.3')).toBe('1.2.3')
+    expect(normalizeReleaseVersion('Version_1.0.0')).toBe('1.0.0')
     const mapped = mapRawGitHubRelease({
       tag_name: 'v1.4.0',
       name: 'Release 1.4.0',
@@ -95,15 +98,23 @@ describe('githubReleases helpers', () => {
       html_url: 'https://github.com/ngkyann/Alpha/releases/tag/v1.4.0',
       assets: [
         {
-          name: 'Alpha.apk',
-          browser_download_url: 'https://github.com/ngkyann/Alpha/releases/download/v1.4.0/Alpha.apk',
+          name: 'app-arm64-v8a-release.apk',
+          browser_download_url: 'https://github.com/ngkyann/Alpha/releases/download/v1.4.0/app-arm64-v8a-release.apk',
           size: 42000000,
           download_count: 15,
+        },
+        {
+          name: 'alpha-windows-v1.4.0.msi',
+          browser_download_url: 'https://github.com/ngkyann/Alpha/releases/download/v1.4.0/alpha-windows-v1.4.0.msi',
+          size: 75000000,
+          download_count: 9,
         },
       ],
     })
     expect(mapped?.version).toBe('1.4.0')
-    expect(mapped?.assets).toHaveLength(1)
+    expect(mapped?.assets).toHaveLength(2)
+    expect(findReleaseAsset(mapped, 'Alpha.apk', 'android')?.name).toBe('app-arm64-v8a-release.apk')
+    expect(findReleaseAsset(mapped, 'Alpha-Windows-x64.msi', 'windows')?.name).toBe('alpha-windows-v1.4.0.msi')
     expect(summarizeReleaseNotes(mapped!.body)).toEqual([
       'Changes',
       '• Added feature A',

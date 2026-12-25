@@ -25,7 +25,6 @@ import type { DirectoryFilter, GreekApp, WebBuildInfo } from '../types/app'
 type DirectoryView = 'grid' | 'orbit'
 
 const VALID_FILTERS = new Set<DirectoryFilter>(['all', 'available', 'web', 'android', 'windows'])
-const VIEW_STORAGE_KEY = 'alpha-bet-dir-view'
 
 function parseFilterParam(raw: string | null): DirectoryFilter {
   if (raw && VALID_FILTERS.has(raw as DirectoryFilter)) {
@@ -34,21 +33,12 @@ function parseFilterParam(raw: string | null): DirectoryFilter {
   return 'all'
 }
 
-function readStoredView(): DirectoryView {
-  try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === 'orbit' ? 'orbit' : 'grid'
-  } catch {
-    return 'grid'
-  }
-}
-
 export function HomePage() {
   const { t } = useLanguage()
-  const { commandOpen } = usePreferences()
+  const { commandOpen, settingsOpen, defaultView: viewMode, setDefaultView } = usePreferences()
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') ?? ''
   const activeFilter = parseFilterParam(searchParams.get('filter'))
-  const [viewMode, setViewMode] = useState<DirectoryView>(readStoredView)
   const [inputFocused, setInputFocused] = useState(false)
   const [selectedApp, setSelectedApp] = useState<GreekApp | null>(null)
   const [liveWebMap, setLiveWebMap] = useState<Record<string, WebBuildInfo>>({})
@@ -64,13 +54,7 @@ export function HomePage() {
 
   const handleViewChange = (next: DirectoryView) => {
     if (next === viewMode) return
-    triggerHaptic(8)
-    setViewMode(next)
-    try {
-      localStorage.setItem(VIEW_STORAGE_KEY, next)
-    } catch {
-      // Ignore storage persistence errors.
-    }
+    setDefaultView(next)
   }
 
   useEffect(() => {
@@ -105,7 +89,7 @@ export function HomePage() {
         target instanceof HTMLTextAreaElement ||
         Boolean(target?.isContentEditable)
 
-      if (event.key === '/' && !isEditable && !selectedApp && !commandOpen) {
+      if (event.key === '/' && !isEditable && !selectedApp && !commandOpen && !settingsOpen) {
         event.preventDefault()
         searchInputRef.current?.focus()
         searchInputRef.current?.select()
@@ -125,7 +109,7 @@ export function HomePage() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeFilter, commandOpen, query, selectedApp, setSearchParams])
+  }, [activeFilter, commandOpen, query, selectedApp, setSearchParams, settingsOpen])
 
   const filterOptions = useMemo<FilterChipOption[]>(
     () => [

@@ -10,6 +10,7 @@ import {
   Moon,
   Palette,
   Search,
+  Settings,
   Smartphone,
   Sun,
   X,
@@ -49,6 +50,7 @@ export function CommandPalette() {
     toggleHaptic,
     commandOpen,
     closeCommandPalette,
+    openSettings,
     canInstallPwa,
     promptInstallPwa,
   } = usePreferences()
@@ -164,6 +166,15 @@ export function CommandPalette() {
         run: () => navigate('/about'),
       },
       {
+        id: 'open-settings',
+        group: 'navigation',
+        label: t.settings.button,
+        meta: 'Ctrl+,',
+        keywords: 'settings preferences cai dat tuy chinh theme language',
+        Icon: Settings,
+        run: () => openSettings(),
+      },
+      {
         id: 'theme-system',
         group: 'appearance',
         label: t.command.themeSystem,
@@ -272,7 +283,7 @@ export function CommandPalette() {
     })
 
     return items
-  }, [accent, canInstallPwa, hapticEnabled, lang, navigate, promptInstallPwa, setAccent, setLang, setTheme, showToast, t, theme, toggleHaptic])
+  }, [accent, canInstallPwa, hapticEnabled, lang, navigate, openSettings, promptInstallPwa, setAccent, setLang, setTheme, showToast, t, theme, toggleHaptic])
 
   const filtered = useMemo(() => {
     const normalized = normalizeSearchText(query)

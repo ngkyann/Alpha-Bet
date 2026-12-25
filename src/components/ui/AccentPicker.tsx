@@ -1,20 +1,11 @@
-import { Command, Download, Smartphone, Vibrate } from 'lucide-react'
+import { Command, Settings } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
 import { usePreferences } from '../../hooks/usePreferences'
 import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
 
 export function AccentPicker() {
   const { t } = useLanguage()
-  const {
-    accent,
-    setAccent,
-    hapticEnabled,
-    toggleHaptic,
-    openCommandPalette,
-    canInstallPwa,
-    promptInstallPwa,
-  } = usePreferences()
-  const supportsVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+  const { accent, setAccent, openCommandPalette, openSettings } = usePreferences()
 
   return (
     <div className="prefs-strip">
@@ -48,31 +39,15 @@ export function AccentPicker() {
       </div>
 
       <div className="prefs-quick-actions">
-        {canInstallPwa && (
-          <button
-            type="button"
-            className="prefs-chip is-active"
-            onClick={promptInstallPwa}
-            aria-label={t.pwa.commandLabel}
-          >
-            <Download size={13} aria-hidden="true" />
-            <span>{t.pwa.installApp}</span>
-          </button>
-        )}
-
-        {supportsVibrate && (
-          <button
-            type="button"
-            className={`prefs-chip ${hapticEnabled ? 'is-active' : ''}`}
-            onClick={toggleHaptic}
-            aria-pressed={hapticEnabled}
-            aria-label={hapticEnabled ? t.haptic.enabled : t.haptic.disabled}
-            title={hapticEnabled ? t.haptic.enabled : t.haptic.disabled}
-          >
-            {hapticEnabled ? <Vibrate size={13} aria-hidden="true" /> : <Smartphone size={13} aria-hidden="true" />}
-            <span>{hapticEnabled ? t.haptic.enabled : t.haptic.disabled}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className="prefs-chip"
+          onClick={openSettings}
+          aria-label={t.settings.dialogLabel}
+        >
+          <Settings size={13} aria-hidden="true" />
+          <span>{t.settings.button}</span>
+        </button>
 
         <button
           type="button"
