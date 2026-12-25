@@ -13,7 +13,10 @@
   Content-Type: application/manifest+json; charset=utf-8
   Cache-Control: no-cache
 
-/assets/*
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*.css
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/images/*

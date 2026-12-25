@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   fetchLatestGitHubRelease,
+  subscribeReleaseUpdates,
   type GitHubReleaseInfo,
 } from '../services/githubReleases'
 
@@ -15,6 +16,13 @@ export function useGitHubRelease(repositoryUrl?: string): {
   loading: boolean
 } {
   const [state, setState] = useState<ReleaseState | null>(null)
+  const [revision, setRevision] = useState(0)
+
+  useEffect(() => {
+    return subscribeReleaseUpdates(() => {
+      setRevision((count) => count + 1)
+    })
+  }, [])
 
   useEffect(() => {
     if (!repositoryUrl) return
@@ -29,7 +37,7 @@ export function useGitHubRelease(repositoryUrl?: string): {
     return () => {
       cancelled = true
     }
-  }, [repositoryUrl])
+  }, [repositoryUrl, revision])
 
   if (!repositoryUrl) {
     return { release: null, loading: false }

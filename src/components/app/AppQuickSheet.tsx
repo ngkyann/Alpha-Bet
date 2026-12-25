@@ -3,12 +3,14 @@ import { CheckCircle2, Clock, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useWebBuildInfo } from '../../hooks/useAppLiveInfo'
 import { useLanguage } from '../../hooks/useLanguage'
+import { usePreferences } from '../../hooks/usePreferences'
 import {
   detectDeviceContext,
   formatOrder,
   getPlatformLabel,
   getRecommendedTarget,
 } from '../../services/appRegistry'
+import { lockBodyScroll } from '../../services/scrollLock'
 import type { GreekApp } from '../../types/app'
 import { AppActionBar } from './AppActionBar'
 import { AppHeader } from './AppHeader'
@@ -25,31 +27,50 @@ const EXIT_DURATION_MS = 220
 const SWIPE_CLOSE_THRESHOLD = 90
 
 export function AppQuickSheet({ app, onClose, onRecordRecent }: AppQuickSheetProps) {
+  if (!app) return null
+  return (
+    <AppQuickSheetDialog
+      key={app.id}
+      app={app}
+      onClose={onClose}
+      onRecordRecent={onRecordRecent}
+    />
+  )
+}
+
+function AppQuickSheetDialog({
+  app,
+  onClose,
+  onRecordRecent,
+}: {
+  app: GreekApp
+  onClose: () => void
+  onRecordRecent?: (appId: string) => void
+}) {
   const { t } = useLanguage()
+  const { reducedMotion } = usePreferences()
   const dialogRef = useRef<HTMLElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const closeTimerRef = useRef<number | null>(null)
   const dragStartYRef = useRef<number | null>(null)
   const [isClosing, setIsClosing] = useState(false)
   const [dragOffsetY, setDragOffsetY] = useState(0)
-  const webInfo = useWebBuildInfo(app ?? undefined)
+  const webInfo = useWebBuildInfo(app)
   const device = useMemo(() => detectDeviceContext(), [])
 
   const requestClose = useCallback(() => {
     if (isClosing) return
     setDragOffsetY(0)
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reducedMotion) {
+    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       onClose()
       return
     }
     setIsClosing(true)
     closeTimerRef.current = window.setTimeout(() => {
       closeTimerRef.current = null
-      setIsClosing(false)
       onClose()
     }, EXIT_DURATION_MS)
-  }, [isClosing, onClose])
+  }, [isClosing, onClose, reducedMotion])
 
   useEffect(() => {
     return () => {
@@ -59,15 +80,20 @@ export function AppQuickSheet({ app, onClose, onRecordRecent }: AppQuickSheetPro
     }
   }, [])
 
-  // Escape dismissal, focus trap, scroll lock, and return focus.
+  // Focus restoration and reference-counted scroll lock.
   useEffect(() => {
-    if (!app) return
-
     const previousFocused = document.activeElement as HTMLElement | null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockBodyScroll()
     closeBtnRef.current?.focus()
 
+    return () => {
+      unlockScroll()
+      previousFocused?.focus?.()
+    }
+  }, [])
+
+  // Escape dismissal and focus trap.
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         requestClose()
@@ -94,12 +120,8 @@ export function AppQuickSheet({ app, onClose, onRecordRecent }: AppQuickSheetPro
     }
 
     window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-      previousFocused?.focus?.()
-    }
-  }, [app, requestClose])
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [requestClose])
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
     if (window.innerWidth > 640 || isClosing) return
@@ -124,7 +146,10 @@ export function AppQuickSheet({ app, onClose, onRecordRecent }: AppQuickSheetPro
     }
   }
 
-  if (!app) return null
+  const handleTouchCancel = () => {
+    dragStartYRef.current = null
+    setDragOffsetY(0)
+  }
 
   const hasWeb = app.platforms.includes('web')
   const isWebLive = webInfo?.status === 'live'
@@ -157,6 +182,7 @@ export function AppQuickSheet({ app, onClose, onRecordRecent }: AppQuickSheetPro
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchCancel}
         >
           <div className="sheet-handle-wrap" aria-hidden="true">
             <span className="sheet-handle" />

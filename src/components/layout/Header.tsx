@@ -1,8 +1,9 @@
-import { useRef } from 'react'
+import { useRef, type MouseEvent } from 'react'
 import { Settings } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
 import { BrandLogo } from '../ui/BrandLogo'
@@ -12,7 +13,8 @@ const AURORA_TAP_WINDOW_MS = 2500
 
 export function Header() {
   const { t } = useLanguage()
-  const { accent, setAccent, openSettings } = usePreferences()
+  const { accent, setAccent } = usePreferences()
+  const { openSettings } = useOverlay()
   const { showToast } = useToast()
   const { pathname } = useLocation()
   const tapTimesRef = useRef<number[]>([])
@@ -24,12 +26,13 @@ export function Header() {
     { to: '/about', label: t.nav.about, id: 'about' as const },
   ] as const
 
-  const handleBrandClick = () => {
+  const handleBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const now = Date.now()
     const recent = [...tapTimesRef.current.filter((time) => now - time < AURORA_TAP_WINDOW_MS), now]
     tapTimesRef.current = recent
 
     if (recent.length >= AURORA_TAP_COUNT) {
+      event.preventDefault()
       tapTimesRef.current = []
       const next = accent === 'aurora' ? 'indigo' : 'aurora'
       setAccent(next)

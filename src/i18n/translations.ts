@@ -11,13 +11,6 @@ export interface Translations {
     system: string
     light: string
     dark: string
-    ariaLabel: (label: string) => string
-    title: (label: string) => string
-  }
-  language: {
-    switchLabel: string
-    viName: string
-    enName: string
   }
   footer: {
     tagline: string
@@ -96,6 +89,8 @@ export interface Translations {
     webApp: string
     androidApk: string
     androidPackageDetail: string
+    androidVariants: string
+    otherVariants: string
     windowsMsiDetail: string
     windowsArchiveDetail: string
     yourDevice: string
@@ -206,7 +201,6 @@ export interface Translations {
     latestTag: string
     publishedOn: string
     downloadsCount: (count: string) => string
-    changelogTitle: string
     showChangelog: string
     hideChangelog: string
     noChangelog: string
@@ -225,7 +219,6 @@ export interface Translations {
     closeQr: string
   }
   recent: {
-    eyebrow: string
     title: string
     clear: string
   }
@@ -234,9 +227,6 @@ export interface Translations {
     title: string
     body: string
     reload: string
-  }
-  keyboard: {
-    hint: string
   }
   command: {
     trigger: string
@@ -286,11 +276,6 @@ export interface Translations {
   }
   shareNative: {
     button: string
-  }
-  haptic: {
-    label: string
-    enabled: string
-    disabled: string
   }
   directoryView: {
     label: string
@@ -346,13 +331,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       system: 'System',
       light: 'Light',
       dark: 'Dark',
-      ariaLabel: (label) => `Theme mode: ${label}. Click to switch.`,
-      title: (label) => `Theme: ${label}`,
-    },
-    language: {
-      switchLabel: 'Switch language to Vietnamese',
-      viName: 'Tiếng Việt',
-      enName: 'English',
     },
     footer: {
       tagline: 'Central hub for discovering, opening, and downloading applications in the Alpha ecosystem.',
@@ -431,6 +409,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       webApp: 'Web App',
       androidApk: 'Android APK',
       androidPackageDetail: 'Android application package (.apk)',
+      androidVariants: 'Other Android APK architectures',
+      otherVariants: 'Other APKs',
       windowsMsiDetail: 'Windows x64 installer (.msi)',
       windowsArchiveDetail: 'Windows desktop installer / archive',
       yourDevice: 'Your device',
@@ -548,7 +528,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       latestTag: 'Latest release',
       publishedOn: 'Published',
       downloadsCount: (count) => `${count} downloads`,
-      changelogTitle: 'Release notes',
       showChangelog: 'Show release notes',
       hideChangelog: 'Hide release notes',
       noChangelog: 'No release notes provided for this build.',
@@ -567,7 +546,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeQr: 'Close QR code',
     },
     recent: {
-      eyebrow: 'RECENT',
       title: 'Recently opened',
       clear: 'Clear',
     },
@@ -576,9 +554,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'Something went wrong',
       body: 'An unexpected error interrupted this screen. Reload the page to restore Alpha-Bet.',
       reload: 'Reload page',
-    },
-    keyboard: {
-      hint: 'Press / or Ctrl+K to search',
     },
     command: {
       trigger: 'Commands',
@@ -628,11 +603,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     shareNative: {
       button: 'Share',
-    },
-    haptic: {
-      label: 'Haptic feedback',
-      enabled: 'Haptics on',
-      disabled: 'Haptics off',
     },
     directoryView: {
       label: 'Directory view mode',
@@ -686,13 +656,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       system: 'Hệ thống',
       light: 'Sáng',
       dark: 'Tối',
-      ariaLabel: (label) => `Giao diện: ${label}. Nhấn để chuyển.`,
-      title: (label) => `Giao diện: ${label}`,
-    },
-    language: {
-      switchLabel: 'Chuyển ngôn ngữ sang tiếng Anh',
-      viName: 'Tiếng Việt',
-      enName: 'English',
     },
     footer: {
       tagline: 'Trung tâm khám phá, mở và tải về các ứng dụng trong hệ sinh thái Alpha.',
@@ -771,6 +734,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       webApp: 'Ứng dụng Web',
       androidApk: 'Android APK',
       androidPackageDetail: 'Gói cài đặt Android (.apk)',
+      androidVariants: 'Các bản kiến trúc Android APK khác',
+      otherVariants: 'Bản APK khác',
       windowsMsiDetail: 'Trình cài đặt Windows x64 (.msi)',
       windowsArchiveDetail: 'Gói cài đặt Windows',
       yourDevice: 'Thiết bị của bạn',
@@ -887,7 +852,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       latestTag: 'Bản mới nhất',
       publishedOn: 'Ngày phát hành',
       downloadsCount: (count) => `${count} lượt tải`,
-      changelogTitle: 'Ghi chú phát hành',
       showChangelog: 'Xem ghi chú phát hành',
       hideChangelog: 'Ẩn ghi chú phát hành',
       noChangelog: 'Phiên bản này chưa kèm ghi chú thay đổi.',
@@ -906,7 +870,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeQr: 'Đóng mã QR',
     },
     recent: {
-      eyebrow: 'GẦN ĐÂY',
       title: 'Vừa mở gần đây',
       clear: 'Xóa',
     },
@@ -915,9 +878,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'Đã xảy ra sự cố',
       body: 'Một lỗi ngoài ý muốn đã làm gián đoạn màn hình này. Hãy tải lại trang để khôi phục Alpha-Bet.',
       reload: 'Tải lại trang',
-    },
-    keyboard: {
-      hint: 'Nhấn / hoặc Ctrl+K để tìm nhanh',
     },
     command: {
       trigger: 'Lệnh nhanh',
@@ -967,11 +927,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     shareNative: {
       button: 'Chia sẻ',
-    },
-    haptic: {
-      label: 'Phản hồi rung',
-      enabled: 'Đang bật rung',
-      disabled: 'Đang tắt rung',
     },
     directoryView: {
       label: 'Chế độ xem danh mục',

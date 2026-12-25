@@ -21,7 +21,7 @@
 
 | Letter | App | Platforms | Repository |
 | --- | --- | --- | --- |
-| `Α` (01) | **Alpha** | Web (`/app/alpha/`), Android (`.apk`), Windows (`.msi`) | [ngkyann/Alpha](https://github.com/ngkyann/Alpha) |
+| `Α` (01) | **Alpha** | Web (`/app/alpha/`), Android (`.apk` + ABI variants), Windows (`.msi`) | [ngkyann/Alpha](https://github.com/ngkyann/Alpha) |
 | `Θ` (08) | **Theta** | Android only (`.apk`) | [ngkyann/Theta](https://github.com/ngkyann/Theta) |
 
 All remaining Greek alphabet slots (`Β`–`Ω`) are reserved for upcoming ecosystem tools.
@@ -51,12 +51,12 @@ All active apps, repositories, web availability, and GitHub Release asset URLs a
 {
   "alpha": {
     "name": "Alpha",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "repository": "https://github.com/ngkyann/Alpha",
     "web": true,
     "downloads": {
-      "android": "https://github.com/ngkyann/Alpha/releases/latest/download/Alpha.apk",
-      "windows": "https://github.com/ngkyann/Alpha/releases/latest/download/Alpha-Windows-x64.msi"
+      "android": "https://github.com/ngkyann/Alpha/releases/download/v1.2.0/app-arm64-v8a-release.apk",
+      "windows": "https://github.com/ngkyann/Alpha/releases/download/v1.2.0/alpha-windows-v1.2.0.msi"
     }
   },
   "theta": {
@@ -65,7 +65,7 @@ All active apps, repositories, web availability, and GitHub Release asset URLs a
     "repository": "https://github.com/ngkyann/Theta",
     "web": false,
     "downloads": {
-      "android": "https://github.com/ngkyann/Theta/releases/latest/download/Theta.apk",
+      "android": "https://github.com/ngkyann/Theta/releases/download/Version_1.0.0/Theta.apk",
       "windows": false
     }
   }

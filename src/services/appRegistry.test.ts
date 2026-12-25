@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import manifest from '../../manifest/apps.json'
 import { GREEK_TRIVIA } from '../data/greekTrivia'
 import { ACCENT_PRESETS } from '../i18n/preferencesContext'
 import { TRANSLATIONS } from '../i18n/translations'
@@ -13,14 +14,19 @@ import {
 } from './appRegistry'
 import {
   extractSha256,
+  findAndroidVariants,
   findReleaseAsset,
+  formatApkVariantLabel,
   formatShortHash,
   mapRawGitHubRelease,
   normalizeReleaseVersion,
   parseGitHubRepo,
   summarizeReleaseNotes,
 } from './githubReleases'
+import { readHapticPreference, writeHapticPreference } from './haptics'
+import { clearRecentAppIds, readRecentAppIds, recordRecentAppId, subscribeRecentApps } from './recentApps'
 import { normalizeSearchText } from './searchUtils'
+import { canUseNativeShare } from './shareUtils'
 
 function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   const keys: string[] = []
@@ -41,20 +47,23 @@ describe('appRegistry configuration', () => {
     expect(AVAILABLE_APPS.map((app) => app.id)).toEqual(['alpha', 'theta'])
   })
 
-  it('configures Alpha for Web, Android, and Windows with synced v1.2.0 GitHub Releases', () => {
+  it('configures Alpha for Web, Android, and Windows matching manifest/apps.json', () => {
     const alpha = getAppById('alpha')
+    const alphaEntry = manifest.alpha
     expect(alpha).toBeDefined()
-    expect(alpha?.version).toBe('1.2.0')
+    expect(alpha?.version).toMatch(/^\d+\.\d+\.\d+/)
+    expect(alpha?.version).toBe(alphaEntry.version)
     expect(alpha?.platforms).toEqual(['web', 'android', 'windows'])
     expect(alpha?.repository).toBe('https://github.com/ngkyann/Alpha')
-    expect(getDownloadFileName(alpha!, 'android')).toBe('app-arm64-v8a-release.apk')
-    expect(getDownloadFileName(alpha!, 'windows')).toBe('alpha-windows-v1.2.0.msi')
-    expect(getDirectDownloadArtifact(alpha!, 'android')?.url).toBe(
-      'https://github.com/ngkyann/Alpha/releases/download/v1.2.0/app-arm64-v8a-release.apk',
-    )
-    expect(getDirectDownloadArtifact(alpha!, 'windows')?.url).toBe(
-      'https://github.com/ngkyann/Alpha/releases/download/v1.2.0/alpha-windows-v1.2.0.msi',
-    )
+    expect(getDownloadFileName(alpha!, 'android').toLowerCase()).toMatch(/\.apk$/)
+    expect(getDownloadFileName(alpha!, 'windows').toLowerCase()).toMatch(/\.(msi|exe|zip)$/)
+
+    const androidUrl = getDirectDownloadArtifact(alpha!, 'android')?.url ?? ''
+    const windowsUrl = getDirectDownloadArtifact(alpha!, 'windows')?.url ?? ''
+    expect(new URL(androidUrl).hostname).toBe('github.com')
+    expect(new URL(windowsUrl).hostname).toBe('github.com')
+    expect(androidUrl).toBe(alphaEntry.downloads.android)
+    expect(windowsUrl).toBe(alphaEntry.downloads.windows)
   })
 
   it('configures Theta for Android only', () => {
@@ -64,9 +73,9 @@ describe('appRegistry configuration', () => {
     expect(theta?.repository).toBe('https://github.com/ngkyann/Theta')
     expect(getDownloadFileName(theta!, 'android')).toBe('Theta.apk')
     expect(getDirectDownloadArtifact(theta!, 'windows')?.status).toBe('unavailable')
-    expect(
-      getRecommendedTarget(theta!, { os: 'windows', isTouchDevice: false, preferredLabel: '' }),
-    ).toBe('Android only')
+    expect(getRecommendedTarget(theta!, { os: 'windows', isTouchDevice: false })).toBe(
+      'Android only',
+    )
   })
 
   it('formats byte sizes cleanly', () => {
@@ -162,5 +171,69 @@ describe('SHA-256 digest & Greek trivia helpers', () => {
       expect(GREEK_TRIVIA[app.id].enNote.length).toBeGreaterThan(0)
       expect(GREEK_TRIVIA[app.id].viNote.length).toBeGreaterThan(0)
     }
+  })
+
+  it('extracts Android split APK variants and labels', () => {
+    const release = mapRawGitHubRelease({
+      tag_name: 'v2.0.0',
+      assets: [
+        {
+          name: 'app-arm64-v8a-release.apk',
+          browser_download_url: 'https://github.com/ngkyann/Alpha/releases/download/v2.0.0/app-arm64-v8a-release.apk',
+          size: 1000,
+        },
+        {
+          name: 'app-armeabi-v7a-release.apk',
+          browser_download_url: 'https://github.com/ngkyann/Alpha/releases/download/v2.0.0/app-armeabi-v7a-release.apk',
+          size: 900,
+        },
+        {
+          name: 'alpha-windows-v2.0.0.msi',
+          browser_download_url: 'https://github.com/ngkyann/Alpha/releases/download/v2.0.0/alpha-windows-v2.0.0.msi',
+          size: 2000,
+        },
+      ],
+    })
+    const variants = findAndroidVariants(release)
+    expect(variants).toHaveLength(2)
+    expect(variants.map((v) => formatApkVariantLabel(v.name))).toEqual(['arm64-v8a', 'armeabi-v7a'])
+  })
+})
+
+describe('recentApps, haptics, and shareUtils', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+      removeItem: (key: string) => {
+        store.delete(key)
+      },
+    })
+  })
+
+  it('records, limits, clears, and broadcasts recent app ids', () => {
+    const events: string[][] = []
+    const unsubscribe = subscribeRecentApps((ids) => events.push(ids))
+    recordRecentAppId('alpha')
+    recordRecentAppId('theta')
+    recordRecentAppId('alpha')
+    expect(readRecentAppIds()).toEqual(['alpha', 'theta'])
+    clearRecentAppIds()
+    expect(readRecentAppIds()).toEqual([])
+    expect(events[events.length - 1]).toEqual([])
+    unsubscribe()
+  })
+
+  it('persists haptic preference safely', () => {
+    expect(readHapticPreference()).toBe(true)
+    writeHapticPreference(false)
+    expect(readHapticPreference()).toBe(false)
+  })
+
+  it('returns false for native share when navigator.share is absent', () => {
+    expect(canUseNativeShare()).toBe(false)
   })
 })

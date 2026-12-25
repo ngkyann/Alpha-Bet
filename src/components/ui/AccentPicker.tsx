@@ -1,11 +1,13 @@
 import { Command, Settings } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
 
 export function AccentPicker() {
   const { t } = useLanguage()
-  const { accent, setAccent, openCommandPalette, openSettings } = usePreferences()
+  const { accent, setAccent } = usePreferences()
+  const { openCommandPalette, openSettings } = useOverlay()
 
   return (
     <div className="prefs-strip">

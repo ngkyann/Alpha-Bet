@@ -1,5 +1,19 @@
 const RECENT_KEY = 'alpha-bet-recent'
 const MAX_RECENT = 3
+const listeners = new Set<(ids: string[]) => void>()
+
+function emitRecent(ids: string[]): void {
+  for (const listener of listeners) {
+    listener(ids)
+  }
+}
+
+export function subscribeRecentApps(listener: (ids: string[]) => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
 
 export function readRecentAppIds(): string[] {
   try {
@@ -25,6 +39,7 @@ export function recordRecentAppId(appId: string): string[] {
   } catch {
     // Ignore storage write errors in private/restricted browsers.
   }
+  emitRecent(next)
   return next
 }
 
@@ -34,4 +49,5 @@ export function clearRecentAppIds(): void {
   } catch {
     // Ignore storage clear errors.
   }
+  emitRecent([])
 }

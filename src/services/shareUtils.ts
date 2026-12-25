@@ -5,7 +5,15 @@ export interface SharePayload {
 }
 
 export function canUseNativeShare(): boolean {
-  return typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+    return false
+  }
+  const navWithUAData = navigator as Navigator & { userAgentData?: { mobile?: boolean } }
+  if (navWithUAData.userAgentData?.mobile === true) return true
+  if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
+    return true
+  }
+  return /android|iphone|ipad|ipod/i.test(navigator.userAgent)
 }
 
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed'

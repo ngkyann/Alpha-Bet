@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { readHapticPreference, triggerHaptic, writeHapticPreference } from '../services/haptics'
 import type { ResolvedTheme, ThemeMode } from '../types/app'
+import { OverlayContext } from './overlayContext'
 import { PreferencesContext, type AccentPreset, type DirectoryViewMode } from './preferencesContext'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -10,12 +11,23 @@ interface BeforeInstallPromptEvent extends Event {
 
 const THEME_STORAGE_KEY = 'alpha-bet-theme'
 const ACCENT_STORAGE_KEY = 'alpha-bet-accent'
+const AURORA_UNLOCKED_KEY = 'alpha-bet-aurora-unlocked'
 const STARFIELD_STORAGE_KEY = 'alpha-bet-starfield'
 const TILT_STORAGE_KEY = 'alpha-bet-tilt'
 const MOTION_STORAGE_KEY = 'alpha-bet-motion'
 const VIEW_STORAGE_KEY = 'alpha-bet-dir-view'
 const LIGHT_SURFACE = '#e9ecef'
 const DARK_SURFACE = '#1b1f26'
+
+function vibrateConfirmation(): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(12)
+    } catch {
+      // Ignore vibration errors.
+    }
+  }
+}
 
 function readBoolean(key: string, defaultValue: boolean): boolean {
   try {
@@ -91,7 +103,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(readStoredTheme)
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme)
   const [accent, setAccentState] = useState<AccentPreset>(readStoredAccent)
+  const [auroraUnlocked, setAuroraUnlocked] = useState<boolean>(
+    () => readStoredAccent() === 'aurora' || readBoolean(AURORA_UNLOCKED_KEY, false),
+  )
   const [hapticEnabled, setHapticState] = useState<boolean>(readHapticPreference)
+  const hapticRef = useRef(hapticEnabled)
   const [starfieldEnabled, setStarfieldState] = useState<boolean>(() =>
     readBoolean(STARFIELD_STORAGE_KEY, true),
   )
@@ -202,43 +218,21 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setThemeState(next)
   }, [])
 
-  const cycleTheme = useCallback(() => {
-    triggerHaptic(8)
-    setThemeState((current) =>
-      current === 'system' ? 'light' : current === 'light' ? 'dark' : 'system',
-    )
-  }, [])
-
   const setAccent = useCallback((next: AccentPreset) => {
     triggerHaptic(8)
     setAccentState(next)
-  }, [])
-
-  const setHapticEnabled = useCallback((enabled: boolean) => {
-    writeHapticPreference(enabled)
-    setHapticState(enabled)
-    if (enabled && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try {
-        navigator.vibrate(12)
-      } catch {
-        // Ignore vibration errors.
-      }
+    if (next === 'aurora') {
+      writeBoolean(AURORA_UNLOCKED_KEY, true)
+      setAuroraUnlocked(true)
     }
   }, [])
 
   const toggleHaptic = useCallback(() => {
-    setHapticState((current) => {
-      const next = !current
-      writeHapticPreference(next)
-      if (next && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-        try {
-          navigator.vibrate(12)
-        } catch {
-          // Ignore vibration errors.
-        }
-      }
-      return next
-    })
+    const next = !hapticRef.current
+    hapticRef.current = next
+    writeHapticPreference(next)
+    setHapticState(next)
+    if (next) vibrateConfirmation()
   }, [])
 
   const toggleStarfield = useCallback(() => {
@@ -284,12 +278,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setCommandOpen(false)
   }, [])
 
-  const toggleCommandPalette = useCallback(() => {
-    triggerHaptic(6)
-    setSettingsOpen(false)
-    setCommandOpen((current) => !current)
-  }, [])
-
   const openSettings = useCallback(() => {
     triggerHaptic(6)
     setCommandOpen(false)
@@ -298,12 +286,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const closeSettings = useCallback(() => {
     setSettingsOpen(false)
-  }, [])
-
-  const toggleSettings = useCallback(() => {
-    triggerHaptic(6)
-    setCommandOpen(false)
-    setSettingsOpen((current) => !current)
   }, [])
 
   const promptInstallPwa = useCallback(async () => {
@@ -322,6 +304,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     triggerHaptic(10)
     setThemeState('system')
     setAccentState('indigo')
+    hapticRef.current = true
     writeHapticPreference(true)
     setHapticState(true)
     writeBoolean(STARFIELD_STORAGE_KEY, true)
@@ -337,40 +320,66 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const preferencesValue = useMemo(
+    () => ({
+      theme,
+      resolvedTheme,
+      setTheme,
+      accent,
+      auroraUnlocked,
+      setAccent,
+      hapticEnabled,
+      toggleHaptic,
+      starfieldEnabled,
+      toggleStarfield,
+      tiltEnabled,
+      toggleTilt,
+      reducedMotion,
+      toggleReducedMotion,
+      defaultView,
+      setDefaultView,
+      canInstallPwa,
+      promptInstallPwa,
+      resetPreferences,
+    }),
+    [
+      accent,
+      auroraUnlocked,
+      canInstallPwa,
+      defaultView,
+      hapticEnabled,
+      promptInstallPwa,
+      reducedMotion,
+      resetPreferences,
+      resolvedTheme,
+      setAccent,
+      setDefaultView,
+      setTheme,
+      starfieldEnabled,
+      theme,
+      tiltEnabled,
+      toggleHaptic,
+      toggleReducedMotion,
+      toggleStarfield,
+      toggleTilt,
+    ],
+  )
+
+  const overlayValue = useMemo(
+    () => ({
+      commandOpen,
+      openCommandPalette,
+      closeCommandPalette,
+      settingsOpen,
+      openSettings,
+      closeSettings,
+    }),
+    [closeCommandPalette, closeSettings, commandOpen, openCommandPalette, openSettings, settingsOpen],
+  )
+
   return (
-    <PreferencesContext.Provider
-      value={{
-        theme,
-        resolvedTheme,
-        setTheme,
-        cycleTheme,
-        accent,
-        setAccent,
-        hapticEnabled,
-        setHapticEnabled,
-        toggleHaptic,
-        starfieldEnabled,
-        toggleStarfield,
-        tiltEnabled,
-        toggleTilt,
-        reducedMotion,
-        toggleReducedMotion,
-        defaultView,
-        setDefaultView,
-        commandOpen,
-        openCommandPalette,
-        closeCommandPalette,
-        toggleCommandPalette,
-        settingsOpen,
-        openSettings,
-        closeSettings,
-        toggleSettings,
-        canInstallPwa,
-        promptInstallPwa,
-        resetPreferences,
-      }}
-    >
-      {children}
+    <PreferencesContext.Provider value={preferencesValue}>
+      <OverlayContext.Provider value={overlayValue}>{children}</OverlayContext.Provider>
     </PreferencesContext.Provider>
   )
 }

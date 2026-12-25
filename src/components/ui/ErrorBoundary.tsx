@@ -3,11 +3,13 @@ import { RotateCw } from 'lucide-react'
 import { TRANSLATIONS } from '../../i18n/translations'
 
 interface ErrorBoundaryProps {
+  resetKey?: string
   children: ReactNode
 }
 
 interface ErrorBoundaryState {
   hasError: boolean
+  prevResetKey?: string
 }
 
 function getFallbackCopy() {
@@ -24,10 +26,20 @@ function getFallbackCopy() {
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false }
+  state: ErrorBoundaryState = { hasError: false, prevResetKey: this.props.resetKey }
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
+  static getDerivedStateFromError(): Partial<ErrorBoundaryState> {
     return { hasError: true }
+  }
+
+  static getDerivedStateFromProps(
+    props: ErrorBoundaryProps,
+    state: ErrorBoundaryState,
+  ): Partial<ErrorBoundaryState> | null {
+    if (props.resetKey !== state.prevResetKey) {
+      return { hasError: false, prevResetKey: props.resetKey }
+    }
+    return null
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {

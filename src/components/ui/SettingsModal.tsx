@@ -13,24 +13,33 @@ import {
   X,
 } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
 import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
-import { AVAILABLE_APPS } from '../../services/appRegistry'
+import { AVAILABLE_APPS, clearProbeCaches } from '../../services/appRegistry'
 import { clearReleaseCache, fetchLatestGitHubRelease } from '../../services/githubReleases'
 import { triggerHaptic } from '../../services/haptics'
 import { clearRecentAppIds } from '../../services/recentApps'
+import { lockBodyScroll } from '../../services/scrollLock'
 import type { ThemeMode } from '../../types/app'
 import { IconButton } from './IconButton'
 
 const EXIT_MS = 220
 
 export function SettingsModal() {
+  const { settingsOpen, closeSettings } = useOverlay()
+  if (!settingsOpen) return null
+  return <SettingsDialog closeSettings={closeSettings} />
+}
+
+function SettingsDialog({ closeSettings }: { closeSettings: () => void }) {
   const { lang, setLang, t } = useLanguage()
   const {
     theme,
     setTheme,
     accent,
+    auroraUnlocked,
     setAccent,
     hapticEnabled,
     toggleHaptic,
@@ -42,8 +51,6 @@ export function SettingsModal() {
     toggleReducedMotion,
     defaultView,
     setDefaultView,
-    settingsOpen,
-    closeSettings,
     canInstallPwa,
     promptInstallPwa,
     resetPreferences,
@@ -60,17 +67,13 @@ export function SettingsModal() {
 
   const requestClose = useCallback(() => {
     if (closing) return
-    if (
-      reducedMotion ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       closeSettings()
       return
     }
     setClosing(true)
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null
-      setClosing(false)
       closeSettings()
     }, EXIT_MS)
   }, [closeSettings, closing, reducedMotion])
@@ -82,12 +85,17 @@ export function SettingsModal() {
   }, [])
 
   useEffect(() => {
-    if (!settingsOpen) return
     const previousFocused = document.activeElement as HTMLElement | null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockBodyScroll()
     closeBtnRef.current?.focus()
 
+    return () => {
+      unlockScroll()
+      previousFocused?.focus?.()
+    }
+  }, [])
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         requestClose()
@@ -112,17 +120,14 @@ export function SettingsModal() {
     }
 
     window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
-      previousFocused?.focus?.()
-    }
-  }, [requestClose, settingsOpen])
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [requestClose])
 
   const handleCheckUpdates = async () => {
     if (checkingUpdates) return
     triggerHaptic(8)
     setCheckingUpdates(true)
+    clearProbeCaches()
     clearReleaseCache()
     try {
       const results = await Promise.all(
@@ -144,6 +149,7 @@ export function SettingsModal() {
 
   const handleClearCache = () => {
     triggerHaptic(8)
+    clearProbeCaches()
     clearReleaseCache()
     clearRecentAppIds()
     showToast(t.settings.cacheCleared, 'info')
@@ -153,8 +159,6 @@ export function SettingsModal() {
     resetPreferences()
     showToast(t.settings.defaultsRestored, 'info')
   }
-
-  if (!settingsOpen) return null
 
   const themeOptions: Array<{ id: ThemeMode; label: string; Icon: typeof Monitor }> = [
     { id: 'system', label: t.theme.system, Icon: Monitor },
@@ -268,16 +272,18 @@ export function SettingsModal() {
                     title={t.accent[preset.id]}
                   />
                 ))}
-                <button
-                  type="button"
-                  className={`accent-dot-btn aurora-swatch ${accent === 'aurora' ? 'is-active' : ''}`}
-                  onClick={() => setAccent(accent === 'aurora' ? 'indigo' : 'aurora')}
-                  aria-label={`${t.accent.label}: ${t.accent.aurora}`}
-                  aria-pressed={accent === 'aurora'}
-                  title={t.accent.aurora}
-                >
-                  <Sparkles size={11} aria-hidden="true" />
-                </button>
+                {(auroraUnlocked || accent === 'aurora') && (
+                  <button
+                    type="button"
+                    className={`accent-dot-btn aurora-swatch ${accent === 'aurora' ? 'is-active' : ''}`}
+                    onClick={() => setAccent(accent === 'aurora' ? 'indigo' : 'aurora')}
+                    aria-label={`${t.accent.label}: ${t.accent.aurora}`}
+                    aria-pressed={accent === 'aurora'}
+                    title={t.accent.aurora}
+                  >
+                    <Sparkles size={11} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
 

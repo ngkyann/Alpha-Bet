@@ -9,6 +9,7 @@ import { SpotlightCard } from '../components/app/SpotlightCard'
 import { PageContainer } from '../components/layout/PageContainer'
 import { AccentPicker } from '../components/ui/AccentPicker'
 import { useLanguage } from '../hooks/useLanguage'
+import { useOverlay } from '../hooks/useOverlay'
 import { usePreferences } from '../hooks/usePreferences'
 import { useRecentApps } from '../hooks/useRecentApps'
 import {
@@ -18,6 +19,7 @@ import {
   getPlatformLabel,
   probeWebApp,
 } from '../services/appRegistry'
+import { subscribeReleaseUpdates } from '../services/githubReleases'
 import { triggerHaptic } from '../services/haptics'
 import { normalizeSearchText } from '../services/searchUtils'
 import type { DirectoryFilter, GreekApp, WebBuildInfo } from '../types/app'
@@ -35,21 +37,61 @@ function parseFilterParam(raw: string | null): DirectoryFilter {
 
 export function HomePage() {
   const { t } = useLanguage()
-  const { commandOpen, settingsOpen, defaultView: viewMode, setDefaultView } = usePreferences()
+  const { defaultView: viewMode, setDefaultView } = usePreferences()
+  const { commandOpen, settingsOpen } = useOverlay()
   const [searchParams, setSearchParams] = useSearchParams()
-  const query = searchParams.get('q') ?? ''
+  const urlQuery = searchParams.get('q') ?? ''
   const activeFilter = parseFilterParam(searchParams.get('filter'))
+  const [queryDraft, setQueryDraft] = useState<string | null>(null)
   const [inputFocused, setInputFocused] = useState(false)
   const [selectedApp, setSelectedApp] = useState<GreekApp | null>(null)
   const [liveWebMap, setLiveWebMap] = useState<Record<string, WebBuildInfo>>({})
+  const [probeRevision, setProbeRevision] = useState(0)
   const { recentIds, recordRecent, clearRecent } = useRecentApps()
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const debounceTimerRef = useRef<number | null>(null)
+  const query = queryDraft ?? urlQuery
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    return subscribeReleaseUpdates(() => {
+      setProbeRevision((count) => count + 1)
+    })
+  }, [])
 
   const updateSearchParams = (nextQuery: string, nextFilter: DirectoryFilter) => {
     const next = new URLSearchParams()
     if (nextQuery) next.set('q', nextQuery)
     if (nextFilter !== 'all') next.set('filter', nextFilter)
     setSearchParams(next, { replace: true })
+  }
+
+  const handleQueryChange = (nextQuery: string) => {
+    setQueryDraft(nextQuery)
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current)
+    }
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null
+      updateSearchParams(nextQuery, activeFilter)
+      setQueryDraft(null)
+    }, 120)
+  }
+
+  const handleFilterChange = (nextFilter: DirectoryFilter) => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current)
+      debounceTimerRef.current = null
+    }
+    updateSearchParams(query, nextFilter)
+    setQueryDraft(null)
   }
 
   const handleViewChange = (next: DirectoryView) => {
@@ -76,7 +118,7 @@ export function HomePage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [probeRevision])
 
   // "/" focuses inline search; Ctrl+K / Cmd+K is handled globally by PreferencesProvider.
   useEffect(() => {
@@ -98,6 +140,11 @@ export function HomePage() {
 
       if (event.key === 'Escape' && document.activeElement === searchInputRef.current) {
         if (query) {
+          if (debounceTimerRef.current !== null) {
+            window.clearTimeout(debounceTimerRef.current)
+            debounceTimerRef.current = null
+          }
+          setQueryDraft(null)
           const next = new URLSearchParams()
           if (activeFilter !== 'all') next.set('filter', activeFilter)
           setSearchParams(next, { replace: true })
@@ -190,7 +237,14 @@ export function HomePage() {
     ? liveWebIds.size
     : APPS.filter((app) => app.platforms.includes('web')).length
 
-  const resetFilters = () => updateSearchParams('', 'all')
+  const resetFilters = () => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current)
+      debounceTimerRef.current = null
+    }
+    setQueryDraft(null)
+    updateSearchParams('', 'all')
+  }
 
   const handleSelectApp = (app: GreekApp) => {
     triggerHaptic(6)
@@ -228,9 +282,9 @@ export function HomePage() {
           <AlphabetSearch
             ref={searchInputRef}
             query={query}
-            onQueryChange={(next) => updateSearchParams(next, activeFilter)}
+            onQueryChange={handleQueryChange}
             activeFilter={activeFilter}
-            onFilterChange={(next) => updateSearchParams(query, next)}
+            onFilterChange={handleFilterChange}
             filters={filterOptions}
             inputFocused={inputFocused}
             onFocusChange={setInputFocused}

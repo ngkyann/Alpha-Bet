@@ -43,22 +43,34 @@ export function StarfieldBackground() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const reducedMotion =
-      prefReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const isReduced = () => prefReducedMotion || motionMedia.matches
     let width = window.innerWidth
     let height = window.innerHeight
+    let lastStarWidth = 0
+    let lastStarHeight = 0
     let dpr = Math.min(window.devicePixelRatio || 1, 2)
     let stars: Star[] = []
 
     const resize = () => {
-      width = window.innerWidth
-      height = window.innerHeight
+      const nextWidth = window.innerWidth
+      const nextHeight = window.innerHeight
+      width = nextWidth
+      height = nextHeight
       dpr = Math.min(window.devicePixelRatio || 1, 2)
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const count = width < 640 ? 28 : 50
-      stars = createStars(count, width, height)
+      const shouldRegenerate =
+        stars.length === 0 ||
+        Math.abs(nextWidth - lastStarWidth) > 2 ||
+        Math.abs(nextHeight - lastStarHeight) > 120
+      if (shouldRegenerate) {
+        lastStarWidth = nextWidth
+        lastStarHeight = nextHeight
+        const count = width < 640 ? 28 : 50
+        stars = createStars(count, width, height)
+      }
     }
 
     resize()
@@ -71,6 +83,7 @@ export function StarfieldBackground() {
 
     const draw = (timeMs: number) => {
       const t = timeMs / 1000
+      const reduced = isReduced()
       currentX += (targetX - currentX) * 0.06
       currentY += (targetY - currentY) * 0.06
 
@@ -78,7 +91,7 @@ export function StarfieldBackground() {
       const isDark = themeRef.current === 'dark'
 
       for (const star of stars) {
-        const twinkle = reducedMotion ? 1 : 0.72 + Math.sin(t * star.speed + star.phase) * 0.28
+        const twinkle = reduced ? 1 : 0.72 + Math.sin(t * star.speed + star.phase) * 0.28
         const drawX = (star.x + currentX * star.depth + width) % width
         const drawY = (star.y + currentY * star.depth + height) % height
         const opacity = star.alpha * twinkle * (isDark ? 0.92 : 0.38)
@@ -91,7 +104,7 @@ export function StarfieldBackground() {
         ctx.fill()
       }
 
-      if (!reducedMotion && !document.hidden) {
+      if (!reduced && !document.hidden) {
         rafId = window.requestAnimationFrame(draw)
       }
     }
@@ -113,19 +126,29 @@ export function StarfieldBackground() {
     }
 
     const onVisibilityChange = () => {
-      if (!document.hidden && !reducedMotion) {
+      if (!document.hidden && !isReduced()) {
         window.cancelAnimationFrame(rafId)
         rafId = window.requestAnimationFrame(draw)
       }
     }
 
+    const onMotionChange = () => {
+      window.cancelAnimationFrame(rafId)
+      if (isReduced()) {
+        draw(0)
+      } else if (!document.hidden) {
+        rafId = window.requestAnimationFrame(draw)
+      }
+    }
+
     draw(0)
-    if (!reducedMotion) {
-      window.addEventListener('resize', resize)
+    window.addEventListener('resize', resize)
+    if (!isReduced()) {
       window.addEventListener('pointermove', onPointerMove, { passive: true })
       window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true })
       document.addEventListener('visibilitychange', onVisibilityChange)
     }
+    motionMedia.addEventListener('change', onMotionChange)
 
     return () => {
       window.cancelAnimationFrame(rafId)
@@ -133,6 +156,7 @@ export function StarfieldBackground() {
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('deviceorientation', onDeviceOrientation)
       document.removeEventListener('visibilitychange', onVisibilityChange)
+      motionMedia.removeEventListener('change', onMotionChange)
     }
   }, [prefReducedMotion, starfieldEnabled])
 

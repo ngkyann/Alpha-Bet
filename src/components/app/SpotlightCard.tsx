@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
 import { useLanguage } from '../../hooks/useLanguage'
 import { usePreferences } from '../../hooks/usePreferences'
 import { formatOrder, getAppDescription, getPlatformLabel } from '../../services/appRegistry'
@@ -26,6 +26,15 @@ export function SpotlightCard({
   const cardRef = useRef<HTMLElement>(null)
   const isWebLive = webInfo?.status === 'live'
   const description = webInfo?.description ?? getAppDescription(app, t)
+
+  useEffect(() => {
+    if (tiltEnabled && !reducedMotion) return
+    const el = cardRef.current
+    if (!el) return
+    el.style.setProperty('--tilt-x', '0deg')
+    el.style.setProperty('--tilt-y', '0deg')
+    el.dataset.tilting = 'false'
+  }, [reducedMotion, tiltEnabled])
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (!tiltEnabled || reducedMotion || event.pointerType !== 'mouse') return

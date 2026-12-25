@@ -38,7 +38,21 @@ interface RawGitHubRelease {
 
 const CACHE_PREFIX = 'alpha-bet-gh-release:'
 const CACHE_TTL_MS = 15 * 60 * 1000
-const memoryCache = new Map<string, Promise<GitHubReleaseInfo | null>>()
+const memoryCache = new Map<string, { token: symbol; promise: Promise<GitHubReleaseInfo | null> }>()
+const releaseListeners = new Set<() => void>()
+
+export function subscribeReleaseUpdates(listener: () => void): () => void {
+  releaseListeners.add(listener)
+  return () => {
+    releaseListeners.delete(listener)
+  }
+}
+
+export function notifyReleaseUpdates(): void {
+  for (const listener of releaseListeners) {
+    listener()
+  }
+}
 
 /**
  * Extracts `{ owner, repo }` from a standard GitHub repository URL.
@@ -80,16 +94,25 @@ export function clearReleaseCache(): void {
   } catch {
     // Ignore storage access errors.
   }
+  notifyReleaseUpdates()
 }
 
 function readCachedRelease(cacheKey: string): GitHubReleaseInfo | null {
   try {
     const raw = localStorage.getItem(cacheKey)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as GitHubReleaseInfo
-    if (!parsed || typeof parsed.fetchedAt !== 'number') return null
+    const parsed = JSON.parse(raw) as Partial<GitHubReleaseInfo>
+    if (
+      !parsed ||
+      typeof parsed.fetchedAt !== 'number' ||
+      typeof parsed.tagName !== 'string' ||
+      typeof parsed.version !== 'string' ||
+      !Array.isArray(parsed.assets)
+    ) {
+      return null
+    }
     if (Date.now() - parsed.fetchedAt > CACHE_TTL_MS) return null
-    return parsed
+    return parsed as GitHubReleaseInfo
   } catch {
     return null
   }
@@ -163,9 +186,10 @@ export function fetchLatestGitHubRelease(
     if (freshCache) return Promise.resolve(freshCache)
 
     const inflight = memoryCache.get(slug)
-    if (inflight) return inflight
+    if (inflight) return inflight.promise
   }
 
+  const token = Symbol(slug)
   const request = (async (): Promise<GitHubReleaseInfo | null> => {
     try {
       const response = await fetch(`https://api.github.com/repos/${slug}/releases/latest`, {
@@ -179,12 +203,28 @@ export function fetchLatestGitHubRelease(
     } catch {
       return null
     } finally {
-      memoryCache.delete(slug)
+      if (memoryCache.get(slug)?.token === token) {
+        memoryCache.delete(slug)
+      }
     }
   })()
 
-  memoryCache.set(slug, request)
+  memoryCache.set(slug, { token, promise: request })
   return request
+}
+
+export function findAndroidVariants(release: GitHubReleaseInfo | null): GitHubReleaseAsset[] {
+  if (!release) return []
+  return release.assets.filter((asset) => asset.name.toLowerCase().endsWith('.apk'))
+}
+
+export function formatApkVariantLabel(fileName: string): string {
+  const lower = fileName.toLowerCase()
+  if (lower.includes('arm64-v8a')) return 'arm64-v8a'
+  if (lower.includes('armeabi-v7a')) return 'armeabi-v7a'
+  if (lower.includes('x86_64')) return 'x86_64'
+  if (lower.includes('x86')) return 'x86'
+  return fileName.replace(/\.apk$/i, '')
 }
 
 export function findReleaseAsset(

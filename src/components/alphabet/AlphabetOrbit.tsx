@@ -54,6 +54,8 @@ export function AlphabetOrbit({
   const innerLayerRef = useRef<HTMLDivElement>(null)
   const innerRingRef = useRef<HTMLDivElement>(null)
   const timerRef = useRef<number | null>(null)
+  const clickResetTimerRef = useRef<number | null>(null)
+  const dragListenersCleanupRef = useRef<(() => void) | null>(null)
 
   const stateRef = useRef({
     outerAngle: 0,
@@ -76,15 +78,16 @@ export function AlphabetOrbit({
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current)
       }
+      if (clickResetTimerRef.current !== null) {
+        window.clearTimeout(clickResetTimerRef.current)
+      }
+      dragListenersCleanupRef.current?.()
     }
   }, [])
 
   // Drives continuous orbit rotation, drag inertia, and warp acceleration via GPU transforms.
   useEffect(() => {
-    const reducedMotion =
-      prefReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reducedMotion) return
-
+    const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
     let rafId = 0
     let prevTime = performance.now()
 
@@ -127,8 +130,19 @@ export function AlphabetOrbit({
       rafId = window.requestAnimationFrame(tick)
     }
 
-    rafId = window.requestAnimationFrame(tick)
-    return () => window.cancelAnimationFrame(rafId)
+    const syncLoop = () => {
+      window.cancelAnimationFrame(rafId)
+      if (prefReducedMotion || motionMedia.matches) return
+      prevTime = performance.now()
+      rafId = window.requestAnimationFrame(tick)
+    }
+
+    syncLoop()
+    motionMedia.addEventListener('change', syncLoop)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      motionMedia.removeEventListener('change', syncLoop)
+    }
   }, [prefReducedMotion])
 
   const getPointerAngle = (clientX: number, clientY: number) => {
@@ -140,30 +154,17 @@ export function AlphabetOrbit({
     return (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI
   }
 
-  const handleStagePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('.orbit-core')) return
-    const s = stateRef.current
-    s.dragging = true
-    s.movedDistance = 0
-    s.suppressClick = false
-    s.lastPointerAngle = getPointerAngle(event.clientX, event.clientY)
-    s.lastPointerX = event.clientX
-    s.lastPointerY = event.clientY
-    s.lastMoveTime = performance.now()
-    s.dragVelocity = 0
-  }
-
-  const handleStagePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const updateDrag = (clientX: number, clientY: number) => {
     const s = stateRef.current
     if (!s.dragging) return
 
-    const dx = event.clientX - s.lastPointerX
-    const dy = event.clientY - s.lastPointerY
+    const dx = clientX - s.lastPointerX
+    const dy = clientY - s.lastPointerY
     s.movedDistance += Math.hypot(dx, dy)
-    s.lastPointerX = event.clientX
-    s.lastPointerY = event.clientY
+    s.lastPointerX = clientX
+    s.lastPointerY = clientY
 
-    const nextAngle = getPointerAngle(event.clientX, event.clientY)
+    const nextAngle = getPointerAngle(clientX, clientY)
     let deltaDeg = nextAngle - s.lastPointerAngle
     if (deltaDeg > 180) deltaDeg -= 360
     if (deltaDeg < -180) deltaDeg += 360
@@ -185,13 +186,51 @@ export function AlphabetOrbit({
     }
   }
 
-  const handleStagePointerEnd = () => {
+  const endDrag = () => {
     const s = stateRef.current
+    if (!s.dragging) return
     s.dragging = false
+    dragListenersCleanupRef.current?.()
+    dragListenersCleanupRef.current = null
+
     if (s.suppressClick) {
-      window.setTimeout(() => {
+      if (clickResetTimerRef.current !== null) {
+        window.clearTimeout(clickResetTimerRef.current)
+      }
+      clickResetTimerRef.current = window.setTimeout(() => {
+        clickResetTimerRef.current = null
         stateRef.current.suppressClick = false
       }, 60)
+    }
+  }
+
+  const handleStagePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('.orbit-core')) return
+    dragListenersCleanupRef.current?.()
+
+    const s = stateRef.current
+    s.dragging = true
+    s.movedDistance = 0
+    s.suppressClick = false
+    s.lastPointerAngle = getPointerAngle(event.clientX, event.clientY)
+    s.lastPointerX = event.clientX
+    s.lastPointerY = event.clientY
+    s.lastMoveTime = performance.now()
+    s.dragVelocity = 0
+
+    const onWindowMove = (moveEvent: PointerEvent) => {
+      updateDrag(moveEvent.clientX, moveEvent.clientY)
+    }
+    const onWindowEnd = () => {
+      endDrag()
+    }
+    window.addEventListener('pointermove', onWindowMove)
+    window.addEventListener('pointerup', onWindowEnd)
+    window.addEventListener('pointercancel', onWindowEnd)
+    dragListenersCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onWindowMove)
+      window.removeEventListener('pointerup', onWindowEnd)
+      window.removeEventListener('pointercancel', onWindowEnd)
     }
   }
 
@@ -213,7 +252,10 @@ export function AlphabetOrbit({
       onRecordRecent?.(app.id)
     }
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      prefReducedMotion ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       navigate(`/verify/${app.id}`)
       return
     }
@@ -247,10 +289,6 @@ export function AlphabetOrbit({
         className={`orbit-stage ${launchingApp ? 'is-launching' : ''} ${isWarping ? 'is-warping' : ''}`}
         aria-label={t.directoryView.orbitCenterLabel}
         onPointerDown={handleStagePointerDown}
-        onPointerMove={handleStagePointerMove}
-        onPointerUp={handleStagePointerEnd}
-        onPointerCancel={handleStagePointerEnd}
-        onPointerLeave={handleStagePointerEnd}
       >
         <div className="orbit-ring orbit-ring-outer" aria-hidden="true" />
         <div ref={innerRingRef} className="orbit-ring orbit-ring-inner" aria-hidden="true" />

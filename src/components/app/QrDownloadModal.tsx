@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Download, X } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
+import { usePreferences } from '../../hooks/usePreferences'
+import { lockBodyScroll } from '../../services/scrollLock'
 import { IconButton } from '../ui/IconButton'
 
 interface QrDownloadModalProps {
@@ -21,24 +23,42 @@ export function QrDownloadModal({
   url,
   onClose,
 }: QrDownloadModalProps) {
+  if (!open) return null
+  return (
+    <QrDownloadDialog
+      appName={appName}
+      fileName={fileName}
+      url={url}
+      onClose={onClose}
+    />
+  )
+}
+
+function QrDownloadDialog({
+  appName,
+  fileName,
+  url,
+  onClose,
+}: Omit<QrDownloadModalProps, 'open'>) {
   const { t } = useLanguage()
+  const { reducedMotion } = usePreferences()
   const [closing, setClosing] = useState(false)
+  const dialogRef = useRef<HTMLElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const timerRef = useRef<number | null>(null)
 
   const requestClose = useCallback(() => {
     if (closing) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       onClose()
       return
     }
     setClosing(true)
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null
-      setClosing(false)
       onClose()
     }, EXIT_MS)
-  }, [closing, onClose])
+  }, [closing, onClose, reducedMotion])
 
   useEffect(() => {
     return () => {
@@ -47,24 +67,42 @@ export function QrDownloadModal({
   }, [])
 
   useEffect(() => {
-    if (!open) return
     const previousFocused = document.activeElement as HTMLElement | null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockBodyScroll()
     closeBtnRef.current?.focus()
 
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') requestClose()
-    }
-    window.addEventListener('keydown', handleKey)
     return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKey)
+      unlockScroll()
       previousFocused?.focus?.()
     }
-  }, [open, requestClose])
+  }, [])
 
-  if (!open) return null
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        requestClose()
+        return
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [requestClose])
 
   return (
     <div
@@ -75,6 +113,7 @@ export function QrDownloadModal({
       }}
     >
       <section
+        ref={dialogRef}
         className={`quick-sheet qr-modal ${closing ? 'is-closing' : 'is-open'}`}
         role="dialog"
         aria-modal="true"

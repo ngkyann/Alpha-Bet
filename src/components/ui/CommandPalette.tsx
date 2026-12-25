@@ -17,12 +17,14 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
 import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
 import { APPS, AVAILABLE_APPS, getWebLaunchHref } from '../../services/appRegistry'
 import { triggerHaptic } from '../../services/haptics'
 import { recordRecentAppId } from '../../services/recentApps'
+import { lockBodyScroll } from '../../services/scrollLock'
 import { normalizeSearchText } from '../../services/searchUtils'
 
 interface CommandEntry {
@@ -40,6 +42,23 @@ interface CommandEntry {
 const EXIT_MS = 190
 
 export function CommandPalette() {
+  const { commandOpen, closeCommandPalette, openSettings } = useOverlay()
+  if (!commandOpen) return null
+  return (
+    <CommandPaletteDialog
+      closeCommandPalette={closeCommandPalette}
+      openSettings={openSettings}
+    />
+  )
+}
+
+function CommandPaletteDialog({
+  closeCommandPalette,
+  openSettings,
+}: {
+  closeCommandPalette: () => void
+  openSettings: () => void
+}) {
   const { lang, setLang, t } = useLanguage()
   const {
     theme,
@@ -48,9 +67,7 @@ export function CommandPalette() {
     setAccent,
     hapticEnabled,
     toggleHaptic,
-    commandOpen,
-    closeCommandPalette,
-    openSettings,
+    reducedMotion,
     canInstallPwa,
     promptInstallPwa,
   } = usePreferences()
@@ -59,26 +76,22 @@ export function CommandPalette() {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const [closing, setClosing] = useState(false)
+  const dialogRef = useRef<HTMLElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const timerRef = useRef<number | null>(null)
 
   const requestClose = useCallback(() => {
     if (closing) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setQuery('')
-      setActiveIndex(0)
+    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       closeCommandPalette()
       return
     }
     setClosing(true)
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null
-      setClosing(false)
-      setQuery('')
-      setActiveIndex(0)
       closeCommandPalette()
     }, EXIT_MS)
-  }, [closeCommandPalette, closing])
+  }, [closeCommandPalette, closing, reducedMotion])
 
   useEffect(() => {
     return () => {
@@ -302,24 +315,43 @@ export function CommandPalette() {
     (entry: CommandEntry) => {
       triggerHaptic(8)
       closeCommandPalette()
-      setQuery('')
-      setActiveIndex(0)
       entry.run()
     },
     [closeCommandPalette],
   )
 
   useEffect(() => {
-    if (!commandOpen) return
     const previousFocused = document.activeElement as HTMLElement | null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockBodyScroll()
     inputRef.current?.focus()
 
+    return () => {
+      unlockScroll()
+      previousFocused?.focus?.()
+    }
+  }, [])
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
         requestClose()
+      } else if (event.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        )
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
       } else if (event.key === 'ArrowDown') {
         event.preventDefault()
         setActiveIndex((idx) => (filtered.length === 0 ? 0 : (idx + 1) % filtered.length))
@@ -335,14 +367,8 @@ export function CommandPalette() {
     }
 
     window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
-      previousFocused?.focus?.()
-    }
-  }, [commandOpen, executeEntry, filtered, requestClose, safeIndex])
-
-  if (!commandOpen) return null
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [executeEntry, filtered, requestClose, safeIndex])
 
   const groups: Array<{ id: CommandEntry['group']; title: string }> = [
     { id: 'apps', title: t.command.groups.apps },
@@ -361,6 +387,7 @@ export function CommandPalette() {
       }}
     >
       <section
+        ref={dialogRef}
         className={`cmd-dialog ${closing ? 'is-closing' : 'is-open'}`}
         role="dialog"
         aria-modal="true"

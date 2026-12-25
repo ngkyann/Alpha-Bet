@@ -4,6 +4,7 @@ import {
   probeDownloadArtifact,
   probeWebApp,
 } from '../services/appRegistry'
+import { subscribeReleaseUpdates } from '../services/githubReleases'
 import type { DownloadArtifactInfo, DownloadPlatform, GreekApp, WebBuildInfo } from '../types/app'
 
 interface WebBuildState {
@@ -18,8 +19,15 @@ interface DownloadState {
 
 export function useWebBuildInfo(app?: GreekApp): WebBuildInfo | null {
   const [state, setState] = useState<WebBuildState | null>(null)
+  const [revision, setRevision] = useState(0)
 
   const shouldProbe = Boolean(app && app.available && app.platforms.includes('web'))
+
+  useEffect(() => {
+    return subscribeReleaseUpdates(() => {
+      setRevision((count) => count + 1)
+    })
+  }, [])
 
   useEffect(() => {
     if (!app || !shouldProbe) return
@@ -34,7 +42,7 @@ export function useWebBuildInfo(app?: GreekApp): WebBuildInfo | null {
     return () => {
       cancelled = true
     }
-  }, [app, shouldProbe])
+  }, [app, revision, shouldProbe])
 
   if (!app) return null
   if (!app.available || !app.platforms.includes('web')) {
@@ -51,11 +59,19 @@ export function useDownloadArtifactInfo(
   platform: DownloadPlatform,
 ): DownloadArtifactInfo | null {
   const [state, setState] = useState<DownloadState | null>(null)
+  const [revision, setRevision] = useState(0)
   const requestKey = app ? `${app.id}:${platform}` : ''
   const directArtifact = app ? getDirectDownloadArtifact(app, platform) : null
+  const hasDirectArtifact = directArtifact !== null
 
   useEffect(() => {
-    if (!app || directArtifact) return
+    return subscribeReleaseUpdates(() => {
+      setRevision((count) => count + 1)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!app || hasDirectArtifact) return
     let cancelled = false
 
     probeDownloadArtifact(app, platform).then((result) => {
@@ -67,7 +83,7 @@ export function useDownloadArtifactInfo(
     return () => {
       cancelled = true
     }
-  }, [app, directArtifact, platform])
+  }, [app, hasDirectArtifact, platform, revision])
 
   if (!app) return null
   if (directArtifact) return directArtifact

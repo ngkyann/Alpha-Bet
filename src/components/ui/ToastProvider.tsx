@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react'
 import { ToastContext, type ToastTone } from '../../i18n/toastContext'
 
@@ -45,25 +45,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => clearTimers, [clearTimers])
 
+  const value = useMemo(() => ({ showToast }), [showToast])
+
   const Icon =
     toast?.tone === 'error' ? AlertCircle : toast?.tone === 'info' ? Info : CheckCircle2
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={value}>
       {children}
-      {toast && (
-        <div
-          key={toast.id}
-          className={`toast-viewport`}
-          role="status"
-          aria-live="polite"
-        >
-          <div className={`toast-card is-${toast.tone} ${toast.closing ? 'is-closing' : ''}`}>
+      <div className="toast-viewport" role="status" aria-live="polite" aria-atomic="true">
+        {toast && (
+          <div
+            key={toast.id}
+            className={`toast-card is-${toast.tone} ${toast.closing ? 'is-closing' : ''}`}
+          >
             <Icon size={16} aria-hidden="true" />
             <span>{toast.message}</span>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </ToastContext.Provider>
   )
 }

@@ -15,7 +15,7 @@ const FORCE_SYNC = args.has('--force')
 const appArgIdx = process.argv.indexOf('--app')
 const TARGET_APP_FILTER = appArgIdx !== -1 ? process.argv[appArgIdx + 1]?.toLowerCase() : null
 
-function parseGitHubRepo(repositoryUrl) {
+export function parseGitHubRepo(repositoryUrl) {
   if (!repositoryUrl) return null
   try {
     const parsed = new URL(repositoryUrl)
@@ -28,14 +28,14 @@ function parseGitHubRepo(repositoryUrl) {
   }
 }
 
-function normalizeVersion(tagName) {
+export function normalizeVersion(tagName) {
   const cleaned = String(tagName || '').trim()
   const match = cleaned.match(/(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)/)
   if (match) return match[1]
   return cleaned.replace(/^(?:version[_-]?|release[_-]?|v)/i, '')
 }
 
-function pickAndroidAsset(assets) {
+export function pickAndroidAsset(assets) {
   const apks = assets.filter((a) => a.name.toLowerCase().endsWith('.apk'))
   if (apks.length === 0) return null
   const universal = apks.find((a) => !/(arm64|armeabi|x86|x64)/i.test(a.name))
@@ -44,7 +44,7 @@ function pickAndroidAsset(assets) {
   return arm64 || apks[0]
 }
 
-function pickWindowsAsset(assets) {
+export function pickWindowsAsset(assets) {
   const msi = assets.find((a) => a.name.toLowerCase().endsWith('.msi'))
   if (msi) return msi
   const exe = assets.find((a) => a.name.toLowerCase().endsWith('.exe'))
@@ -52,10 +52,25 @@ function pickWindowsAsset(assets) {
   return assets.find((a) => /win/i.test(a.name) && a.name.toLowerCase().endsWith('.zip')) || null
 }
 
-function pickWebZipAsset(assets) {
+export function pickWebZipAsset(assets) {
   return (
     assets.find((a) => /web/i.test(a.name) && a.name.toLowerCase().endsWith('.zip')) || null
   )
+}
+
+export function shouldUpdateWebBundle({
+  isWebApp,
+  hasWebAsset,
+  forceSync,
+  localWebVersion,
+  latestVersion,
+  storedWebTag,
+  releaseTag,
+}) {
+  if (!isWebApp || !hasWebAsset) return false
+  if (forceSync || localWebVersion === null) return true
+  if (storedWebTag && releaseTag && storedWebTag === releaseTag) return false
+  return localWebVersion !== latestVersion
 }
 
 function findFlutterWebRoot(dir) {
@@ -131,7 +146,13 @@ async function fetchLatestRelease(repo) {
 async function downloadFile(url, destPath) {
   const headers = { 'User-Agent': 'Alpha-Bet-Release-Sync' }
   if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+    try {
+      if (new URL(url).hostname === 'api.github.com') {
+        headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+      }
+    } catch {
+      // Skip Authorization header on malformed URLs.
+    }
   }
   const res = await fetch(url, { headers, redirect: 'follow' })
   if (!res.ok) {
@@ -141,11 +162,21 @@ async function downloadFile(url, destPath) {
   fs.writeFileSync(destPath, buffer)
 }
 
+export function ensureBaseHrefHtml(html, appId) {
+  const expectedBase = `<base href="/app/${appId}/">`
+  if (html.includes(expectedBase)) return html
+  if (/<base\s+href="[^"]*"\s*\/?>/i.test(html)) {
+    return html.replace(/<base\s+href="[^"]*"\s*\/?>/i, expectedBase)
+  }
+  if (/<head[^>]*>/i.test(html)) {
+    return html.replace(/<head[^>]*>/i, (match) => `${match}\n  ${expectedBase}`)
+  }
+  return html
+}
+
 function ensureBaseHref(indexHtmlPath, appId) {
   const html = fs.readFileSync(indexHtmlPath, 'utf8')
-  const expectedBase = `<base href="/app/${appId}/">`
-  if (html.includes(expectedBase)) return
-  const updated = html.replace(/<base\s+href="[^"]*"\s*\/?>/i, expectedBase)
+  const updated = ensureBaseHrefHtml(html, appId)
   if (updated !== html) {
     fs.writeFileSync(indexHtmlPath, updated, 'utf8')
   }
@@ -218,6 +249,9 @@ async function syncWebBundle(appId, webAsset, latestVersion) {
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true })
     fs.rmSync(stagingDir, { recursive: true, force: true })
+    if (fs.existsSync(targetDir)) {
+      fs.rmSync(backupDir, { recursive: true, force: true })
+    }
   }
 }
 
@@ -246,9 +280,15 @@ async function main() {
     const versionChanged = entry.version !== latestVersion
     const androidChanged = entry.downloads?.android !== nextAndroid
     const windowsChanged = entry.downloads?.windows !== nextWindows
-    const webNeedsUpdate = Boolean(
-      entry.web && webAsset && (FORCE_SYNC || localWebVersion !== latestVersion),
-    )
+    const webNeedsUpdate = shouldUpdateWebBundle({
+      isWebApp: Boolean(entry.web),
+      hasWebAsset: Boolean(webAsset),
+      forceSync: FORCE_SYNC,
+      localWebVersion,
+      latestVersion,
+      storedWebTag: entry.webTag,
+      releaseTag: release.tag_name,
+    })
 
     if (!versionChanged && !androidChanged && !windowsChanged && !webNeedsUpdate) {
       console.log(`  ✓ Already up to date (v${latestVersion})`)
@@ -267,7 +307,7 @@ async function main() {
 
     if (webNeedsUpdate && webAsset) {
       await syncWebBundle(appId, webAsset, latestVersion)
-      changed = true
+      entry.webTag = release.tag_name
     }
 
     entry.version = latestVersion
@@ -289,7 +329,13 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error('Release sync failed:', error.message)
-  process.exit(1)
-})
+const isMain =
+  typeof process.argv[1] === 'string' &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+
+if (isMain) {
+  main().catch((error) => {
+    console.error('Release sync failed:', error.message)
+    process.exit(1)
+  })
+}

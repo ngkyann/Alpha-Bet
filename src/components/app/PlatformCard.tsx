@@ -5,7 +5,9 @@ import { useLanguage } from '../../hooks/useLanguage'
 import { useToast } from '../../hooks/useToast'
 import { formatBytes, getDownloadFileName } from '../../services/appRegistry'
 import {
+  findAndroidVariants,
   findReleaseAsset,
+  formatApkVariantLabel,
   formatShortHash,
   type GitHubReleaseInfo,
 } from '../../services/githubReleases'
@@ -41,6 +43,11 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
   const isCurrentDevice = deviceOs === platform
   const formattedSize = formatBytes(releaseAsset?.sizeBytes || artifact?.sizeBytes)
   const showQrButton = platform === 'android' && deviceOs !== 'android' && Boolean(downloadUrl)
+  const apkVariants = platform === 'android' ? findAndroidVariants(release) : []
+  const extraApkVariants =
+    apkVariants.length > 1
+      ? apkVariants.filter((asset) => asset.name !== fileName)
+      : []
 
   const handleCopyUrl = async () => {
     if (!downloadUrl) return
@@ -96,6 +103,27 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
               <span>sha256: {formatShortHash(releaseAsset.digest)}</span>
               <Copy size={11} aria-hidden="true" />
             </button>
+          )}
+          {extraApkVariants.length > 0 && (
+            <div className="apk-variant-row" aria-label={t.platforms.androidVariants}>
+              <span className="apk-variant-label">{t.platforms.otherVariants}:</span>
+              {extraApkVariants.map((variant) => {
+                const variantSize = formatBytes(variant.sizeBytes)
+                return (
+                  <a
+                    key={variant.name}
+                    href={variant.browserDownloadUrl}
+                    download={variant.name}
+                    rel="noopener noreferrer"
+                    className="apk-variant-chip"
+                    onClick={() => recordRecentAppId(app.id)}
+                  >
+                    {formatApkVariantLabel(variant.name)}
+                    {variantSize ? ` · ${variantSize}` : ''}
+                  </a>
+                )
+              })}
+            </div>
           )}
         </div>
 

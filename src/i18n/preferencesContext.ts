@@ -15,11 +15,10 @@ export interface PreferencesContextValue {
   theme: ThemeMode
   resolvedTheme: ResolvedTheme
   setTheme: (theme: ThemeMode) => void
-  cycleTheme: () => void
   accent: AccentPreset
+  auroraUnlocked: boolean
   setAccent: (accent: AccentPreset) => void
   hapticEnabled: boolean
-  setHapticEnabled: (enabled: boolean) => void
   toggleHaptic: () => void
   starfieldEnabled: boolean
   toggleStarfield: () => void
@@ -29,14 +28,6 @@ export interface PreferencesContextValue {
   toggleReducedMotion: () => void
   defaultView: DirectoryViewMode
   setDefaultView: (view: DirectoryViewMode) => void
-  commandOpen: boolean
-  openCommandPalette: () => void
-  closeCommandPalette: () => void
-  toggleCommandPalette: () => void
-  settingsOpen: boolean
-  openSettings: () => void
-  closeSettings: () => void
-  toggleSettings: () => void
   canInstallPwa: boolean
   promptInstallPwa: () => Promise<void>
   resetPreferences: () => void

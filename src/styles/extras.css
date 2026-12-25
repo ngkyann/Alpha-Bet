@@ -414,12 +414,6 @@
   transform: translateY(-1px);
 }
 
-.prefs-chip.is-active {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
-  background: var(--accent-soft);
-}
-
 .prefs-kbd {
   display: none;
   padding: 1px 5px;
@@ -704,33 +698,6 @@
   }
 }
 
-@keyframes orbitSpinCW {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes orbitSpinCCW {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-@keyframes orbitRingSpinCW {
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
 .orbit-wrap {
   padding: 16px 0 8px;
   display: flex;
@@ -751,7 +718,7 @@
   box-shadow: var(--shadow-card);
   overflow: hidden;
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -876,7 +843,6 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  will-change: transform;
 }
 
 .orbit-node.is-outer .orbit-node-content {

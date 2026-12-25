@@ -10,6 +10,7 @@ export interface ManifestAppEntry {
   version: string
   repository?: string
   web?: boolean
+  webTag?: string
   description?: string
   downloads?: ManifestDownloads
 }

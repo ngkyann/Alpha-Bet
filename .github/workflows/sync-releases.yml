@@ -37,15 +37,17 @@ jobs:
       - name: Sync latest GitHub releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_APP: ${{ inputs.app }}
+          INPUT_FORCE: ${{ inputs.force }}
         run: |
-          ARGS=""
-          if [ -n "${{ inputs.app }}" ]; then
-            ARGS="$ARGS --app ${{ inputs.app }}"
+          ARGS=()
+          if [ -n "$INPUT_APP" ]; then
+            ARGS+=(--app "$INPUT_APP")
           fi
-          if [ "${{ inputs.force }}" = "true" ]; then
-            ARGS="$ARGS --force"
+          if [ "$INPUT_FORCE" = "true" ]; then
+            ARGS+=(--force)
           fi
-          node scripts/sync-releases.mjs $ARGS
+          node scripts/sync-releases.mjs "${ARGS[@]}"
 
       - name: Check for updates
         id: diff

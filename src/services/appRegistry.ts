@@ -87,7 +87,7 @@ export function getPlatformLabel(platform: Platform): string {
   return 'Windows'
 }
 
-export function getDefaultDownloadFile(appId: string, platform: DownloadPlatform): string {
+function getDefaultDownloadFile(appId: string, platform: DownloadPlatform): string {
   return platform === 'android' ? `${appId}.apk` : `${appId}-windows.zip`
 }
 
@@ -129,6 +129,11 @@ export function getWebLaunchHref(appId: string): string {
 
 const webBuildCache = new Map<string, Promise<WebBuildInfo>>()
 const downloadCache = new Map<string, Promise<DownloadArtifactInfo>>()
+
+export function clearProbeCaches(): void {
+  webBuildCache.clear()
+  downloadCache.clear()
+}
 
 async function fetchJsonSafely<T>(url: string): Promise<T | null> {
   try {
@@ -223,7 +228,7 @@ export function probeDownloadArtifact(
 
 export function detectDeviceContext(): DeviceContext {
   if (typeof navigator === 'undefined') {
-    return { os: 'unknown', isTouchDevice: false, preferredLabel: 'Web' }
+    return { os: 'unknown', isTouchDevice: false }
   }
 
   const ua = navigator.userAgent.toLowerCase()
@@ -247,14 +252,7 @@ export function detectDeviceContext(): DeviceContext {
     Boolean(navWithUAData.userAgentData?.mobile) ||
     (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
 
-  const preferredLabel =
-    os === 'android'
-      ? 'Web or Android APK'
-      : os === 'windows'
-        ? 'Web or Windows'
-        : 'Web browser'
-
-  return { os, isTouchDevice, preferredLabel }
+  return { os, isTouchDevice }
 }
 
 export function getRecommendedTarget(

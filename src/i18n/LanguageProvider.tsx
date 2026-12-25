@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { LanguageContext } from './context'
 import { TRANSLATIONS, type Language } from './translations'
 
@@ -32,20 +32,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, [lang])
 
-  const toggleLang = () => {
-    setLang((current) => (current === 'vi' ? 'en' : 'vi'))
-  }
-
-  return (
-    <LanguageContext.Provider
-      value={{
-        lang,
-        t: TRANSLATIONS[lang],
-        setLang,
-        toggleLang,
-      }}
-    >
-      {children}
-    </LanguageContext.Provider>
+  const value = useMemo(
+    () => ({
+      lang,
+      t: TRANSLATIONS[lang],
+      setLang,
+    }),
+    [lang],
   )
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }

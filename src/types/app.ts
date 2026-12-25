@@ -42,5 +42,4 @@ export interface DownloadArtifactInfo {
 export interface DeviceContext {
   os: DeviceOS
   isTouchDevice: boolean
-  preferredLabel: string
 }

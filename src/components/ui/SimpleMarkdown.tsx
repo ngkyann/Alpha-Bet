@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
+import { SITE_META } from '../../data/navigation'
 
 function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = []
-  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*)/g
   let lastIndex = 0
   let match: RegExpExecArray | null
 
@@ -16,14 +17,29 @@ function renderInline(text: string): ReactNode[] {
       nodes.push(<strong key={match.index}>{token.slice(2, -2)}</strong>)
     } else if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push(<code key={match.index}>{token.slice(1, -1)}</code>)
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      nodes.push(<em key={match.index}>{token.slice(1, -1)}</em>)
     } else {
       const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/)
       if (linkMatch) {
         const [, label, href] = linkMatch
         const isExternal = /^https?:\/\//i.test(href)
+        const isSafeRelative = /^[a-z0-9._/-]+$/i.test(href) && !href.includes('..')
         if (isExternal) {
           nodes.push(
             <a key={match.index} href={href} target="_blank" rel="noopener noreferrer">
+              {label}
+            </a>,
+          )
+        } else if (isSafeRelative) {
+          const cleanPath = href.replace(/^\.?\//, '')
+          nodes.push(
+            <a
+              key={match.index}
+              href={`${SITE_META.repositoryUrl}/blob/main/${cleanPath}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {label}
             </a>,
           )
@@ -52,20 +68,21 @@ export function SimpleMarkdown({ content }: { content: string }) {
   const lines = content.split(/\r?\n/)
   const blocks: ReactNode[] = []
   let i = 0
-  let inHtmlHeader = false
+  let headerDivDepth = 0
 
   while (i < lines.length) {
     const raw = lines[i]
     const trimmed = raw.trim()
 
-    // Skip the centered GitHub-only HTML logo banner because AboutPage renders BrandLogo natively.
-    if (trimmed.startsWith('<div align="center">')) {
-      inHtmlHeader = true
+    // Skip only the opening centered GitHub HTML logo banner because AboutPage renders BrandLogo natively.
+    if (blocks.length === 0 && headerDivDepth === 0 && trimmed.startsWith('<div align="center">')) {
+      headerDivDepth = 1
       i += 1
       continue
     }
-    if (inHtmlHeader) {
-      if (trimmed === '</div>') inHtmlHeader = false
+    if (headerDivDepth > 0) {
+      if (/<div\b/i.test(trimmed)) headerDivDepth += 1
+      if (trimmed.includes('</div>')) headerDivDepth = Math.max(0, headerDivDepth - 1)
       i += 1
       continue
     }
