@@ -14,7 +14,9 @@ export function Footer() {
           <span>{SITE_META.brandName}</span>
         </Link>
         <p className="footer-tagline">{t.footer.tagline}</p>
-        <span className="footer-copy">{t.footer.copyright}</span>
+        <span className="footer-copy">
+          {t.footer.copyright} · v{SITE_META.version}
+        </span>
       </div>
     </footer>
   )

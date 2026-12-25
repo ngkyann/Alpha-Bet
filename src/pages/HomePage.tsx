@@ -38,7 +38,7 @@ function parseFilterParam(raw: string | null): DirectoryFilter {
 export function HomePage() {
   const { t } = useLanguage()
   const { defaultView: viewMode, setDefaultView } = usePreferences()
-  const { commandOpen, settingsOpen } = useOverlay()
+  const { commandOpen, settingsOpen, shortcutsOpen } = useOverlay()
   const [searchParams, setSearchParams] = useSearchParams()
   const urlQuery = searchParams.get('q') ?? ''
   const activeFilter = parseFilterParam(searchParams.get('filter'))
@@ -131,7 +131,14 @@ export function HomePage() {
         target instanceof HTMLTextAreaElement ||
         Boolean(target?.isContentEditable)
 
-      if (event.key === '/' && !isEditable && !selectedApp && !commandOpen && !settingsOpen) {
+      if (
+        event.key === '/' &&
+        !isEditable &&
+        !selectedApp &&
+        !commandOpen &&
+        !settingsOpen &&
+        !shortcutsOpen
+      ) {
         event.preventDefault()
         searchInputRef.current?.focus()
         searchInputRef.current?.select()
@@ -156,7 +163,7 @@ export function HomePage() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeFilter, commandOpen, query, selectedApp, setSearchParams, settingsOpen])
+  }, [activeFilter, commandOpen, query, selectedApp, setSearchParams, settingsOpen, shortcutsOpen])
 
   const filterOptions = useMemo<FilterChipOption[]>(
     () => [

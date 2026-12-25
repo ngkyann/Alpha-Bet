@@ -381,53 +381,137 @@
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
 
-.prefs-quick-actions {
+/* Settings Version Row & Shortcuts UI */
+.settings-eyebrow-row {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 
-.prefs-chip {
-  min-height: 30px;
-  padding: 0 10px;
+.settings-eyebrow-row .eyebrow {
+  margin-bottom: 0;
+}
+
+.shortcuts-sheet {
+  width: min(100%, 460px);
+}
+
+.shortcuts-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.shortcut-row,
+.settings-shortcut-row {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-shortcut-row {
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.settings-shortcut-row:hover {
+  border-color: var(--line-strong);
+  background: var(--card-bg-elevated);
+}
+
+.settings-shortcut-meta {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.settings-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.settings-shortcut-pill {
+  min-height: 40px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 6px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.prefs-chip:hover {
-  color: var(--text);
+.settings-shortcut-pill:hover {
   border-color: var(--line-strong);
-  transform: translateY(-1px);
+  color: var(--text);
 }
 
-.prefs-kbd {
-  display: none;
-  padding: 1px 5px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  font-size: 10px;
-  font-weight: 700;
+.settings-shortcut-pill.is-active {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.shortcut-key-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shortcut-plus {
+  font-size: 11px;
   color: var(--muted);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .prefs-kbd {
-    display: inline-flex;
-  }
+.kbd-cap {
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--card-bg-elevated);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.shortcuts-footer-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
 }
 
 /* 3D Tilt & Cursor Spotlight Glare on Desktop Cards */

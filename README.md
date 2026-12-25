@@ -29,7 +29,7 @@ All remaining Greek alphabet slots (`Β`–`Ω`) are reserved for upcoming ecosy
 ## Key Features
 
 - **Unified Directory (`Grid` & `Orbit`)**: Switch smoothly between the responsive card grid and a continuously rotating planetary Orbit view — click any orbiting letter to zoom into its dedicated page.
-- **Command Palette (`Ctrl+K` / `Cmd+K`)**: Jump straight to apps, routes, themes, languages, accent colors, or haptic preferences from anywhere.
+- **Command Palette & Keyboard Shortcuts**: Press `Ctrl+K` for quick commands, `Ctrl+/` to view the full shortcut keymap, `Ctrl+G` for Grid view, `Ctrl+O` for Orbit view, `Ctrl+,` for Settings, and `/` to search.
 - **GitHub Releases Integration**: Fetches the latest tag, publish date, download count, exact asset sizes, and collapsible release notes with a 15-minute client cache and offline fallback to `manifest/apps.json`.
 - **Direct Cross-Platform Downloads**: Standardized action bars (`Open` / `Download` / `Info`, expanding `Download` when no web version exists), one-click URL copy, and QR codes on desktop for scanning Android APKs directly.
 - **Bilingual (`VI / EN`) & Adaptive Theme**: Sliding language switcher, `System / Light / Dark` mode with FOUC prevention, and 4 logo-inspired accent palettes (`Indigo`, `Sunset Gold`, `Cyan`, `Violet`).
@@ -89,7 +89,7 @@ npm run preview  # Preview dist/ locally
 
 ## Static Sub-Apps Notice
 
-`public/app/alpha/` holds the compiled Flutter Web build and stays separate from the React hub. Do not register a root Service Worker covering `/app/alpha/*` so it does not conflict with Flutter's own `flutter_service_worker.js`.
+`public/app/alpha/` holds the compiled Flutter Web build and stays separate from the React hub. Do not register a root Service Worker covering `/app/alpha/*` so it does not conflict with Flutter's own `flutter_service_worker.js`. A lightweight, draggable Shadow DOM return button (`public/alpha-bet-return.js`) is injected automatically by Alpha-Bet (`sync-releases.mjs`) into hosted web sub-apps so users can return to `/` without modifying the upstream app repository.
 
 ## License
 

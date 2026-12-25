@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, lazy, Suspense } from 'react'
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Footer } from './components/layout/Footer'
 import { Header } from './components/layout/Header'
 import { ScrollToTop } from './components/layout/ScrollToTop'
@@ -7,9 +7,12 @@ import { CommandPalette } from './components/ui/CommandPalette'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { Loading } from './components/ui/Loading'
 import { SettingsModal } from './components/ui/SettingsModal'
+import { ShortcutsModal } from './components/ui/ShortcutsModal'
 import { StarfieldBackground } from './components/ui/StarfieldBackground'
 import { ToastProvider } from './components/ui/ToastProvider'
 import { useLanguage } from './hooks/useLanguage'
+import { usePreferences } from './hooks/usePreferences'
+import { useToast } from './hooks/useToast'
 import { LanguageProvider } from './i18n/LanguageProvider'
 import { PreferencesProvider } from './i18n/PreferencesProvider'
 import { HomePage } from './pages/HomePage'
@@ -33,11 +36,42 @@ function RouteLoadingFallback() {
   )
 }
 
+function GlobalShortcuts() {
+  const { setDefaultView } = usePreferences()
+  const { t } = useLanguage()
+  const { showToast } = useToast()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+      const key = event.key.toLowerCase()
+      if (key === 'g') {
+        event.preventDefault()
+        setDefaultView('grid')
+        if (pathname !== '/') navigate('/')
+        showToast(t.directoryView.switchedGrid, 'info')
+      } else if (key === 'o') {
+        event.preventDefault()
+        setDefaultView('orbit')
+        if (pathname !== '/') navigate('/')
+        showToast(t.directoryView.switchedOrbit, 'info')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [navigate, pathname, setDefaultView, showToast, t.directoryView.switchedGrid, t.directoryView.switchedOrbit])
+
+  return null
+}
+
 function AppShell() {
   const { pathname } = useLocation()
 
   return (
     <ErrorBoundary resetKey={pathname}>
+      <GlobalShortcuts />
       <ScrollToTop />
       <StarfieldBackground />
       <div className="app-shell">
@@ -57,6 +91,7 @@ function AppShell() {
         <Footer />
         <CommandPalette />
         <SettingsModal />
+        <ShortcutsModal />
       </div>
     </ErrorBoundary>
   )

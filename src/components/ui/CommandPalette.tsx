@@ -6,8 +6,11 @@ import {
   Download,
   Globe,
   Info,
+  Keyboard,
+  LayoutGrid,
   Monitor,
   Moon,
+  Orbit,
   Palette,
   Search,
   Settings,
@@ -42,12 +45,13 @@ interface CommandEntry {
 const EXIT_MS = 190
 
 export function CommandPalette() {
-  const { commandOpen, closeCommandPalette, openSettings } = useOverlay()
+  const { commandOpen, closeCommandPalette, openSettings, openShortcuts } = useOverlay()
   if (!commandOpen) return null
   return (
     <CommandPaletteDialog
       closeCommandPalette={closeCommandPalette}
       openSettings={openSettings}
+      openShortcuts={openShortcuts}
     />
   )
 }
@@ -55,9 +59,11 @@ export function CommandPalette() {
 function CommandPaletteDialog({
   closeCommandPalette,
   openSettings,
+  openShortcuts,
 }: {
   closeCommandPalette: () => void
   openSettings: () => void
+  openShortcuts: () => void
 }) {
   const { lang, setLang, t } = useLanguage()
   const {
@@ -67,6 +73,8 @@ function CommandPaletteDialog({
     setAccent,
     hapticEnabled,
     toggleHaptic,
+    defaultView,
+    setDefaultView,
     reducedMotion,
     canInstallPwa,
     promptInstallPwa,
@@ -188,6 +196,41 @@ function CommandPaletteDialog({
         run: () => openSettings(),
       },
       {
+        id: 'open-shortcuts',
+        group: 'navigation',
+        label: t.shortcuts.items.keymap,
+        meta: 'Ctrl+/',
+        keywords: 'shortcuts keymap phim tat help keyboard',
+        Icon: Keyboard,
+        run: () => openShortcuts(),
+      },
+      {
+        id: 'view-grid',
+        group: 'navigation',
+        label: t.shortcuts.items.gridView,
+        meta: 'Ctrl+G',
+        keywords: 'grid view luoi directory',
+        active: defaultView === 'grid',
+        Icon: LayoutGrid,
+        run: () => {
+          setDefaultView('grid')
+          navigate('/')
+        },
+      },
+      {
+        id: 'view-orbit',
+        group: 'navigation',
+        label: t.shortcuts.items.orbitView,
+        meta: 'Ctrl+O',
+        keywords: 'orbit view quy dao xoay directory',
+        active: defaultView === 'orbit',
+        Icon: Orbit,
+        run: () => {
+          setDefaultView('orbit')
+          navigate('/')
+        },
+      },
+      {
         id: 'theme-system',
         group: 'appearance',
         label: t.command.themeSystem,
@@ -296,7 +339,7 @@ function CommandPaletteDialog({
     })
 
     return items
-  }, [accent, canInstallPwa, hapticEnabled, lang, navigate, openSettings, promptInstallPwa, setAccent, setLang, setTheme, showToast, t, theme, toggleHaptic])
+  }, [accent, canInstallPwa, defaultView, hapticEnabled, lang, navigate, openSettings, openShortcuts, promptInstallPwa, setAccent, setDefaultView, setLang, setTheme, showToast, t, theme, toggleHaptic])
 
   const filtered = useMemo(() => {
     const normalized = normalizeSearchText(query)

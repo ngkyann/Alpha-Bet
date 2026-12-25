@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Command,
   Download,
+  Keyboard,
   LayoutGrid,
   Monitor,
   Moon,
@@ -12,6 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { SITE_META } from '../../data/navigation'
 import { useLanguage } from '../../hooks/useLanguage'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
@@ -28,12 +31,26 @@ import { IconButton } from './IconButton'
 const EXIT_MS = 220
 
 export function SettingsModal() {
-  const { settingsOpen, closeSettings } = useOverlay()
+  const { settingsOpen, closeSettings, openCommandPalette, openShortcuts } = useOverlay()
   if (!settingsOpen) return null
-  return <SettingsDialog closeSettings={closeSettings} />
+  return (
+    <SettingsDialog
+      closeSettings={closeSettings}
+      openCommandPalette={openCommandPalette}
+      openShortcuts={openShortcuts}
+    />
+  )
 }
 
-function SettingsDialog({ closeSettings }: { closeSettings: () => void }) {
+function SettingsDialog({
+  closeSettings,
+  openCommandPalette,
+  openShortcuts,
+}: {
+  closeSettings: () => void
+  openCommandPalette: () => void
+  openShortcuts: () => void
+}) {
   const { lang, setLang, t } = useLanguage()
   const {
     theme,
@@ -187,7 +204,10 @@ function SettingsDialog({ closeSettings }: { closeSettings: () => void }) {
 
         <div className="settings-header">
           <div>
-            <span className="eyebrow">{t.settings.eyebrow}</span>
+            <div className="settings-eyebrow-row">
+              <span className="eyebrow">{t.settings.eyebrow}</span>
+              <span className="version-tag">v{SITE_META.version}</span>
+            </div>
             <h2 className="settings-title">{t.settings.title}</h2>
           </div>
           <IconButton
@@ -382,6 +402,61 @@ function SettingsDialog({ closeSettings }: { closeSettings: () => void }) {
                 </span>
               </button>
             )}
+          </div>
+
+          {/* Shortcuts */}
+          <div className="settings-section">
+            <h3 className="settings-section-title">{t.settings.sections.shortcuts}</h3>
+
+            <button
+              type="button"
+              className="settings-shortcut-row"
+              onClick={openCommandPalette}
+            >
+              <span className="settings-shortcut-meta">
+                <Command size={15} aria-hidden="true" />
+                <span>{t.shortcuts.items.commandPalette}</span>
+              </span>
+              <span className="shortcut-keys" aria-hidden="true">
+                <kbd className="kbd-cap">Ctrl</kbd>
+                <span className="shortcut-plus">+</span>
+                <kbd className="kbd-cap">K</kbd>
+              </span>
+            </button>
+
+            <button type="button" className="settings-shortcut-row" onClick={openShortcuts}>
+              <span className="settings-shortcut-meta">
+                <Keyboard size={15} aria-hidden="true" />
+                <span>{t.shortcuts.items.keymap}</span>
+              </span>
+              <span className="shortcut-keys" aria-hidden="true">
+                <kbd className="kbd-cap">Ctrl</kbd>
+                <span className="shortcut-plus">+</span>
+                <kbd className="kbd-cap">/</kbd>
+              </span>
+            </button>
+
+            <div className="settings-shortcut-grid">
+              <button
+                type="button"
+                className={`settings-shortcut-pill ${defaultView === 'grid' ? 'is-active' : ''}`}
+                onClick={() => setDefaultView('grid')}
+              >
+                <LayoutGrid size={13} aria-hidden="true" />
+                <span>{t.directoryView.grid}</span>
+                <kbd className="kbd-cap">Ctrl+G</kbd>
+              </button>
+
+              <button
+                type="button"
+                className={`settings-shortcut-pill ${defaultView === 'orbit' ? 'is-active' : ''}`}
+                onClick={() => setDefaultView('orbit')}
+              >
+                <Orbit size={13} aria-hidden="true" />
+                <span>{t.directoryView.orbit}</span>
+                <kbd className="kbd-cap">Ctrl+O</kbd>
+              </button>
+            </div>
           </div>
 
           {/* Updates & Data */}

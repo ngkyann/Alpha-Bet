@@ -48,6 +48,12 @@ export function AboutPage() {
 
             <dl className="info-list">
               <div>
+                <dt>{t.labels.version}</dt>
+                <dd>
+                  <span className="version-tag">v{SITE_META.version}</span>
+                </dd>
+              </div>
+              <div>
                 <dt>{t.about.registeredApps}</dt>
                 <dd>{t.about.registeredValue(AVAILABLE_APPS.length, APPS.length)}</dd>
               </div>

@@ -174,9 +174,19 @@ export function ensureBaseHrefHtml(html, appId) {
   return html
 }
 
+const RETURN_WIDGET_SCRIPT = '<script src="/alpha-bet-return.js" defer></script>'
+
+export function ensureReturnWidgetHtml(html) {
+  if (html.includes('/alpha-bet-return.js')) return html
+  if (/<\/body>/i.test(html)) {
+    return html.replace(/<\/body>/i, `  ${RETURN_WIDGET_SCRIPT}\n</body>`)
+  }
+  return `${html}\n${RETURN_WIDGET_SCRIPT}\n`
+}
+
 function ensureBaseHref(indexHtmlPath, appId) {
   const html = fs.readFileSync(indexHtmlPath, 'utf8')
-  const updated = ensureBaseHrefHtml(html, appId)
+  const updated = ensureReturnWidgetHtml(ensureBaseHrefHtml(html, appId))
   if (updated !== html) {
     fs.writeFileSync(indexHtmlPath, updated, 'utf8')
   }

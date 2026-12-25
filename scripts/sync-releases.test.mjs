@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ensureBaseHrefHtml,
+  ensureReturnWidgetHtml,
   normalizeVersion,
   pickAndroidAsset,
   pickWindowsAsset,
@@ -37,6 +38,12 @@ describe('sync-releases helpers', () => {
     expect(
       ensureBaseHrefHtml('<html><head><base href="/"></head></html>', 'alpha'),
     ).toContain('<base href="/app/alpha/">')
+  })
+
+  it('injects virtual return button script exactly once', () => {
+    const injected = ensureReturnWidgetHtml('<html><body><main></main></body></html>')
+    expect(injected).toContain('<script src="/alpha-bet-return.js" defer></script>')
+    expect(ensureReturnWidgetHtml(injected)).toBe(injected)
   })
 
   it('prevents infinite re-download when webTag already matches release tag', () => {

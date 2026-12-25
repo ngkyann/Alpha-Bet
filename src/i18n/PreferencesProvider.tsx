@@ -118,6 +118,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [defaultView, setDefaultViewState] = useState<DirectoryViewMode>(readStoredView)
   const [commandOpen, setCommandOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [canInstallPwa, setCanInstallPwa] = useState(false)
   const deferredInstallRef = useRef<BeforeInstallPromptEvent | null>(null)
 
@@ -170,19 +171,26 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     }
   }, [reducedMotion])
 
-  // Global shortcuts: Ctrl/Cmd+K for Command Palette, Ctrl/Cmd+, for Settings.
+  // Global modal shortcuts: Ctrl/Cmd+K (Command Palette), Ctrl/Cmd+, (Settings), Ctrl/Cmd+/ (Keymap).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey)) return
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
       const key = event.key.toLowerCase()
-      if (key === 'k') {
+      if (key === 'k' && !event.shiftKey) {
         event.preventDefault()
         setSettingsOpen(false)
+        setShortcutsOpen(false)
         setCommandOpen((current) => !current)
-      } else if (key === ',') {
+      } else if (key === ',' && !event.shiftKey) {
         event.preventDefault()
         setCommandOpen(false)
+        setShortcutsOpen(false)
         setSettingsOpen((current) => !current)
+      } else if (key === '/' || event.code === 'Slash') {
+        event.preventDefault()
+        setCommandOpen(false)
+        setSettingsOpen(false)
+        setShortcutsOpen((current) => !current)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -271,6 +279,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const openCommandPalette = useCallback(() => {
     triggerHaptic(6)
     setSettingsOpen(false)
+    setShortcutsOpen(false)
     setCommandOpen(true)
   }, [])
 
@@ -281,11 +290,23 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const openSettings = useCallback(() => {
     triggerHaptic(6)
     setCommandOpen(false)
+    setShortcutsOpen(false)
     setSettingsOpen(true)
   }, [])
 
   const closeSettings = useCallback(() => {
     setSettingsOpen(false)
+  }, [])
+
+  const openShortcuts = useCallback(() => {
+    triggerHaptic(6)
+    setCommandOpen(false)
+    setSettingsOpen(false)
+    setShortcutsOpen(true)
+  }, [])
+
+  const closeShortcuts = useCallback(() => {
+    setShortcutsOpen(false)
   }, [])
 
   const promptInstallPwa = useCallback(async () => {
@@ -373,8 +394,21 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       settingsOpen,
       openSettings,
       closeSettings,
+      shortcutsOpen,
+      openShortcuts,
+      closeShortcuts,
     }),
-    [closeCommandPalette, closeSettings, commandOpen, openCommandPalette, openSettings, settingsOpen],
+    [
+      closeCommandPalette,
+      closeSettings,
+      closeShortcuts,
+      commandOpen,
+      openCommandPalette,
+      openSettings,
+      openShortcuts,
+      settingsOpen,
+      shortcutsOpen,
+    ],
   )
 
   return (

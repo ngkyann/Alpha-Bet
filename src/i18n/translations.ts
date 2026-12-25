@@ -283,6 +283,28 @@ export interface Translations {
     orbit: string
     orbitHint: string
     orbitCenterLabel: string
+    switchedGrid: string
+    switchedOrbit: string
+  }
+  shortcuts: {
+    dialogLabel: string
+    eyebrow: string
+    title: string
+    close: string
+    groups: {
+      navigation: string
+      view: string
+    }
+    items: {
+      commandPalette: string
+      keymap: string
+      settings: string
+      search: string
+      gridView: string
+      orbitView: string
+      gridArrows: string
+      closeModal: string
+    }
   }
   settings: {
     button: string
@@ -294,6 +316,7 @@ export interface Translations {
       general: string
       appearance: string
       effects: string
+      shortcuts: string
       updates: string
     }
     languageLabel: string
@@ -610,6 +633,28 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       orbit: 'Orbit',
       orbitHint: 'Continuous orbit. Drag to spin, hold center for warp, click any letter to open.',
       orbitCenterLabel: 'Alpha-Bet hub',
+      switchedGrid: 'Switched to Grid view.',
+      switchedOrbit: 'Switched to Orbit view.',
+    },
+    shortcuts: {
+      dialogLabel: 'Keyboard shortcuts',
+      eyebrow: 'KEYMAP',
+      title: 'Keyboard Shortcuts',
+      close: 'Close shortcuts',
+      groups: {
+        navigation: 'Navigation & Actions',
+        view: 'Directory & Layout',
+      },
+      items: {
+        commandPalette: 'Command Palette',
+        keymap: 'Shortcut Keymap',
+        settings: 'Open Settings',
+        search: 'Focus Search',
+        gridView: 'Switch to Grid view',
+        orbitView: 'Switch to Orbit view',
+        gridArrows: 'Navigate grid letters',
+        closeModal: 'Close dialog / clear search',
+      },
     },
     settings: {
       button: 'Settings',
@@ -621,6 +666,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         general: 'Language & Display',
         appearance: 'Colors & Layout',
         effects: 'Effects & Motion',
+        shortcuts: 'Shortcuts',
         updates: 'Updates & Data',
       },
       languageLabel: 'Language',
@@ -934,6 +980,28 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       orbit: 'Quỹ đạo',
       orbitHint: 'Kéo để xoay có quán tính, giữ logo giữa để tăng tốc, nhấn chữ cái để mở trang.',
       orbitCenterLabel: 'Trung tâm Alpha-Bet',
+      switchedGrid: 'Đã chuyển sang chế độ Lưới.',
+      switchedOrbit: 'Đã chuyển sang chế độ Quỹ đạo.',
+    },
+    shortcuts: {
+      dialogLabel: 'Bảng phím tắt',
+      eyebrow: 'PHÍM TẮT',
+      title: 'Bảng phím tắt',
+      close: 'Đóng bảng phím tắt',
+      groups: {
+        navigation: 'Điều hướng & Thao tác',
+        view: 'Danh mục & Bố cục',
+      },
+      items: {
+        commandPalette: 'Bảng lệnh nhanh',
+        keymap: 'Mở bảng phím tắt',
+        settings: 'Mở cài đặt',
+        search: 'Tìm kiếm nhanh',
+        gridView: 'Đổi sang chế độ Lưới',
+        orbitView: 'Đổi sang chế độ Quỹ đạo',
+        gridArrows: 'Di chuyển giữa các chữ cái',
+        closeModal: 'Đóng hộp thoại / xóa tìm kiếm',
+      },
     },
     settings: {
       button: 'Cài đặt',
@@ -945,6 +1013,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         general: 'Ngôn ngữ & Giao diện',
         appearance: 'Màu sắc & Bố cục',
         effects: 'Hiệu ứng & Chuyển động',
+        shortcuts: 'Phím tắt',
         updates: 'Cập nhật & Dữ liệu',
       },
       languageLabel: 'Ngôn ngữ',
