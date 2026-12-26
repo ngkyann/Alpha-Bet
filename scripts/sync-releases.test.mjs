@@ -3,6 +3,7 @@ import {
   ensureBaseHrefHtml,
   ensureReturnWidgetHtml,
   normalizeVersion,
+  parseTargetApp,
   pickAndroidAsset,
   pickWindowsAsset,
   shouldUpdateWebBundle,
@@ -44,6 +45,13 @@ describe('sync-releases helpers', () => {
     const injected = ensureReturnWidgetHtml('<html><body><main></main></body></html>')
     expect(injected).toContain('<script src="/alpha-bet-return.js" defer></script>')
     expect(ensureReturnWidgetHtml(injected)).toBe(injected)
+  })
+
+  it('validates --app argument safely', () => {
+    expect(parseTargetApp([])).toBeNull()
+    expect(parseTargetApp(['--app', 'Alpha'])).toBe('alpha')
+    expect(() => parseTargetApp(['--app'])).toThrow()
+    expect(() => parseTargetApp(['--app', '--force'])).toThrow()
   })
 
   it('prevents infinite re-download when webTag already matches release tag', () => {

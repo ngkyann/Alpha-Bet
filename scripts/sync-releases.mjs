@@ -9,11 +9,19 @@ const ROOT_DIR = path.resolve(__dirname, '..')
 const MANIFEST_PATH = path.join(ROOT_DIR, 'manifest', 'apps.json')
 const PUBLIC_APP_DIR = path.join(ROOT_DIR, 'public', 'app')
 
+export function parseTargetApp(argv) {
+  const idx = argv.indexOf('--app')
+  if (idx === -1) return null
+  const next = argv[idx + 1]
+  if (!next || next.startsWith('-')) {
+    throw new Error('Missing app id value after --app')
+  }
+  return next.toLowerCase()
+}
+
 const args = new Set(process.argv.slice(2))
 const CHECK_ONLY = args.has('--check')
 const FORCE_SYNC = args.has('--force')
-const appArgIdx = process.argv.indexOf('--app')
-const TARGET_APP_FILTER = appArgIdx !== -1 ? process.argv[appArgIdx + 1]?.toLowerCase() : null
 
 export function parseGitHubRepo(repositoryUrl) {
   if (!repositoryUrl) return null
@@ -73,14 +81,16 @@ export function shouldUpdateWebBundle({
   return localWebVersion !== latestVersion
 }
 
-function findFlutterWebRoot(dir) {
+function findWebRoot(dir) {
   const indexPath = path.join(dir, 'index.html')
   if (fs.existsSync(indexPath)) {
     const html = fs.readFileSync(indexPath, 'utf8')
     if (
       fs.existsSync(path.join(dir, 'flutter_bootstrap.js')) ||
       fs.existsSync(path.join(dir, 'main.dart.js')) ||
-      html.includes('flutter')
+      html.includes('flutter') ||
+      html.includes('id="root"') ||
+      /<script[^>]+type="module"/i.test(html)
     ) {
       return dir
     }
@@ -88,7 +98,7 @@ function findFlutterWebRoot(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true })
   for (const entry of entries) {
     if (!entry.isDirectory()) continue
-    const found = findFlutterWebRoot(path.join(dir, entry.name))
+    const found = findWebRoot(path.join(dir, entry.name))
     if (found) return found
   }
   return null
@@ -218,9 +228,9 @@ async function syncWebBundle(appId, webAsset, latestVersion) {
     console.log(`  ↳ Extracting ${webAsset.name}...`)
     extractZip(zipPath, extractDir)
 
-    const webRoot = findFlutterWebRoot(extractDir)
+    const webRoot = findWebRoot(extractDir)
     if (!webRoot) {
-      throw new Error(`Could not locate Flutter Web index.html inside ${webAsset.name}`)
+      throw new Error(`Could not locate web app index.html inside ${webAsset.name}`)
     }
 
     ensureBaseHref(path.join(webRoot, 'index.html'), appId)
@@ -266,11 +276,12 @@ async function syncWebBundle(appId, webAsset, latestVersion) {
 }
 
 async function main() {
+  const targetAppFilter = parseTargetApp(process.argv.slice(2))
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'))
   let changed = false
 
   for (const [appId, entry] of Object.entries(manifest)) {
-    if (TARGET_APP_FILTER && appId.toLowerCase() !== TARGET_APP_FILTER) continue
+    if (targetAppFilter && appId.toLowerCase() !== targetAppFilter) continue
     const repo = parseGitHubRepo(entry.repository)
     if (!repo) continue
 
@@ -279,17 +290,26 @@ async function main() {
     const latestVersion = normalizeVersion(release.tag_name)
     const assets = Array.isArray(release.assets) ? release.assets : []
     const localWebVersion = entry.web ? readLocalWebVersion(appId) : null
+    const versionChanged = entry.version !== latestVersion
 
     const androidAsset = pickAndroidAsset(assets)
     const windowsAsset = pickWindowsAsset(assets)
     const webAsset = entry.web ? pickWebZipAsset(assets) : null
 
-    const nextAndroid = androidAsset ? androidAsset.browser_download_url : entry.downloads?.android ?? false
-    const nextWindows = windowsAsset ? windowsAsset.browser_download_url : entry.downloads?.windows ?? false
+    const prevAndroid = entry.downloads?.android ?? false
+    const prevWindows = entry.downloads?.windows ?? false
+    const nextAndroid = androidAsset ? androidAsset.browser_download_url : versionChanged ? false : prevAndroid
+    const nextWindows = windowsAsset ? windowsAsset.browser_download_url : versionChanged ? false : prevWindows
 
-    const versionChanged = entry.version !== latestVersion
-    const androidChanged = entry.downloads?.android !== nextAndroid
-    const windowsChanged = entry.downloads?.windows !== nextWindows
+    if (versionChanged && !androidAsset && prevAndroid) {
+      console.warn(`  ⚠ No Android APK asset found in ${release.tag_name} (was configured on v${entry.version})`)
+    }
+    if (versionChanged && !windowsAsset && prevWindows) {
+      console.warn(`  ⚠ No Windows asset found in ${release.tag_name} (was configured on v${entry.version})`)
+    }
+
+    const androidChanged = prevAndroid !== nextAndroid
+    const windowsChanged = prevWindows !== nextWindows
     const webNeedsUpdate = shouldUpdateWebBundle({
       isWebApp: Boolean(entry.web),
       hasWebAsset: Boolean(webAsset),

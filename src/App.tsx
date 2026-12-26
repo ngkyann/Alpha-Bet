@@ -11,6 +11,7 @@ import { ShortcutsModal } from './components/ui/ShortcutsModal'
 import { StarfieldBackground } from './components/ui/StarfieldBackground'
 import { ToastProvider } from './components/ui/ToastProvider'
 import { useLanguage } from './hooks/useLanguage'
+import { useOverlay } from './hooks/useOverlay'
 import { usePreferences } from './hooks/usePreferences'
 import { useToast } from './hooks/useToast'
 import { LanguageProvider } from './i18n/LanguageProvider'
@@ -37,7 +38,8 @@ function RouteLoadingFallback() {
 }
 
 function GlobalShortcuts() {
-  const { setDefaultView } = usePreferences()
+  const { defaultView, setDefaultView } = usePreferences()
+  const { closeCommandPalette, closeSettings, closeShortcuts } = useOverlay()
   const { t } = useLanguage()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -47,21 +49,39 @@ function GlobalShortcuts() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
       const key = event.key.toLowerCase()
-      if (key === 'g') {
+      if (key === 'g' || key === 'o') {
         event.preventDefault()
-        setDefaultView('grid')
+        const targetView = key === 'g' ? 'grid' : 'orbit'
+        closeCommandPalette()
+        closeSettings()
+        closeShortcuts()
+        const changed = defaultView !== targetView || pathname !== '/'
+        setDefaultView(targetView)
         if (pathname !== '/') navigate('/')
-        showToast(t.directoryView.switchedGrid, 'info')
-      } else if (key === 'o') {
-        event.preventDefault()
-        setDefaultView('orbit')
-        if (pathname !== '/') navigate('/')
-        showToast(t.directoryView.switchedOrbit, 'info')
+        if (changed) {
+          showToast(
+            targetView === 'grid'
+              ? t.directoryView.switchedGrid
+              : t.directoryView.switchedOrbit,
+            'info',
+          )
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [navigate, pathname, setDefaultView, showToast, t.directoryView.switchedGrid, t.directoryView.switchedOrbit])
+  }, [
+    closeCommandPalette,
+    closeSettings,
+    closeShortcuts,
+    defaultView,
+    navigate,
+    pathname,
+    setDefaultView,
+    showToast,
+    t.directoryView.switchedGrid,
+    t.directoryView.switchedOrbit,
+  ])
 
   return null
 }

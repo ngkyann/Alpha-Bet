@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   Command,
   Download,
@@ -16,15 +16,19 @@ import {
 } from 'lucide-react'
 import { SITE_META } from '../../data/navigation'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useModalDialog } from '../../hooks/useModalDialog'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
 import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
 import { AVAILABLE_APPS, clearProbeCaches } from '../../services/appRegistry'
-import { clearReleaseCache, fetchLatestGitHubRelease } from '../../services/githubReleases'
+import {
+  clearReleaseCache,
+  fetchLatestGitHubRelease,
+  notifyReleaseUpdates,
+} from '../../services/githubReleases'
 import { triggerHaptic } from '../../services/haptics'
 import { clearRecentAppIds } from '../../services/recentApps'
-import { lockBodyScroll } from '../../services/scrollLock'
 import type { ThemeMode } from '../../types/app'
 import { IconButton } from './IconButton'
 
@@ -74,78 +78,19 @@ function SettingsDialog({
   } = usePreferences()
   const { showToast } = useToast()
 
-  const [closing, setClosing] = useState(false)
   const [checkingUpdates, setCheckingUpdates] = useState(false)
-  const dialogRef = useRef<HTMLElement>(null)
-  const closeBtnRef = useRef<HTMLButtonElement>(null)
-  const timerRef = useRef<number | null>(null)
+  const { closing, dialogRef, closeBtnRef, requestClose } = useModalDialog({
+    onClose: closeSettings,
+    reducedMotion,
+    exitMs: EXIT_MS,
+  })
   const supportsVibrate =
     typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
-
-  const requestClose = useCallback(() => {
-    if (closing) return
-    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      closeSettings()
-      return
-    }
-    setClosing(true)
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null
-      closeSettings()
-    }, EXIT_MS)
-  }, [closeSettings, closing, reducedMotion])
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    }
-  }, [])
-
-  useEffect(() => {
-    const previousFocused = document.activeElement as HTMLElement | null
-    const unlockScroll = lockBodyScroll()
-    closeBtnRef.current?.focus()
-
-    return () => {
-      unlockScroll()
-      previousFocused?.focus?.()
-    }
-  }, [])
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        requestClose()
-        return
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      )
-      if (focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [requestClose])
 
   const handleCheckUpdates = async () => {
     if (checkingUpdates) return
     triggerHaptic(8)
     setCheckingUpdates(true)
-    clearProbeCaches()
-    clearReleaseCache()
     try {
       const results = await Promise.all(
         AVAILABLE_APPS.map(async (app) => {
@@ -153,6 +98,7 @@ function SettingsDialog({
           return release ? `${app.name} v${release.version}` : null
         }),
       )
+      notifyReleaseUpdates()
       const found = results.filter((item): item is string => Boolean(item))
       if (found.length > 0) {
         showToast(t.settings.updatesSummary(found.join(' · ')), 'success')

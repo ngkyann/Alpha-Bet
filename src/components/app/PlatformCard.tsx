@@ -116,10 +116,14 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
                     download={variant.name}
                     rel="noopener noreferrer"
                     className="apk-variant-chip"
+                    title={variant.name}
                     onClick={() => recordRecentAppId(app.id)}
                   >
-                    {formatApkVariantLabel(variant.name)}
-                    {variantSize ? ` · ${variantSize}` : ''}
+                    <Download size={10} aria-hidden="true" />
+                    <span>
+                      {formatApkVariantLabel(variant.name)}
+                      {variantSize ? ` · ${variantSize}` : ''}
+                    </span>
                   </a>
                 )
               })}

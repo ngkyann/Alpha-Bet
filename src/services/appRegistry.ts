@@ -129,10 +129,21 @@ export function getWebLaunchHref(appId: string): string {
 
 const webBuildCache = new Map<string, Promise<WebBuildInfo>>()
 const downloadCache = new Map<string, Promise<DownloadArtifactInfo>>()
+const probeListeners = new Set<() => void>()
+
+export function subscribeProbeUpdates(listener: () => void): () => void {
+  probeListeners.add(listener)
+  return () => {
+    probeListeners.delete(listener)
+  }
+}
 
 export function clearProbeCaches(): void {
   webBuildCache.clear()
   downloadCache.clear()
+  for (const listener of probeListeners) {
+    listener()
+  }
 }
 
 async function fetchJsonSafely<T>(url: string): Promise<T | null> {

@@ -1000,6 +1000,16 @@ a {
   background: var(--card-bg-elevated);
 }
 
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn-ghost:hover {
+  color: var(--text);
+  background: var(--card-muted-bg);
+}
+
 /* Panels & Subpages */
 .back-link {
   min-height: 44px;
@@ -1490,6 +1500,12 @@ a {
   border: 1px solid var(--line);
   font-size: 13px;
   color: var(--muted);
+}
+
+.notice-box.is-pending {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 /* Loading */

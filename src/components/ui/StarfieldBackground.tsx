@@ -31,13 +31,18 @@ export function StarfieldBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { resolvedTheme, starfieldEnabled, reducedMotion: prefReducedMotion } = usePreferences()
   const themeRef = useRef(resolvedTheme)
+  const redrawRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     themeRef.current = resolvedTheme
+    redrawRef.current?.()
   }, [resolvedTheme])
 
   useEffect(() => {
-    if (!starfieldEnabled) return
+    if (!starfieldEnabled) {
+      redrawRef.current = null
+      return
+    }
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -80,6 +85,7 @@ export function StarfieldBackground() {
     let currentX = 0
     let currentY = 0
     let rafId = 0
+    let listenersAttached = false
 
     const draw = (timeMs: number) => {
       const t = timeMs / 1000
@@ -109,6 +115,12 @@ export function StarfieldBackground() {
       }
     }
 
+    redrawRef.current = () => {
+      if (isReduced() || document.hidden) {
+        draw(0)
+      }
+    }
+
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return
       const nx = event.clientX / Math.max(width, 1) - 0.5
@@ -132,31 +144,46 @@ export function StarfieldBackground() {
       }
     }
 
-    const onMotionChange = () => {
+    const syncMotionListeners = () => {
       window.cancelAnimationFrame(rafId)
       if (isReduced()) {
+        if (listenersAttached) {
+          window.removeEventListener('pointermove', onPointerMove)
+          window.removeEventListener('deviceorientation', onDeviceOrientation)
+          document.removeEventListener('visibilitychange', onVisibilityChange)
+          listenersAttached = false
+        }
         draw(0)
-      } else if (!document.hidden) {
+        return
+      }
+      if (!listenersAttached) {
+        window.addEventListener('pointermove', onPointerMove, { passive: true })
+        window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true })
+        document.addEventListener('visibilitychange', onVisibilityChange)
+        listenersAttached = true
+      }
+      if (!document.hidden) {
         rafId = window.requestAnimationFrame(draw)
       }
     }
 
-    draw(0)
-    window.addEventListener('resize', resize)
-    if (!isReduced()) {
-      window.addEventListener('pointermove', onPointerMove, { passive: true })
-      window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true })
-      document.addEventListener('visibilitychange', onVisibilityChange)
+    const onResize = () => {
+      resize()
+      if (isReduced() || document.hidden) draw(0)
     }
-    motionMedia.addEventListener('change', onMotionChange)
+
+    syncMotionListeners()
+    window.addEventListener('resize', onResize)
+    motionMedia.addEventListener('change', syncMotionListeners)
 
     return () => {
+      redrawRef.current = null
       window.cancelAnimationFrame(rafId)
-      window.removeEventListener('resize', resize)
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('deviceorientation', onDeviceOrientation)
       document.removeEventListener('visibilitychange', onVisibilityChange)
-      motionMedia.removeEventListener('change', onMotionChange)
+      motionMedia.removeEventListener('change', syncMotionListeners)
     }
   }, [prefReducedMotion, starfieldEnabled])
 

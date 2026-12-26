@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Download, X } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useModalDialog } from '../../hooks/useModalDialog'
 import { usePreferences } from '../../hooks/usePreferences'
-import { lockBodyScroll } from '../../services/scrollLock'
 import { IconButton } from '../ui/IconButton'
 
 interface QrDownloadModalProps {
@@ -42,67 +41,11 @@ function QrDownloadDialog({
 }: Omit<QrDownloadModalProps, 'open'>) {
   const { t } = useLanguage()
   const { reducedMotion } = usePreferences()
-  const [closing, setClosing] = useState(false)
-  const dialogRef = useRef<HTMLElement>(null)
-  const closeBtnRef = useRef<HTMLButtonElement>(null)
-  const timerRef = useRef<number | null>(null)
-
-  const requestClose = useCallback(() => {
-    if (closing) return
-    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      onClose()
-      return
-    }
-    setClosing(true)
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null
-      onClose()
-    }, EXIT_MS)
-  }, [closing, onClose, reducedMotion])
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    }
-  }, [])
-
-  useEffect(() => {
-    const previousFocused = document.activeElement as HTMLElement | null
-    const unlockScroll = lockBodyScroll()
-    closeBtnRef.current?.focus()
-
-    return () => {
-      unlockScroll()
-      previousFocused?.focus?.()
-    }
-  }, [])
-
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        requestClose()
-        return
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      )
-      if (focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [requestClose])
+  const { closing, dialogRef, closeBtnRef, requestClose } = useModalDialog({
+    onClose,
+    reducedMotion,
+    exitMs: EXIT_MS,
+  })
 
   return (
     <div

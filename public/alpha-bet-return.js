@@ -33,6 +33,10 @@
     return (navigator.language || '').toLowerCase().indexOf('vi') === 0 ? 'vi' : 'en'
   }
 
+  function getLabel() {
+    return getLang() === 'vi' ? 'Quay về Alpha-Bet' : 'Back to Alpha-Bet'
+  }
+
   function isDarkMode() {
     var saved = readStorage('alpha-bet-theme')
     if (saved === 'dark') return true
@@ -40,46 +44,8 @@
     return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
   }
 
-  function clampPosition(x, y, width, height) {
-    var margin = 10
-    var maxX = Math.max(margin, window.innerWidth - width - margin)
-    var maxY = Math.max(margin, window.innerHeight - height - margin)
-    return {
-      x: Math.min(Math.max(margin, x), maxX),
-      y: Math.min(Math.max(margin, y), maxY),
-    }
-  }
-
-  function readSavedPosition() {
-    var raw = readStorage(STORAGE_KEY)
-    if (!raw) return null
-    try {
-      var parsed = JSON.parse(raw)
-      if (parsed && typeof parsed.x === 'number' && typeof parsed.y === 'number') {
-        return parsed
-      }
-    } catch {
-      // Ignore invalid position JSON.
-    }
-    return null
-  }
-
-  function mount() {
-    if (!document.body || document.getElementById('alpha-bet-return-host')) return
-
-    var lang = getLang()
-    var dark = isDarkMode()
-    var label = lang === 'vi' ? 'Quay về Alpha-Bet' : 'Back to Alpha-Bet'
-
-    var host = document.createElement('div')
-    host.id = 'alpha-bet-return-host'
-    host.style.cssText =
-      'position:fixed;z-index:2147483647;top:0;left:0;width:0;height:0;pointer-events:none;'
-
-    var shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host
-
-    var style = document.createElement('style')
-    style.textContent = [
+  function buildStyles(dark) {
+    return [
       '.ab-return {',
       '  position: fixed;',
       '  display: inline-flex;',
@@ -142,8 +108,47 @@
       '  .ab-text { display: none; }',
       '}',
     ].join('\n')
+  }
+
+  function clampPosition(x, y, width, height) {
+    var margin = 10
+    var maxX = Math.max(margin, window.innerWidth - width - margin)
+    var maxY = Math.max(margin, window.innerHeight - height - margin)
+    return {
+      x: Math.min(Math.max(margin, x), maxX),
+      y: Math.min(Math.max(margin, y), maxY),
+    }
+  }
+
+  function readSavedPosition() {
+    var raw = readStorage(STORAGE_KEY)
+    if (!raw) return null
+    try {
+      var parsed = JSON.parse(raw)
+      if (parsed && typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+        return parsed
+      }
+    } catch {
+      // Ignore invalid position JSON.
+    }
+    return null
+  }
+
+  function mount() {
+    if (!document.body || document.getElementById('alpha-bet-return-host')) return
+
+    var host = document.createElement('div')
+    host.id = 'alpha-bet-return-host'
+    host.style.cssText =
+      'position:fixed;z-index:2147483647;top:0;left:0;width:0;height:0;pointer-events:none;'
+
+    var shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host
+
+    var style = document.createElement('style')
+    style.textContent = buildStyles(isDarkMode())
 
     var link = document.createElement('a')
+    var label = getLabel()
     link.href = '/'
     link.className = 'ab-return'
     link.setAttribute('aria-label', label)
@@ -182,6 +187,26 @@
     shadow.appendChild(style)
     shadow.appendChild(link)
     document.body.appendChild(host)
+
+    function applyThemeAndLang() {
+      style.textContent = buildStyles(isDarkMode())
+      var nextLabel = getLabel()
+      link.setAttribute('aria-label', nextLabel)
+      link.title = nextLabel
+    }
+
+    if (window.matchMedia) {
+      var colorMedia = window.matchMedia('(prefers-color-scheme: dark)')
+      if (colorMedia.addEventListener) {
+        colorMedia.addEventListener('change', applyThemeAndLang)
+      }
+    }
+
+    window.addEventListener('storage', function (e) {
+      if (e.key === 'alpha-bet-theme' || e.key === 'alpha-bet-lang' || e.key === null) {
+        applyThemeAndLang()
+      }
+    })
 
     function applyPosition(rawX, rawY) {
       var rect = link.getBoundingClientRect()

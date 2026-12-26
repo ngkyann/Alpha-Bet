@@ -3,8 +3,8 @@ import {
   getDirectDownloadArtifact,
   probeDownloadArtifact,
   probeWebApp,
+  subscribeProbeUpdates,
 } from '../services/appRegistry'
-import { subscribeReleaseUpdates } from '../services/githubReleases'
 import type { DownloadArtifactInfo, DownloadPlatform, GreekApp, WebBuildInfo } from '../types/app'
 
 interface WebBuildState {
@@ -24,7 +24,7 @@ export function useWebBuildInfo(app?: GreekApp): WebBuildInfo | null {
   const shouldProbe = Boolean(app && app.available && app.platforms.includes('web'))
 
   useEffect(() => {
-    return subscribeReleaseUpdates(() => {
+    return subscribeProbeUpdates(() => {
       setRevision((count) => count + 1)
     })
   }, [])
@@ -65,7 +65,7 @@ export function useDownloadArtifactInfo(
   const hasDirectArtifact = directArtifact !== null
 
   useEffect(() => {
-    return subscribeReleaseUpdates(() => {
+    return subscribeProbeUpdates(() => {
       setRevision((count) => count + 1)
     })
   }, [])

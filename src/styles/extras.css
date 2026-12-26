@@ -346,7 +346,7 @@
   width: 100%;
 }
 
-/* Preferences Strip (Accent Colors + Haptic + Command Trigger) */
+/* Preferences Strip (Accent Colors) */
 .prefs-strip {
   margin-top: 14px;
   display: flex;

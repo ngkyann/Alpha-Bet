@@ -45,7 +45,7 @@ All remaining Greek alphabet slots (`Β`–`Ω`) are reserved for upcoming ecosy
 
 ## Configuration
 
-All active apps, repositories, web availability, and GitHub Release asset URLs are centralized in [`manifest/apps.json`](manifest/apps.json).
+All active apps, repositories, web availability, and GitHub Release asset URLs are centralized in [`manifest/apps.json`](manifest/apps.json) (an optional `webTag` field is managed automatically by `sync-releases.mjs` to avoid re-downloading mismatched web bundles).
 
 ```json
 {
@@ -78,13 +78,13 @@ Requires **Node.js 20.19+ / 22.12+** and **npm**.
 
 ```bash
 npm install
-npm run dev      # Start local Vite dev server
+npm run dev           # Start local Vite dev server
 npm run lint          # Run ESLint
 npm run test          # Run Vitest unit tests
 npm run sync:releases # Sync latest GitHub Releases and web bundles
 npm run sync:check    # Dry-run check for newer upstream releases
 npm run build         # Type-check with tsc -b and build production dist/
-npm run preview  # Preview dist/ locally
+npm run preview       # Preview dist/ locally
 ```
 
 ## Static Sub-Apps Notice

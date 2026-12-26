@@ -14,7 +14,7 @@ function renderInline(text: string): ReactNode[] {
 
     const token = match[0]
     if (token.startsWith('**') && token.endsWith('**')) {
-      nodes.push(<strong key={match.index}>{token.slice(2, -2)}</strong>)
+      nodes.push(<strong key={match.index}>{renderInline(token.slice(2, -2))}</strong>)
     } else if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push(<code key={match.index}>{token.slice(1, -1)}</code>)
     } else if (token.startsWith('*') && token.endsWith('*')) {
@@ -159,6 +159,22 @@ export function SimpleMarkdown({ content }: { content: string }) {
           </div>,
         )
       }
+      continue
+    }
+
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = []
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''))
+        i += 1
+      }
+      blocks.push(
+        <ol key={`ol-${i}`} className="simple-md-list">
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInline(item)}</li>
+          ))}
+        </ol>,
+      )
       continue
     }
 

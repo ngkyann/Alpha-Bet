@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { Command, Keyboard, Settings, X } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useModalDialog } from '../../hooks/useModalDialog'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
-import { lockBodyScroll } from '../../services/scrollLock'
 import { IconButton } from './IconButton'
 
 const EXIT_MS = 200
@@ -31,69 +30,12 @@ function ShortcutsDialog({
 }) {
   const { t } = useLanguage()
   const { reducedMotion } = usePreferences()
-  const [closing, setClosing] = useState(false)
-  const dialogRef = useRef<HTMLElement>(null)
-  const closeBtnRef = useRef<HTMLButtonElement>(null)
-  const timerRef = useRef<number | null>(null)
-
-  const requestClose = useCallback(() => {
-    if (closing) return
-    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      closeShortcuts()
-      return
-    }
-    setClosing(true)
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null
-      closeShortcuts()
-    }, EXIT_MS)
-  }, [closeShortcuts, closing, reducedMotion])
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    }
-  }, [])
-
-  useEffect(() => {
-    const previousFocused = document.activeElement as HTMLElement | null
-    const unlockScroll = lockBodyScroll()
-    closeBtnRef.current?.focus()
-
-    return () => {
-      unlockScroll()
-      previousFocused?.focus?.()
-    }
-  }, [])
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        requestClose()
-        return
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      )
-      if (focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [requestClose])
+  const { closing, dialogRef, closeBtnRef, requestClose } = useModalDialog({
+    onClose: closeShortcuts,
+    reducedMotion,
+    exitMs: EXIT_MS,
+    focusableSelector: 'button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  })
 
   const groups = [
     {

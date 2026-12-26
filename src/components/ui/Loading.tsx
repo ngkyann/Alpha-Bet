@@ -4,11 +4,11 @@ interface LoadingProps {
   label?: string
 }
 
-export function Loading({ label = 'Checking availability...' }: LoadingProps) {
+export function Loading({ label = '' }: LoadingProps) {
   return (
     <div className="loading-inline" role="status" aria-live="polite">
       <Loader2 size={16} className="spin" />
-      <span>{label}</span>
+      {label && <span>{label}</span>}
     </div>
   )
 }

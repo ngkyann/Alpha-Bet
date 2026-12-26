@@ -18,8 +18,8 @@ import {
   formatOrder,
   getPlatformLabel,
   probeWebApp,
+  subscribeProbeUpdates,
 } from '../services/appRegistry'
-import { subscribeReleaseUpdates } from '../services/githubReleases'
 import { triggerHaptic } from '../services/haptics'
 import { normalizeSearchText } from '../services/searchUtils'
 import type { DirectoryFilter, GreekApp, WebBuildInfo } from '../types/app'
@@ -61,7 +61,7 @@ export function HomePage() {
   }, [])
 
   useEffect(() => {
-    return subscribeReleaseUpdates(() => {
+    return subscribeProbeUpdates(() => {
       setProbeRevision((count) => count + 1)
     })
   }, [])

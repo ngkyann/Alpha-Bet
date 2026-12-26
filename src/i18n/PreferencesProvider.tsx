@@ -111,9 +111,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [starfieldEnabled, setStarfieldState] = useState<boolean>(() =>
     readBoolean(STARFIELD_STORAGE_KEY, true),
   )
+  const starfieldRef = useRef(starfieldEnabled)
   const [tiltEnabled, setTiltState] = useState<boolean>(() =>
     readBoolean(TILT_STORAGE_KEY, true),
   )
+  const tiltRef = useRef(tiltEnabled)
   const [reducedMotion, setReducedMotionState] = useState<boolean>(readStoredReducedMotion)
   const [defaultView, setDefaultViewState] = useState<DirectoryViewMode>(readStoredView)
   const [commandOpen, setCommandOpen] = useState(false)
@@ -186,7 +188,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setCommandOpen(false)
         setShortcutsOpen(false)
         setSettingsOpen((current) => !current)
-      } else if (key === '/' || event.code === 'Slash') {
+      } else if (key === '/' && !event.shiftKey) {
         event.preventDefault()
         setCommandOpen(false)
         setSettingsOpen(false)
@@ -245,20 +247,18 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const toggleStarfield = useCallback(() => {
     triggerHaptic(6)
-    setStarfieldState((current) => {
-      const next = !current
-      writeBoolean(STARFIELD_STORAGE_KEY, next)
-      return next
-    })
+    const next = !starfieldRef.current
+    starfieldRef.current = next
+    writeBoolean(STARFIELD_STORAGE_KEY, next)
+    setStarfieldState(next)
   }, [])
 
   const toggleTilt = useCallback(() => {
     triggerHaptic(6)
-    setTiltState((current) => {
-      const next = !current
-      writeBoolean(TILT_STORAGE_KEY, next)
-      return next
-    })
+    const next = !tiltRef.current
+    tiltRef.current = next
+    writeBoolean(TILT_STORAGE_KEY, next)
+    setTiltState(next)
   }, [])
 
   const toggleReducedMotion = useCallback(() => {
@@ -328,8 +328,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     hapticRef.current = true
     writeHapticPreference(true)
     setHapticState(true)
+    starfieldRef.current = true
     writeBoolean(STARFIELD_STORAGE_KEY, true)
     setStarfieldState(true)
+    tiltRef.current = true
     writeBoolean(TILT_STORAGE_KEY, true)
     setTiltState(true)
     setReducedMotionState(false)

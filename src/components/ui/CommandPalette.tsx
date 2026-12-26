@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useModalDialog } from '../../hooks/useModalDialog'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
@@ -27,7 +28,6 @@ import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
 import { APPS, AVAILABLE_APPS, getWebLaunchHref } from '../../services/appRegistry'
 import { triggerHaptic } from '../../services/haptics'
 import { recordRecentAppId } from '../../services/recentApps'
-import { lockBodyScroll } from '../../services/scrollLock'
 import { normalizeSearchText } from '../../services/searchUtils'
 
 interface CommandEntry {
@@ -70,6 +70,7 @@ function CommandPaletteDialog({
     theme,
     setTheme,
     accent,
+    auroraUnlocked,
     setAccent,
     hapticEnabled,
     toggleHaptic,
@@ -83,29 +84,16 @@ function CommandPaletteDialog({
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
-  const [closing, setClosing] = useState(false)
-  const dialogRef = useRef<HTMLElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const timerRef = useRef<number | null>(null)
-
-  const requestClose = useCallback(() => {
-    if (closing) return
-    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      closeCommandPalette()
-      return
-    }
-    setClosing(true)
-    timerRef.current = window.setTimeout(() => {
-      timerRef.current = null
-      closeCommandPalette()
-    }, EXIT_MS)
-  }, [closeCommandPalette, closing, reducedMotion])
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    }
-  }, [])
+  const supportsVibrate =
+    typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+  const { closing, dialogRef, requestClose } = useModalDialog({
+    onClose: closeCommandPalette,
+    reducedMotion,
+    exitMs: EXIT_MS,
+    initialFocusRef: inputRef,
+    focusableSelector: 'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  })
 
   const commands = useMemo<CommandEntry[]>(() => {
     const items: CommandEntry[] = []
@@ -215,6 +203,7 @@ function CommandPaletteDialog({
         run: () => {
           setDefaultView('grid')
           navigate('/')
+          showToast(t.directoryView.switchedGrid, 'info')
         },
       },
       {
@@ -228,6 +217,7 @@ function CommandPaletteDialog({
         run: () => {
           setDefaultView('orbit')
           navigate('/')
+          showToast(t.directoryView.switchedOrbit, 'info')
         },
       },
       {
@@ -297,19 +287,21 @@ function CommandPaletteDialog({
       })
     }
 
-    items.push({
-      id: 'accent-aurora',
-      group: 'appearance',
-      label: t.command.accentPrefix(t.accent.aurora),
-      keywords: 'aurora rainbow cau vong cuc quang easter egg accent color',
-      active: accent === 'aurora',
-      swatch: 'linear-gradient(135deg, #f09436, #29b6df, #9c72f0)',
-      Icon: Palette,
-      run: () => {
-        setAccent('aurora')
-        showToast(t.accent.auroraUnlocked, 'info')
-      },
-    })
+    if (auroraUnlocked || accent === 'aurora') {
+      items.push({
+        id: 'accent-aurora',
+        group: 'appearance',
+        label: t.command.accentPrefix(t.accent.aurora),
+        keywords: 'aurora rainbow cau vong cuc quang easter egg accent color',
+        active: accent === 'aurora',
+        swatch: 'linear-gradient(135deg, #f09436, #29b6df, #9c72f0)',
+        Icon: Palette,
+        run: () => {
+          setAccent('aurora')
+          showToast(t.accent.auroraUnlocked, 'info')
+        },
+      })
+    }
 
     if (canInstallPwa) {
       items.push({
@@ -324,22 +316,24 @@ function CommandPaletteDialog({
       })
     }
 
-    items.push({
-      id: 'toggle-haptic',
-      group: 'appearance',
-      label: hapticEnabled ? t.command.hapticOn : t.command.hapticOff,
-      keywords: 'haptic vibrate rung android phan hoi',
-      active: hapticEnabled,
-      Icon: Smartphone,
-      run: () => {
-        const nextLabel = !hapticEnabled ? t.command.hapticOn : t.command.hapticOff
-        toggleHaptic()
-        showToast(nextLabel, 'info')
-      },
-    })
+    if (supportsVibrate) {
+      items.push({
+        id: 'toggle-haptic',
+        group: 'appearance',
+        label: hapticEnabled ? t.command.hapticOn : t.command.hapticOff,
+        keywords: 'haptic vibrate rung android phan hoi',
+        active: hapticEnabled,
+        Icon: Smartphone,
+        run: () => {
+          const nextLabel = !hapticEnabled ? t.command.hapticOn : t.command.hapticOff
+          toggleHaptic()
+          showToast(nextLabel, 'info')
+        },
+      })
+    }
 
     return items
-  }, [accent, canInstallPwa, defaultView, hapticEnabled, lang, navigate, openSettings, openShortcuts, promptInstallPwa, setAccent, setDefaultView, setLang, setTheme, showToast, t, theme, toggleHaptic])
+  }, [accent, auroraUnlocked, canInstallPwa, defaultView, hapticEnabled, lang, navigate, openSettings, openShortcuts, promptInstallPwa, setAccent, setDefaultView, setLang, setTheme, showToast, supportsVibrate, t, theme, toggleHaptic])
 
   const filtered = useMemo(() => {
     const normalized = normalizeSearchText(query)
@@ -364,38 +358,8 @@ function CommandPaletteDialog({
   )
 
   useEffect(() => {
-    const previousFocused = document.activeElement as HTMLElement | null
-    const unlockScroll = lockBodyScroll()
-    inputRef.current?.focus()
-
-    return () => {
-      unlockScroll()
-      previousFocused?.focus?.()
-    }
-  }, [])
-
-  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        requestClose()
-      } else if (event.key === 'Tab' && dialogRef.current) {
-        const focusable = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>(
-            'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-          ),
-        )
-        if (focusable.length === 0) return
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault()
-          last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault()
-          first.focus()
-        }
-      } else if (event.key === 'ArrowDown') {
+      if (event.key === 'ArrowDown') {
         event.preventDefault()
         setActiveIndex((idx) => (filtered.length === 0 ? 0 : (idx + 1) % filtered.length))
       } else if (event.key === 'ArrowUp') {
@@ -411,7 +375,7 @@ function CommandPaletteDialog({
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [executeEntry, filtered, requestClose, safeIndex])
+  }, [executeEntry, filtered, safeIndex])
 
   const groups: Array<{ id: CommandEntry['group']; title: string }> = [
     { id: 'apps', title: t.command.groups.apps },

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
+import { useMemo, useRef, useState, type TouchEvent } from 'react'
 import { CheckCircle2, Clock, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useWebBuildInfo } from '../../hooks/useAppLiveInfo'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useModalDialog } from '../../hooks/useModalDialog'
 import { usePreferences } from '../../hooks/usePreferences'
 import {
   detectDeviceContext,
@@ -10,7 +11,6 @@ import {
   getPlatformLabel,
   getRecommendedTarget,
 } from '../../services/appRegistry'
-import { lockBodyScroll } from '../../services/scrollLock'
 import type { GreekApp } from '../../types/app'
 import { AppActionBar } from './AppActionBar'
 import { AppHeader } from './AppHeader'
@@ -49,79 +49,20 @@ function AppQuickSheetDialog({
 }) {
   const { t } = useLanguage()
   const { reducedMotion } = usePreferences()
-  const dialogRef = useRef<HTMLElement>(null)
-  const closeBtnRef = useRef<HTMLButtonElement>(null)
-  const closeTimerRef = useRef<number | null>(null)
   const dragStartYRef = useRef<number | null>(null)
-  const [isClosing, setIsClosing] = useState(false)
   const [dragOffsetY, setDragOffsetY] = useState(0)
   const webInfo = useWebBuildInfo(app)
   const device = useMemo(() => detectDeviceContext(), [])
+  const { closing: isClosing, dialogRef, closeBtnRef, requestClose } = useModalDialog({
+    onClose,
+    reducedMotion,
+    exitMs: EXIT_DURATION_MS,
+  })
 
-  const requestClose = useCallback(() => {
-    if (isClosing) return
+  const handleClose = () => {
     setDragOffsetY(0)
-    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      onClose()
-      return
-    }
-    setIsClosing(true)
-    closeTimerRef.current = window.setTimeout(() => {
-      closeTimerRef.current = null
-      onClose()
-    }, EXIT_DURATION_MS)
-  }, [isClosing, onClose, reducedMotion])
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current)
-      }
-    }
-  }, [])
-
-  // Focus restoration and reference-counted scroll lock.
-  useEffect(() => {
-    const previousFocused = document.activeElement as HTMLElement | null
-    const unlockScroll = lockBodyScroll()
-    closeBtnRef.current?.focus()
-
-    return () => {
-      unlockScroll()
-      previousFocused?.focus?.()
-    }
-  }, [])
-
-  // Escape dismissal and focus trap.
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        requestClose()
-        return
-      }
-
-      if (event.key !== 'Tab' || !dialogRef.current) return
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      )
-      if (focusable.length === 0) return
-
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [requestClose])
+    requestClose()
+  }
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
     if (window.innerWidth > 640 || isClosing) return
@@ -140,7 +81,7 @@ function AppQuickSheetDialog({
     if (dragStartYRef.current === null) return
     dragStartYRef.current = null
     if (dragOffsetY > SWIPE_CLOSE_THRESHOLD) {
-      requestClose()
+      handleClose()
     } else {
       setDragOffsetY(0)
     }
@@ -165,7 +106,7 @@ function AppQuickSheetDialog({
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
-          requestClose()
+          handleClose()
         }
       }}
     >
@@ -195,7 +136,7 @@ function AppQuickSheetDialog({
             <IconButton
               label={t.sheet.closeDetails}
               className="sheet-close-btn"
-              onClick={requestClose}
+              onClick={handleClose}
               ref={closeBtnRef}
             >
               <X size={18} />
