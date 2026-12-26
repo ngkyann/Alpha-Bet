@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/assets/images/alpha-bet-logo-192.png" alt="Alpha-Bet logo" width="96" height="96" />
   <h1>Alpha-Bet</h1>
-  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem.</strong></p>
+  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.0).</strong></p>
   <p>
     <a href="https://alpha-bet.pages.dev">Live Hub</a>
     ·
@@ -15,49 +15,106 @@
 
 ## Overview
 
-**Alpha-Bet** maps every application in the Alpha ecosystem to one of the 24 letters of the Greek alphabet (`Α Alpha` through `Ω Omega`). It serves both as a live web launcher and a unified download directory backed directly by GitHub Releases.
+**Alpha-Bet** maps applications in the Alpha ecosystem to the 24 letters of the Greek alphabet (`Α Alpha` through `Ω Omega`). It serves simultaneously as a live web launcher for mounted builds and a unified download directory backed directly by GitHub Releases.
+
+The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.0`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
 
 ## Registered Applications
 
-| Letter | App | Platforms | Repository |
-| --- | --- | --- | --- |
-| `Α` (01) | **Alpha** | Web (`/app/alpha/`), Android (`.apk` + ABI variants), Windows (`.msi`) | [ngkyann/Alpha](https://github.com/ngkyann/Alpha) |
-| `Θ` (08) | **Theta** | Android only (`.apk`) | [ngkyann/Theta](https://github.com/ngkyann/Theta) |
+| Order | Letter | App | Version | Platforms | Repository |
+| --- | --- | --- | --- | --- | --- |
+| `01` | `Α` | **Alpha** | `1.2.1` | Web (`/app/alpha/`), Android (`.apk` + ABI variants), Windows (`.msi`) | [ngkyann/Alpha](https://github.com/ngkyann/Alpha) |
+| `08` | `Θ` | **Theta** | `1.0.0` | Android only (`.apk`) | [ngkyann/Theta](https://github.com/ngkyann/Theta) |
 
-All remaining Greek alphabet slots (`Β`–`Ω`) are reserved for upcoming ecosystem tools.
+All remaining slots (`Β`–`Ω`) are reserved for upcoming ecosystem applications.
+
+## Architecture & Directory Structure
+
+```text
+Alpha-Bet/
+├── .github/workflows/       # CI checks (ci.yml) & 6-hour release sync (sync-releases.yml)
+├── manifest/apps.json       # Canonical registry of active apps, versions, and download URLs
+├── public/
+│   ├── _headers             # Security and Cache-Control headers for Cloudflare Pages
+│   ├── _redirects           # SPA fallback rule
+│   ├── alpha-bet-return.js  # Draggable Shadow DOM return pill injected into web sub-apps
+│   ├── app/alpha/           # Compiled Flutter Web build served statically at /app/alpha/
+│   ├── assets/images/       # Logo assets (PNG/WebP, apple-touch-icon)
+│   ├── manifest.webmanifest # PWA manifest and home-screen shortcuts
+│   ├── robots.txt           # Crawler rules
+│   └── sitemap.xml          # Static sitemap
+├── scripts/
+│   ├── sync-releases.mjs      # Release fetcher, web bundle extractor, and HTML injector
+│   └── sync-releases.test.mjs # Unit tests for sync helpers
+├── src/
+│   ├── components/
+│   │   ├── alphabet/        # Grid, Orbit, Item, and Search/Filter controls
+│   │   ├── app/             # ActionBar, Header, QuickSheet, Status, PlatformCard, QR, Sidebar
+│   │   ├── layout/          # Header, Footer, PageContainer, ScrollToTop
+│   │   └── ui/              # Settings, CommandPalette, Shortcuts, Starfield, Markdown, Toast
+│   ├── data/                # Greek alphabet slots, trivia entries, and site metadata
+│   ├── hooks/               # Live probes, GitHub releases, modal dialog, recent, preferences
+│   ├── i18n/                # Language, Preferences, Overlay contexts, and VI/EN translations
+│   ├── pages/               # Home (eager) + About, Install, Verify, WebApp, NotFound (lazy)
+│   ├── services/            # Registry, GitHub API cache, haptics, recent, scroll lock, search, share
+│   ├── styles/              # Modular CSS layers (typography, variables, themes, globals, features, extras, responsive)
+│   └── types/               # TypeScript interfaces for app and manifest models
+├── Version                  # Single source of truth for Alpha-Bet web version
+├── eslint.config.js         # ESLint rules for TS/TSX, sync scripts, and return widget
+├── vite.config.ts           # Vite + React plugin configuration
+└── package.json             # Dependencies and npm scripts
+```
 
 ## Key Features
 
-- **Unified Directory (`Grid` & `Orbit`)**: Switch smoothly between the responsive card grid and a continuously rotating planetary Orbit view — click any orbiting letter to zoom into its dedicated page.
-- **Command Palette & Keyboard Shortcuts**: Press `Ctrl+K` for quick commands, `Ctrl+/` to view the full shortcut keymap, `Ctrl+G` for Grid view, `Ctrl+O` for Orbit view, `Ctrl+,` for Settings, and `/` to search.
-- **GitHub Releases Integration**: Fetches the latest tag, publish date, download count, exact asset sizes, and collapsible release notes with a 15-minute client cache and offline fallback to `manifest/apps.json`.
-- **Direct Cross-Platform Downloads**: Standardized action bars (`Open` / `Download` / `Info`, expanding `Download` when no web version exists), one-click URL copy, and QR codes on desktop for scanning Android APKs directly.
-- **Bilingual (`VI / EN`) & Adaptive Theme**: Sliding language switcher, `System / Light / Dark` mode with FOUC prevention, and 4 logo-inspired accent palettes (`Indigo`, `Sunset Gold`, `Cyan`, `Violet`).
-- **Mobile & PWA Ready**: Optimized down to `320px`, swipe-to-dismiss Quick Sheet, optional haptic feedback on Android, and PWA home-screen shortcuts (`Open Alpha Web`, `Download Alpha APK`, `Download Theta APK`).
+- **Dual Directory Views (`Grid` & `Orbit`)**: Toggle between a responsive keyboard-navigable card grid and a continuous-rotation Orbit map with drag inertia, center warp hold, and portal zoom transitions.
+- **GitHub Releases Integration**: Fetches the latest release tag, publish date, download counts, asset sizes, SHA-256 digests, split Android ABI variants, and collapsible release notes with a 15-minute `localStorage` cache and fallback to `manifest/apps.json`.
+- **Standardized Cross-Platform Actions**: Consistent `Open` / `Download` / `Info` bar across cards, Quick Sheet, and info pages (`Download` expands automatically when no web build exists). Includes URL copy, desktop QR codes for Android APKs, and mobile OS native sharing.
+- **Bilingual (`VI / EN`) & Adaptive Theme**: Full English/Vietnamese parity (verified by unit tests), `System / Light / Dark` mode with inline FOUC prevention, 4 logo-inspired accents (`Indigo`, `Sunset Gold`, `Cyan`, `Violet`), and an unlockable 5-tap logo `Aurora` mode.
+- **Effects & Preferences**: Unified **Settings** dialog (`Ctrl+,`) controlling language, theme, accent, default view, parallax Starfield background, 3D card tilt, reduced motion, optional Android haptics, update check, cache clearing, and reset defaults.
+- **Performance & Accessibility**: Lazy-loaded subpage routes, separated `OverlayContext` from `PreferencesContext`, shared `useModalDialog` hook (reference-counted scroll lock, `Tab` focus trap, `Esc` dismissal), live `aria-live` toasts, route-aware `ErrorBoundary`, and mobile layouts down to `320px`.
+- **PWA Ready**: Web app manifest with home-screen shortcuts (`Open Alpha Web`, `Download Alpha APK`, `Download Theta APK`) and 1-tap install prompt support when offered by the browser.
 
 ## Routes
 
-- `/` — Application directory (`Grid` / `Orbit`), search (`/`), URL-synced filters (`?q=&filter=`), and recently opened shortcuts
-- `/verify/:appId` — Dedicated application info page with runtime checks, release notes, and share link
-- `/app/:appId/` — Mounted web app route (`public/app/alpha/` serves the live Flutter Web build)
-- `/app/:appId/install` — Download center for GitHub Release artifacts (`.apk`, `.msi`)
-- `/about` — Project overview, GitHub repository link, plus inline `README` and `LICENSE` viewer
+| Route | Component | Purpose |
+| --- | --- | --- |
+| `/` | `HomePage` | Directory (`Grid` / `Orbit`), debounced search (`?q=&filter=`), recent shortcuts, and spotlight cards |
+| `/verify/:appId` | `VerifyPage` | Application overview, web runtime probe, release notes, trivia (upcoming slots), and share link |
+| `/app/:appId/install` | `InstallPage` | Download center for `.apk` (with split ABI chips), `.msi`, SHA-256 copy, and desktop QR code |
+| `/app/:appId/` | Static / `WebAppPage` | Serves mounted web build (e.g. `public/app/alpha/`) or displays pending/unavailable status |
+| `/about` | `AboutPage` | Hub metadata (`v1.0.0`), repository link, and inline `README` / `LICENSE` viewer |
+| `*` | `NotFoundPage` | Localized 404 fallback |
+
+## Keyboard Shortcuts
+
+| Shortcut | Action | Scope |
+| --- | --- | --- |
+| `Ctrl+K` / `Cmd+K` | Open or toggle **Command Palette** | Global |
+| `Ctrl+/` / `Cmd+/` | Open or toggle **Shortcut Keymap** | Global |
+| `Ctrl+,` / `Cmd+,` | Open or toggle **Settings** | Global |
+| `Ctrl+G` / `Cmd+G` | Close modals, navigate to `/`, switch to **Grid** view | Global |
+| `Ctrl+O` / `Cmd+O` | Close modals, navigate to `/`, switch to **Orbit** view | Global |
+| `/` | Focus inline directory search | `/` (outside inputs/modals) |
+| `↑` `↓` `←` `→` `Home` `End` | Navigate directory grid letters | Directory Grid |
+| `Esc` | Close active modal or clear/blur search | Global / Search |
 
 ## Configuration
 
-All active apps, repositories, web availability, and GitHub Release asset URLs are centralized in [`manifest/apps.json`](manifest/apps.json) (an optional `webTag` field is managed automatically by `sync-releases.mjs` to avoid re-downloading mismatched web bundles).
+Active applications, repositories, web flags, and GitHub Release asset URLs are centralized in [`manifest/apps.json`](manifest/apps.json):
 
 ```json
 {
   "alpha": {
     "name": "Alpha",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "repository": "https://github.com/ngkyann/Alpha",
     "web": true,
     "downloads": {
-      "android": "https://github.com/ngkyann/Alpha/releases/download/v1.2.0/app-arm64-v8a-release.apk",
-      "windows": "https://github.com/ngkyann/Alpha/releases/download/v1.2.0/alpha-windows-v1.2.0.msi"
-    }
+      "android": "https://github.com/ngkyann/Alpha/releases/download/v1.2.1/app-arm64-v8a-release.apk",
+      "windows": "https://github.com/ngkyann/Alpha/releases/download/v1.2.1/alpha-windows-v1.2.1.msi"
+    },
+    "webTag": "v1.2.1"
   },
   "theta": {
     "name": "Theta",
@@ -72,24 +129,56 @@ All active apps, repositories, web availability, and GitHub Release asset URLs a
 }
 ```
 
-## Development
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Display name of the application |
+| `version` | `string` | Semver version fallback when GitHub API is unreachable |
+| `repository` | `string?` | Upstream GitHub repository URL (`https://github.com/<owner>/<repo>`) |
+| `web` | `boolean?` | Whether a web bundle is served under `/app/<appId>/` |
+| `webTag` | `string?` | Last synced upstream release tag (managed automatically by `sync-releases.mjs` to avoid re-downloading mismatched `version.json` zips) |
+| `description` | `string?` | Optional custom description |
+| `downloads.android` | `string \| boolean?` | Direct `.apk` URL or `false` if unsupported |
+| `downloads.windows` | `string \| boolean?` | Direct `.msi` / `.exe` / `.zip` URL or `false` if unsupported |
+
+## Release Automation & Hosted Sub-Apps
+
+- **Scheduled Sync**: [`.github/workflows/sync-releases.yml`](.github/workflows/sync-releases.yml) runs every 6 hours (`0 */6 * * *`) and supports manual `workflow_dispatch` with optional `app` and `force` inputs passed safely via environment variables. It runs `lint`, `tsc -b`, `test`, and `build` before committing changes.
+- **Sync Script Behavior**: [`scripts/sync-releases.mjs`](scripts/sync-releases.mjs) fetches each app's latest GitHub Release, selects the preferred Android APK (universal or `arm64-v8a`) and Windows installer (`.msi`, `.exe`, or `.zip`), extracts any web bundle atomically into `public/app/<appId>/`, warns instead of keeping stale URLs when a new release omits an asset, and only sends `Authorization` tokens to `api.github.com`.
+- **Automatic HTML Injection**: During sync, `sync-releases.mjs` ensures both `<base href="/app/<appId>/">` and `<script src="/alpha-bet-return.js" defer></script>` are present in `index.html`.
+- **Virtual Return Button**: [`public/alpha-bet-return.js`](public/alpha-bet-return.js) mounts a draggable **Shadow DOM** pill inside hosted web sub-apps so users can return to `/` without modifying upstream app code. It adapts live to `alpha-bet-theme`, OS color scheme changes, and `alpha-bet-lang`, and saves its position in `localStorage`.
+- **Service Worker Isolation**: Do not register a root Service Worker covering `/app/alpha/*` so it does not conflict with Flutter's own `flutter_service_worker.js`.
+
+## Adding a New Application
+
+1. Pick an unused Greek letter ID from [`src/data/alphabet.ts`](src/data/alphabet.ts) (e.g., `beta`).
+2. Add the app entry (`name`, `version`, `repository`, `web`, `downloads`) to [`manifest/apps.json`](manifest/apps.json).
+3. If `web` is `true`, run `npm run sync:releases -- --app <id>` (or place the compiled build in `public/app/<id>/`).
+4. Run `npm run lint`, `npm run test`, and `npm run build` to verify everything passes.
+
+## Development & Scripts
 
 Requires **Node.js 20.19+ / 22.12+** and **npm**.
 
-```bash
-npm install
-npm run dev           # Start local Vite dev server
-npm run lint          # Run ESLint
-npm run test          # Run Vitest unit tests
-npm run sync:releases # Sync latest GitHub Releases and web bundles
-npm run sync:check    # Dry-run check for newer upstream releases
-npm run build         # Type-check with tsc -b and build production dist/
-npm run preview       # Preview dist/ locally
-```
+| Command | Description |
+| --- | --- |
+| `npm install` | Install dependencies from `package-lock.json` |
+| `npm run dev` | Start the local Vite development server |
+| `npm run lint` | Run ESLint across `src/`, `scripts/**/*.mjs`, and `public/alpha-bet-return.js` |
+| `npm run test` | Run Vitest unit tests (`appRegistry`, `githubReleases`, `searchUtils`, `i18n`, `sync-releases`) |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run sync:releases` | Download and apply the latest GitHub Releases and web bundles |
+| `npm run sync:check` | Dry-run check reporting whether newer upstream releases exist |
+| `npm run build` | Type-check (`tsc -b`) and produce the production bundle in `dist/` |
+| `npm run preview` | Preview the built `dist/` output locally |
 
-## Static Sub-Apps Notice
+## Hosting & Security Headers
 
-`public/app/alpha/` holds the compiled Flutter Web build and stays separate from the React hub. Do not register a root Service Worker covering `/app/alpha/*` so it does not conflict with Flutter's own `flutter_service_worker.js`. A lightweight, draggable Shadow DOM return button (`public/alpha-bet-return.js`) is injected automatically by Alpha-Bet (`sync-releases.mjs`) into hosted web sub-apps so users can return to `/` without modifying the upstream app repository.
+Configured for Cloudflare Pages via [`public/_headers`](public/_headers) and [`public/_redirects`](public/_redirects):
+
+- **Security headers** on `/*`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and restricted `Permissions-Policy`.
+- **Hashed bundles** (`/assets/*.js`, `/assets/*.css`): cached for 1 year with `immutable`.
+- **Unhashed images** (`/assets/images/*`): cached for 7 days with `stale-while-revalidate=86400` (no rule overlap with `/assets/*.js` or `/assets/*.css`).
+- **Mutable entry points** (`/`, `/index.html`, `/manifest.webmanifest`, `/alpha-bet-return.js`, `/app/*/version.json`, `/app/*/manifest.json`): served with `Cache-Control: no-cache`.
 
 ## License
 

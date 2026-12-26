@@ -28,7 +28,7 @@ function renderInline(text: string): ReactNode[] {
         if (isExternal) {
           nodes.push(
             <a key={match.index} href={href} target="_blank" rel="noopener noreferrer">
-              {label}
+              {renderInline(label)}
             </a>,
           )
         } else if (isSafeRelative) {
@@ -40,11 +40,11 @@ function renderInline(text: string): ReactNode[] {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {label}
+              {renderInline(label)}
             </a>,
           )
         } else {
-          nodes.push(<span key={match.index}>{label}</span>)
+          nodes.push(<span key={match.index}>{renderInline(label)}</span>)
         }
       } else {
         nodes.push(token)
