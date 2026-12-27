@@ -3,6 +3,7 @@ import { useLanguage } from '../../hooks/useLanguage'
 import { useModalDialog } from '../../hooks/useModalDialog'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
+import { formatShortcutParts } from '../../services/shortcutUtils'
 import { IconButton } from './IconButton'
 
 const EXIT_MS = 200
@@ -29,7 +30,7 @@ function ShortcutsDialog({
   openSettings: () => void
 }) {
   const { t } = useLanguage()
-  const { reducedMotion } = usePreferences()
+  const { reducedMotion, favToggleShortcut } = usePreferences()
   const { closing, dialogRef, closeBtnRef, requestClose } = useModalDialog({
     onClose: closeShortcuts,
     reducedMotion,
@@ -41,6 +42,7 @@ function ShortcutsDialog({
     {
       title: t.shortcuts.groups.navigation,
       items: [
+        { keys: formatShortcutParts(favToggleShortcut), label: t.shortcuts.items.favoritesToggle },
         { keys: ['Ctrl', 'K'], label: t.shortcuts.items.commandPalette },
         { keys: ['Ctrl', '/'], label: t.shortcuts.items.keymap },
         { keys: ['Ctrl', ','], label: t.shortcuts.items.settings },

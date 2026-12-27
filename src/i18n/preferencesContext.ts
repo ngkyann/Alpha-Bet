@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import type { ShortcutBinding } from '../services/shortcutUtils'
 import type { ResolvedTheme, ThemeMode } from '../types/app'
 
 export type AccentPreset = 'indigo' | 'gold' | 'cyan' | 'violet' | 'aurora'
@@ -28,6 +29,9 @@ export interface PreferencesContextValue {
   toggleReducedMotion: () => void
   defaultView: DirectoryViewMode
   setDefaultView: (view: DirectoryViewMode) => void
+  favToggleShortcut: ShortcutBinding
+  setFavToggleShortcut: (binding: ShortcutBinding) => void
+  resetFavToggleShortcut: () => void
   canInstallPwa: boolean
   promptInstallPwa: () => Promise<void>
   resetPreferences: () => void

@@ -23,10 +23,27 @@ import {
   parseGitHubRepo,
   summarizeReleaseNotes,
 } from './githubReleases'
+import {
+  clearFavoriteIds,
+  isFavoriteId,
+  readFavoriteIds,
+  subscribeFavorites,
+  toggleFavoriteId,
+} from './favorites'
 import { readHapticPreference, writeHapticPreference } from './haptics'
 import { clearRecentAppIds, readRecentAppIds, recordRecentAppId, subscribeRecentApps } from './recentApps'
 import { normalizeSearchText } from './searchUtils'
 import { canUseNativeShare } from './shareUtils'
+import {
+  captureShortcutFromEvent,
+  DEFAULT_FAV_TOGGLE_SHORTCUT,
+  formatShortcut,
+  formatShortcutParts,
+  isReservedShortcut,
+  matchesShortcut,
+  parseShortcut,
+  serializeShortcut,
+} from './shortcutUtils'
 
 function collectKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   const keys: string[] = []
@@ -235,5 +252,103 @@ describe('recentApps, haptics, and shareUtils', () => {
 
   it('returns false for native share when navigator.share is absent', () => {
     expect(canUseNativeShare()).toBe(false)
+  })
+})
+
+describe('favorites service', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+      removeItem: (key: string) => {
+        store.delete(key)
+      },
+    })
+  })
+
+  it('toggles, deduplicates, normalizes, clears, and broadcasts favorites', () => {
+    const events: string[][] = []
+    const unsubscribe = subscribeFavorites((ids) => events.push(ids))
+
+    expect(toggleFavoriteId(' Alpha ')).toEqual({ ids: ['alpha'], added: true })
+    expect(toggleFavoriteId('theta')).toEqual({ ids: ['theta', 'alpha'], added: true })
+    expect(isFavoriteId('ALPHA')).toBe(true)
+    expect(toggleFavoriteId('alpha')).toEqual({ ids: ['theta'], added: false })
+    expect(isFavoriteId('alpha')).toBe(false)
+    expect(readFavoriteIds()).toEqual(['theta'])
+
+    localStorage.setItem('alpha-bet-favorites', JSON.stringify(['Beta', 'beta', '', 42, ' alpha ']))
+    expect(readFavoriteIds()).toEqual(['beta', 'alpha'])
+
+    clearFavoriteIds()
+    expect(readFavoriteIds()).toEqual([])
+    expect(events[events.length - 1]).toEqual([])
+    unsubscribe()
+  })
+})
+
+describe('shortcutUtils', () => {
+  const makeEvent = (overrides: Partial<KeyboardEvent>): KeyboardEvent =>
+    ({
+      key: '',
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      ...overrides,
+    }) as KeyboardEvent
+
+  it('serializes, parses, and formats shortcut bindings', () => {
+    expect(serializeShortcut(DEFAULT_FAV_TOGGLE_SHORTCUT)).toBe('ctrl+b')
+    expect(formatShortcut(DEFAULT_FAV_TOGGLE_SHORTCUT)).toBe('Ctrl+B')
+    expect(formatShortcutParts({ ctrl: true, alt: true, shift: true, key: 'space' })).toEqual([
+      'Ctrl',
+      'Alt',
+      'Shift',
+      'Space',
+    ])
+    expect(parseShortcut('cmd+shift+f')).toEqual({
+      ctrl: true,
+      alt: false,
+      shift: true,
+      key: 'f',
+    })
+    expect(parseShortcut('alt+f4')).toEqual({
+      ctrl: false,
+      alt: true,
+      shift: false,
+      key: 'f4',
+    })
+    expect(parseShortcut('b')).toBeNull()
+    expect(parseShortcut('shift+b')).toBeNull()
+    expect(parseShortcut('ctrl+control')).toBeNull()
+    expect(parseShortcut('ctrl+enter')).toBeNull()
+  })
+
+  it('detects reserved shortcuts and matches keyboard events including metaKey', () => {
+    expect(isReservedShortcut({ ctrl: true, alt: false, shift: false, key: 'k' })).toBe(true)
+    expect(isReservedShortcut({ ctrl: true, alt: false, shift: false, key: '/' })).toBe(true)
+    expect(isReservedShortcut(DEFAULT_FAV_TOGGLE_SHORTCUT)).toBe(false)
+
+    expect(matchesShortcut(makeEvent({ metaKey: true, key: 'B' }), DEFAULT_FAV_TOGGLE_SHORTCUT)).toBe(true)
+    expect(matchesShortcut(makeEvent({ ctrlKey: true, shiftKey: true, key: 'b' }), DEFAULT_FAV_TOGGLE_SHORTCUT)).toBe(false)
+  })
+
+  it('classifies captured keyboard events accurately', () => {
+    expect(captureShortcutFromEvent(makeEvent({ key: 'Escape' }))).toEqual({ status: 'cancel' })
+    expect(captureShortcutFromEvent(makeEvent({ key: 'Control', ctrlKey: true }))).toEqual({ status: 'ignore' })
+    expect(captureShortcutFromEvent(makeEvent({ key: 'b' }))).toEqual({ status: 'invalid' })
+    expect(captureShortcutFromEvent(makeEvent({ key: 'Enter', ctrlKey: true }))).toEqual({ status: 'invalid' })
+    expect(captureShortcutFromEvent(makeEvent({ key: 'k', ctrlKey: true }))).toEqual({
+      status: 'reserved',
+      binding: { ctrl: true, alt: false, shift: false, key: 'k' },
+    })
+    expect(captureShortcutFromEvent(makeEvent({ key: ' ', altKey: true }))).toEqual({
+      status: 'ok',
+      binding: { ctrl: false, alt: true, shift: false, key: 'space' },
+    })
   })
 })

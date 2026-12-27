@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Command,
   Download,
@@ -10,6 +10,7 @@ import {
   RefreshCw,
   RotateCcw,
   Sparkles,
+  Star,
   Sun,
   Trash2,
   X,
@@ -29,19 +30,35 @@ import {
 } from '../../services/githubReleases'
 import { triggerHaptic } from '../../services/haptics'
 import { clearRecentAppIds } from '../../services/recentApps'
+import {
+  DEFAULT_FAV_TOGGLE_SHORTCUT,
+  captureShortcutFromEvent,
+  formatShortcut,
+  formatShortcutParts,
+  serializeShortcut,
+} from '../../services/shortcutUtils'
 import type { ThemeMode } from '../../types/app'
 import { IconButton } from './IconButton'
 
 const EXIT_MS = 220
 
 export function SettingsModal() {
-  const { settingsOpen, closeSettings, openCommandPalette, openShortcuts } = useOverlay()
+  const {
+    settingsOpen,
+    closeSettings,
+    openCommandPalette,
+    openShortcuts,
+    recordingShortcut,
+    setRecordingShortcut,
+  } = useOverlay()
   if (!settingsOpen) return null
   return (
     <SettingsDialog
       closeSettings={closeSettings}
       openCommandPalette={openCommandPalette}
       openShortcuts={openShortcuts}
+      recordingShortcut={recordingShortcut}
+      setRecordingShortcut={setRecordingShortcut}
     />
   )
 }
@@ -50,10 +67,14 @@ function SettingsDialog({
   closeSettings,
   openCommandPalette,
   openShortcuts,
+  recordingShortcut,
+  setRecordingShortcut,
 }: {
   closeSettings: () => void
   openCommandPalette: () => void
   openShortcuts: () => void
+  recordingShortcut: boolean
+  setRecordingShortcut: (recording: boolean) => void
 }) {
   const { lang, setLang, t } = useLanguage()
   const {
@@ -72,6 +93,9 @@ function SettingsDialog({
     toggleReducedMotion,
     defaultView,
     setDefaultView,
+    favToggleShortcut,
+    setFavToggleShortcut,
+    resetFavToggleShortcut,
     canInstallPwa,
     promptInstallPwa,
     resetPreferences,
@@ -80,12 +104,54 @@ function SettingsDialog({
 
   const [checkingUpdates, setCheckingUpdates] = useState(false)
   const { closing, dialogRef, closeBtnRef, requestClose } = useModalDialog({
-    onClose: closeSettings,
+    onClose: () => {
+      setRecordingShortcut(false)
+      closeSettings()
+    },
     reducedMotion,
     exitMs: EXIT_MS,
   })
   const supportsVibrate =
     typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+
+  useEffect(() => {
+    return () => {
+      setRecordingShortcut(false)
+    }
+  }, [setRecordingShortcut])
+
+  useEffect(() => {
+    if (!recordingShortcut) return
+
+    const onCapture = (event: KeyboardEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
+      const result = captureShortcutFromEvent(event)
+      if (result.status === 'ignore') return
+      if (result.status === 'cancel') {
+        setRecordingShortcut(false)
+        return
+      }
+      if (result.status === 'invalid') {
+        showToast(t.settings.shortcutInvalid, 'error')
+        return
+      }
+      if (result.status === 'reserved') {
+        showToast(t.settings.shortcutReserved(formatShortcut(result.binding)), 'error')
+        return
+      }
+      setFavToggleShortcut(result.binding)
+      setRecordingShortcut(false)
+      showToast(t.settings.shortcutSaved(formatShortcut(result.binding)), 'success')
+    }
+
+    window.addEventListener('keydown', onCapture, true)
+    return () => window.removeEventListener('keydown', onCapture, true)
+  }, [recordingShortcut, setFavToggleShortcut, setRecordingShortcut, showToast, t])
+
+  const isDefaultFavShortcut =
+    serializeShortcut(favToggleShortcut) === serializeShortcut(DEFAULT_FAV_TOGGLE_SHORTCUT)
+  const favShortcutParts = formatShortcutParts(favToggleShortcut)
 
   const handleCheckUpdates = async () => {
     if (checkingUpdates) return
@@ -381,6 +447,52 @@ function SettingsDialog({
                 <kbd className="kbd-cap">/</kbd>
               </span>
             </button>
+
+            <div className={`settings-shortcut-record-row ${recordingShortcut ? 'is-recording' : ''}`}>
+              <button
+                type="button"
+                className="settings-shortcut-record-btn"
+                onClick={() => {
+                  triggerHaptic(6)
+                  setRecordingShortcut(!recordingShortcut)
+                }}
+              >
+                <span className="settings-shortcut-meta">
+                  <Star size={15} aria-hidden="true" />
+                  <span>
+                    {recordingShortcut
+                      ? t.settings.recordingShortcut
+                      : t.shortcuts.items.favoritesToggle}
+                  </span>
+                </span>
+                <span className="shortcut-keys" aria-hidden="true">
+                  {recordingShortcut ? (
+                    <kbd className="kbd-cap kbd-recording">Esc</kbd>
+                  ) : (
+                    favShortcutParts.map((part, idx) => (
+                      <span key={`${part}-${idx}`} className="shortcut-key-wrap">
+                        {idx > 0 && <span className="shortcut-plus">+</span>}
+                        <kbd className="kbd-cap">{part}</kbd>
+                      </span>
+                    ))
+                  )}
+                </span>
+              </button>
+              {!isDefaultFavShortcut && !recordingShortcut && (
+                <button
+                  type="button"
+                  className="shortcut-reset-btn"
+                  onClick={() => {
+                    resetFavToggleShortcut()
+                    showToast(t.settings.shortcutReset, 'info')
+                  }}
+                  title={t.settings.resetShortcutTitle}
+                  aria-label={t.settings.resetShortcutTitle}
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
 
             <div className="settings-shortcut-grid">
               <button

@@ -370,3 +370,211 @@
     height: 42px;
   }
 }
+
+/* Favorites & Custom Shortcut Recorder */
+.spotlight-top-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.subpage-top-actions,
+.sheet-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fav-icon-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.35, 0.64, 1),
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.fav-icon-btn.is-md {
+  width: 40px;
+  height: 40px;
+}
+
+.fav-icon-btn:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  transform: scale(1.08);
+}
+
+.fav-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.fav-icon-btn.is-active,
+.fav-pill-btn.is-active {
+  color: #d98218;
+  border-color: color-mix(in srgb, #e59424 45%, var(--line));
+  background: color-mix(in srgb, #f5a623 14%, transparent);
+}
+
+:root[data-theme='dark'] .fav-icon-btn.is-active,
+:root[data-theme='dark'] .fav-pill-btn.is-active {
+  color: #ffc25c;
+  border-color: color-mix(in srgb, #ffc25c 45%, var(--line));
+  background: color-mix(in srgb, #ffc25c 15%, transparent);
+}
+
+.tile-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tile-fav-star {
+  color: #d98218;
+}
+
+:root[data-theme='dark'] .tile-fav-star {
+  color: #ffc25c;
+}
+
+.alphabet-item.is-favorite {
+  border-color: color-mix(in srgb, #e59424 40%, var(--line));
+}
+
+.orbit-node.is-favorite {
+  box-shadow: 0 0 0 2px #e59424, 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+
+.favorites-hero {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.favorites-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.favorites-empty {
+  margin-bottom: 64px;
+  padding: 52px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.favorites-empty-icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.favorites-empty h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.favorites-empty p {
+  margin: 0 0 8px;
+  max-width: 380px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.settings-shortcut-record-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-shortcut-record-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.settings-shortcut-record-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--card-bg-elevated);
+}
+
+.settings-shortcut-record-row.is-recording .settings-shortcut-record-btn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.kbd-recording {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.shortcut-reset-btn {
+  width: 36px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.shortcut-reset-btn:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+@media (max-width: 640px) {
+  .favorites-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spotlight-top-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .subpage-top-actions {
+    gap: 6px;
+  }
+}

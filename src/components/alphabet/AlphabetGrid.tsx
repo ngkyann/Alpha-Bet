@@ -6,6 +6,7 @@ import { AlphabetItem } from './AlphabetItem'
 interface AlphabetGridProps {
   apps: readonly GreekApp[]
   liveWebIds: ReadonlySet<string>
+  favoriteIds?: ReadonlySet<string>
   query: string
   onSelect: (app: GreekApp) => void
   onReset: () => void
@@ -14,6 +15,7 @@ interface AlphabetGridProps {
 export function AlphabetGrid({
   apps,
   liveWebIds,
+  favoriteIds,
   query,
   onSelect,
   onReset,
@@ -65,6 +67,7 @@ export function AlphabetGrid({
           app={app}
           index={index}
           isWebLive={liveWebIds.has(app.id)}
+          isFavorite={favoriteIds?.has(app.id) ?? false}
           onSelect={onSelect}
         />
       ))}

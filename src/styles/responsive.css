@@ -285,10 +285,18 @@
     width: calc(50% - 2px);
   }
 
+  .nav-links.cols-3 .nav-slider {
+    width: calc((100% - 4px) / 3);
+  }
+
   .nav-link {
     min-height: 28px;
     padding: 0 7px;
     font-size: 11px;
+  }
+
+  .nav-fav-label {
+    display: none;
   }
 
   .lang-toggle {

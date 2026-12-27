@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { AppActionBar } from '../components/app/AppActionBar'
 import { AppHeader } from '../components/app/AppHeader'
 import { EcosystemSidebar } from '../components/app/EcosystemSidebar'
+import { FavoriteButton } from '../components/app/FavoriteButton'
 import { ReleaseNotesCard } from '../components/app/ReleaseNotesCard'
 import { PageContainer } from '../components/layout/PageContainer'
 import { Button } from '../components/ui/Button'
@@ -65,10 +66,13 @@ export function VerifyPage() {
     const trivia = GREEK_TRIVIA[app.id]
     return (
       <PageContainer subpage title={t.titles.appComingSoon(app.name)}>
-        <Link to="/" className="back-link">
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>{t.actions.backToDirectory}</span>
-        </Link>
+        <div className="subpage-top-row">
+          <Link to="/" className="back-link">
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>{t.actions.backToDirectory}</span>
+          </Link>
+          <FavoriteButton app={app} size="sm" showLabel />
+        </div>
         <div className="subpage-layout">
           <section className="panel-card">
             <AppHeader app={app} eyebrow={t.sheet.roadmapEyebrow} />
@@ -111,14 +115,17 @@ export function VerifyPage() {
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{t.actions.backToDirectory}</span>
         </Link>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={handleShareOrCopy}>
-          {nativeShare ? (
-            <Share2 size={14} aria-hidden="true" />
-          ) : (
-            <Copy size={14} aria-hidden="true" />
-          )}
-          <span>{nativeShare ? t.shareNative.button : t.share.copyLink}</span>
-        </button>
+        <div className="subpage-top-actions">
+          <FavoriteButton app={app} size="sm" showLabel />
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleShareOrCopy}>
+            {nativeShare ? (
+              <Share2 size={14} aria-hidden="true" />
+            ) : (
+              <Copy size={14} aria-hidden="true" />
+            )}
+            <span>{nativeShare ? t.shareNative.button : t.share.copyLink}</span>
+          </button>
+        </div>
       </div>
 
       <div className="subpage-layout">

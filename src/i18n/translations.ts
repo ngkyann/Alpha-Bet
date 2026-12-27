@@ -4,6 +4,7 @@ export interface Translations {
   htmlLang: Language
   nav: {
     directory: string
+    favorites: string
     about: string
     primaryNavLabel: string
   }
@@ -18,6 +19,7 @@ export interface Translations {
   }
   titles: {
     home: string
+    favorites: string
     about: string
     notFound: string
     appNotFound: string
@@ -286,6 +288,29 @@ export interface Translations {
     switchedGrid: string
     switchedOrbit: string
   }
+  favorites: {
+    eyebrow: string
+    title: string
+    subtitle: (shortcut: string) => string
+    savedCount: string
+    quickSwitchHint: string
+    clearAll: string
+    clearedToast: string
+    emptyTitle: string
+    emptyBody: string
+    activeEyebrow: string
+    activeHeading: string
+    upcomingEyebrow: string
+    upcomingHeading: string
+    save: string
+    saved: string
+    addAria: (name: string) => string
+    removeAria: (name: string) => string
+    addedToast: (name: string) => string
+    removedToast: (name: string) => string
+    switchedFavorites: string
+    switchedDirectory: string
+  }
   shortcuts: {
     dialogLabel: string
     eyebrow: string
@@ -296,6 +321,7 @@ export interface Translations {
       view: string
     }
     items: {
+      favoritesToggle: string
       commandPalette: string
       keymap: string
       settings: string
@@ -339,6 +365,12 @@ export interface Translations {
     cacheCleared: string
     resetDefaults: string
     defaultsRestored: string
+    recordingShortcut: string
+    shortcutInvalid: string
+    shortcutReserved: (combo: string) => string
+    shortcutSaved: (combo: string) => string
+    shortcutReset: string
+    resetShortcutTitle: string
   }
 }
 
@@ -347,6 +379,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     htmlLang: 'en',
     nav: {
       directory: 'Directory',
+      favorites: 'Favorites',
       about: 'About',
       primaryNavLabel: 'Primary navigation',
     },
@@ -361,6 +394,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     titles: {
       home: 'Alpha-Bet — Application Directory',
+      favorites: 'Favorites — Alpha-Bet',
       about: 'About — Alpha-Bet',
       notFound: 'Page not found — Alpha-Bet',
       appNotFound: 'Application not found — Alpha-Bet',
@@ -636,6 +670,30 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       switchedGrid: 'Switched to Grid view.',
       switchedOrbit: 'Switched to Orbit view.',
     },
+    favorites: {
+      eyebrow: 'SAVED COLLECTION',
+      title: 'Favorites',
+      subtitle: (shortcut) =>
+        `Keep your go-to apps in one dedicated space. Press ${shortcut} anytime to switch quickly.`,
+      savedCount: 'saved',
+      quickSwitchHint: 'quick toggle',
+      clearAll: 'Clear all',
+      clearedToast: 'Cleared all favorites.',
+      emptyTitle: 'No favorites yet',
+      emptyBody: 'Star any application or upcoming Greek letter to pin it right here.',
+      activeEyebrow: 'READY TO OPEN',
+      activeHeading: 'Saved applications',
+      upcomingEyebrow: 'BOOKMARKED LETTERS',
+      upcomingHeading: 'Upcoming slots',
+      save: 'Save',
+      saved: 'Saved',
+      addAria: (name) => `Add ${name} to favorites`,
+      removeAria: (name) => `Remove ${name} from favorites`,
+      addedToast: (name) => `Added ${name} to Favorites.`,
+      removedToast: (name) => `Removed ${name} from Favorites.`,
+      switchedFavorites: 'Opened Favorites.',
+      switchedDirectory: 'Back to Directory.',
+    },
     shortcuts: {
       dialogLabel: 'Keyboard shortcuts',
       eyebrow: 'KEYMAP',
@@ -646,6 +704,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         view: 'Directory & Layout',
       },
       items: {
+        favoritesToggle: 'Directory ↔ Favorites',
         commandPalette: 'Command Palette',
         keymap: 'Shortcut Keymap',
         settings: 'Open Settings',
@@ -689,12 +748,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cacheCleared: 'Cleared release cache and recent history.',
       resetDefaults: 'Reset defaults',
       defaultsRestored: 'Restored default settings.',
+      recordingShortcut: 'Press shortcut combo...',
+      shortcutInvalid: 'Use Ctrl or Alt with a key (e.g. Ctrl+B or Alt+F).',
+      shortcutReserved: (combo) => `${combo} is reserved by another shortcut.`,
+      shortcutSaved: (combo) => `Saved shortcut: ${combo}`,
+      shortcutReset: 'Reset toggle shortcut to Ctrl+B.',
+      resetShortcutTitle: 'Reset shortcut to default (Ctrl+B)',
     },
   },
   vi: {
     htmlLang: 'vi',
     nav: {
       directory: 'Danh mục',
+      favorites: 'Yêu thích',
       about: 'Giới thiệu',
       primaryNavLabel: 'Điều hướng chính',
     },
@@ -709,6 +775,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     titles: {
       home: 'Alpha-Bet — Danh mục ứng dụng',
+      favorites: 'Yêu thích — Alpha-Bet',
       about: 'Giới thiệu — Alpha-Bet',
       notFound: 'Không tìm thấy trang — Alpha-Bet',
       appNotFound: 'Không tìm thấy ứng dụng — Alpha-Bet',
@@ -983,6 +1050,30 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       switchedGrid: 'Đã chuyển sang chế độ Lưới.',
       switchedOrbit: 'Đã chuyển sang chế độ Quỹ đạo.',
     },
+    favorites: {
+      eyebrow: 'BỘ SƯU TẬP ĐÃ LƯU',
+      title: 'Yêu thích',
+      subtitle: (shortcut) =>
+        `Lưu các ứng dụng bạn thường dùng ở mục riêng. Nhấn ${shortcut} bất kỳ lúc nào để chuyển nhanh.`,
+      savedCount: 'đã lưu',
+      quickSwitchHint: 'chuyển nhanh',
+      clearAll: 'Xóa tất cả',
+      clearedToast: 'Đã xóa toàn bộ mục yêu thích.',
+      emptyTitle: 'Chưa có mục yêu thích nào',
+      emptyBody: 'Nhấn dấu sao trên ứng dụng hoặc chữ cái bất kỳ để ghim vào đây.',
+      activeEyebrow: 'SẴN SÀNG MỞ',
+      activeHeading: 'Ứng dụng đã lưu',
+      upcomingEyebrow: 'KÝ TỰ ĐÃ ĐÁNH DẤU',
+      upcomingHeading: 'Mục sắp ra mắt',
+      save: 'Lưu',
+      saved: 'Đã lưu',
+      addAria: (name) => `Thêm ${name} vào yêu thích`,
+      removeAria: (name) => `Bỏ ${name} khỏi yêu thích`,
+      addedToast: (name) => `Đã thêm ${name} vào Yêu thích.`,
+      removedToast: (name) => `Đã bỏ ${name} khỏi Yêu thích.`,
+      switchedFavorites: 'Đã mở mục Yêu thích.',
+      switchedDirectory: 'Đã quay về Danh mục.',
+    },
     shortcuts: {
       dialogLabel: 'Bảng phím tắt',
       eyebrow: 'PHÍM TẮT',
@@ -993,6 +1084,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         view: 'Danh mục & Bố cục',
       },
       items: {
+        favoritesToggle: 'Chuyển Danh mục ↔ Yêu thích',
         commandPalette: 'Bảng lệnh nhanh',
         keymap: 'Mở bảng phím tắt',
         settings: 'Mở cài đặt',
@@ -1036,6 +1128,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cacheCleared: 'Đã xóa bộ nhớ đệm release và lịch sử mở gần đây.',
       resetDefaults: 'Đặt lại mặc định',
       defaultsRestored: 'Đã khôi phục cài đặt mặc định.',
+      recordingShortcut: 'Nhấn tổ hợp phím mới...',
+      shortcutInvalid: 'Hãy dùng Ctrl hoặc Alt kèm 1 phím (vd: Ctrl+B hoặc Alt+F).',
+      shortcutReserved: (combo) => `${combo} đã được dùng cho phím tắt khác.`,
+      shortcutSaved: (combo) => `Đã lưu phím tắt: ${combo}`,
+      shortcutReset: 'Đã đặt lại phím tắt về Ctrl+B.',
+      resetShortcutTitle: 'Đặt lại phím tắt mặc định (Ctrl+B)',
     },
   },
 }

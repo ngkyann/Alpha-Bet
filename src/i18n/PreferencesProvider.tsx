@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { readHapticPreference, triggerHaptic, writeHapticPreference } from '../services/haptics'
+import {
+  DEFAULT_FAV_TOGGLE_SHORTCUT,
+  parseShortcut,
+  serializeShortcut,
+  type ShortcutBinding,
+} from '../services/shortcutUtils'
 import type { ResolvedTheme, ThemeMode } from '../types/app'
 import { OverlayContext } from './overlayContext'
 import { PreferencesContext, type AccentPreset, type DirectoryViewMode } from './preferencesContext'
@@ -16,8 +22,17 @@ const STARFIELD_STORAGE_KEY = 'alpha-bet-starfield'
 const TILT_STORAGE_KEY = 'alpha-bet-tilt'
 const MOTION_STORAGE_KEY = 'alpha-bet-motion'
 const VIEW_STORAGE_KEY = 'alpha-bet-dir-view'
+const FAV_SHORTCUT_KEY = 'alpha-bet-shortcut-fav-toggle'
 const LIGHT_SURFACE = '#e9ecef'
 const DARK_SURFACE = '#1b1f26'
+
+function readStoredFavShortcut(): ShortcutBinding {
+  try {
+    return parseShortcut(localStorage.getItem(FAV_SHORTCUT_KEY)) ?? DEFAULT_FAV_TOGGLE_SHORTCUT
+  } catch {
+    return DEFAULT_FAV_TOGGLE_SHORTCUT
+  }
+}
 
 function vibrateConfirmation(): void {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -118,9 +133,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const tiltRef = useRef(tiltEnabled)
   const [reducedMotion, setReducedMotionState] = useState<boolean>(readStoredReducedMotion)
   const [defaultView, setDefaultViewState] = useState<DirectoryViewMode>(readStoredView)
+  const [favToggleShortcut, setFavToggleShortcutState] =
+    useState<ShortcutBinding>(readStoredFavShortcut)
   const [commandOpen, setCommandOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [recordingShortcut, setRecordingShortcutState] = useState(false)
+  const recordingShortcutRef = useRef(false)
   const [canInstallPwa, setCanInstallPwa] = useState(false)
   const deferredInstallRef = useRef<BeforeInstallPromptEvent | null>(null)
 
@@ -176,6 +195,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   // Global modal shortcuts: Ctrl/Cmd+K (Command Palette), Ctrl/Cmd+, (Settings), Ctrl/Cmd+/ (Keymap).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (recordingShortcutRef.current) return
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return
       const key = event.key.toLowerCase()
       if (key === 'k' && !event.shiftKey) {
@@ -276,6 +296,31 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const setFavToggleShortcut = useCallback((binding: ShortcutBinding) => {
+    triggerHaptic(8)
+    setFavToggleShortcutState(binding)
+    try {
+      localStorage.setItem(FAV_SHORTCUT_KEY, serializeShortcut(binding))
+    } catch {
+      // Ignore storage persistence errors.
+    }
+  }, [])
+
+  const resetFavToggleShortcut = useCallback(() => {
+    triggerHaptic(6)
+    setFavToggleShortcutState(DEFAULT_FAV_TOGGLE_SHORTCUT)
+    try {
+      localStorage.removeItem(FAV_SHORTCUT_KEY)
+    } catch {
+      // Ignore storage persistence errors.
+    }
+  }, [])
+
+  const setRecordingShortcut = useCallback((recording: boolean) => {
+    recordingShortcutRef.current = recording
+    setRecordingShortcutState(recording)
+  }, [])
+
   const openCommandPalette = useCallback(() => {
     triggerHaptic(6)
     setSettingsOpen(false)
@@ -336,8 +381,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setTiltState(true)
     setReducedMotionState(false)
     setDefaultViewState('grid')
+    setFavToggleShortcutState(DEFAULT_FAV_TOGGLE_SHORTCUT)
     try {
       localStorage.setItem(VIEW_STORAGE_KEY, 'grid')
+      localStorage.removeItem(FAV_SHORTCUT_KEY)
     } catch {
       // Ignore storage errors.
     }
@@ -361,6 +408,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       toggleReducedMotion,
       defaultView,
       setDefaultView,
+      favToggleShortcut,
+      setFavToggleShortcut,
+      resetFavToggleShortcut,
       canInstallPwa,
       promptInstallPwa,
       resetPreferences,
@@ -370,13 +420,16 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       auroraUnlocked,
       canInstallPwa,
       defaultView,
+      favToggleShortcut,
       hapticEnabled,
       promptInstallPwa,
       reducedMotion,
+      resetFavToggleShortcut,
       resetPreferences,
       resolvedTheme,
       setAccent,
       setDefaultView,
+      setFavToggleShortcut,
       setTheme,
       starfieldEnabled,
       theme,
@@ -399,6 +452,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       shortcutsOpen,
       openShortcuts,
       closeShortcuts,
+      recordingShortcut,
+      setRecordingShortcut,
     }),
     [
       closeCommandPalette,
@@ -408,6 +463,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       openCommandPalette,
       openSettings,
       openShortcuts,
+      recordingShortcut,
+      setRecordingShortcut,
       settingsOpen,
       shortcutsOpen,
     ],

@@ -14,6 +14,7 @@ import {
 import type { GreekApp } from '../../types/app'
 import { AppActionBar } from './AppActionBar'
 import { AppHeader } from './AppHeader'
+import { FavoriteButton } from './FavoriteButton'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 
@@ -133,14 +134,17 @@ function AppQuickSheetDialog({
             <span className="sheet-index">
               {formatOrder(app.order)} / 24 · {app.symbol} {app.lowercase}
             </span>
-            <IconButton
-              label={t.sheet.closeDetails}
-              className="sheet-close-btn"
-              onClick={handleClose}
-              ref={closeBtnRef}
-            >
-              <X size={18} />
-            </IconButton>
+            <div className="sheet-top-actions">
+              <FavoriteButton app={app} size="md" />
+              <IconButton
+                label={t.sheet.closeDetails}
+                className="sheet-close-btn"
+                onClick={handleClose}
+                ref={closeBtnRef}
+              >
+                <X size={18} />
+              </IconButton>
+            </div>
           </div>
         </div>
 

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { Star } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
 import { formatOrder, getPlatformLabel } from '../../services/appRegistry'
 import type { GreekApp } from '../../types/app'
@@ -7,6 +8,7 @@ interface AlphabetItemProps {
   app: GreekApp
   index?: number
   isWebLive?: boolean
+  isFavorite?: boolean
   onSelect: (app: GreekApp) => void
 }
 
@@ -14,6 +16,7 @@ export function AlphabetItem({
   app,
   index = 0,
   isWebLive = false,
+  isFavorite = false,
   onSelect,
 }: AlphabetItemProps) {
   const { t } = useLanguage()
@@ -31,16 +34,18 @@ export function AlphabetItem({
       style={style}
       className={`alphabet-item ${app.available ? 'is-available' : 'is-unavailable'} ${
         isWebLive ? 'is-live' : ''
-      }`}
+      } ${isFavorite ? 'is-favorite' : ''}`}
       onClick={() => onSelect(app)}
-      aria-label={`${app.name} (${app.symbol}) — ${statusLabel}`}
+      aria-label={`${app.name} (${app.symbol}) — ${statusLabel}${isFavorite ? ` · ${t.favorites.saved}` : ''}`}
     >
       <span className="tile-top">
         <span className="tile-index">{formatOrder(app.order)}</span>
-        <span
-          className={`tile-dot ${isWebLive ? 'is-live' : app.available ? 'is-ready' : ''}`}
-          aria-hidden="true"
-        />
+        <span className="tile-indicators" aria-hidden="true">
+          {isFavorite && <Star size={11} fill="currentColor" className="tile-fav-star" />}
+          <span
+            className={`tile-dot ${isWebLive ? 'is-live' : app.available ? 'is-ready' : ''}`}
+          />
+        </span>
       </span>
 
       <span className="greek-letter" aria-hidden="true">

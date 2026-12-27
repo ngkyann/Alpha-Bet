@@ -16,6 +16,7 @@ import { BrandLogo } from '../ui/BrandLogo'
 interface AlphabetOrbitProps {
   apps: readonly GreekApp[]
   liveWebIds: ReadonlySet<string>
+  favoriteIds?: ReadonlySet<string>
   query: string
   onReset: () => void
   onRecordRecent?: (appId: string) => void
@@ -40,6 +41,7 @@ function getOrbitPosition(index: number, total: number, radiusPercent: number, s
 export function AlphabetOrbit({
   apps,
   liveWebIds,
+  favoriteIds,
   query,
   onReset,
   onRecordRecent,
@@ -321,7 +323,9 @@ export function AlphabetOrbit({
                 key={app.id}
                 type="button"
                 style={style}
-                className={`orbit-node is-outer ${isSelected ? 'is-selected' : ''}`}
+                className={`orbit-node is-outer ${isSelected ? 'is-selected' : ''} ${
+                  favoriteIds?.has(app.id) ? 'is-favorite' : ''
+                }`}
                 onClick={() => handleLaunch(app)}
                 aria-label={`${app.name} (${app.symbol}) — ${t.status.comingSoon}`}
                 title={`${app.name} · ${t.status.comingSoon}`}
@@ -357,7 +361,7 @@ export function AlphabetOrbit({
                 style={style}
                 className={`orbit-node is-inner ${isWebLive ? 'is-live' : 'is-ready'} ${
                   isSelected ? 'is-selected' : ''
-                }`}
+                } ${favoriteIds?.has(app.id) ? 'is-favorite' : ''}`}
                 onClick={() => handleLaunch(app)}
                 aria-label={`${app.name} (${app.symbol}) — ${statusText}`}
                 title={`${app.name} · ${statusText}`}

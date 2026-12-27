@@ -8,6 +8,7 @@ import { AppQuickSheet } from '../components/app/AppQuickSheet'
 import { SpotlightCard } from '../components/app/SpotlightCard'
 import { PageContainer } from '../components/layout/PageContainer'
 import { AccentPicker } from '../components/ui/AccentPicker'
+import { useFavorites } from '../hooks/useFavorites'
 import { useLanguage } from '../hooks/useLanguage'
 import { useOverlay } from '../hooks/useOverlay'
 import { usePreferences } from '../hooks/usePreferences'
@@ -48,6 +49,8 @@ export function HomePage() {
   const [liveWebMap, setLiveWebMap] = useState<Record<string, WebBuildInfo>>({})
   const [probeRevision, setProbeRevision] = useState(0)
   const { recentIds, recordRecent, clearRecent } = useRecentApps()
+  const { favoriteIds } = useFavorites()
+  const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds])
   const searchInputRef = useRef<HTMLInputElement>(null)
   const debounceTimerRef = useRef<number | null>(null)
   const query = queryDraft ?? urlQuery
@@ -406,6 +409,7 @@ export function HomePage() {
             <AlphabetGrid
               apps={filteredApps}
               liveWebIds={liveWebIds}
+              favoriteIds={favoriteSet}
               query={query.trim()}
               onSelect={handleSelectApp}
               onReset={resetFilters}
@@ -414,6 +418,7 @@ export function HomePage() {
             <AlphabetOrbit
               apps={filteredApps}
               liveWebIds={liveWebIds}
+              favoriteIds={favoriteSet}
               query={query.trim()}
               onReset={resetFilters}
               onRecordRecent={recordRecent}

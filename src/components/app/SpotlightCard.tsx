@@ -5,6 +5,7 @@ import { formatOrder, getAppDescription, getPlatformLabel } from '../../services
 import type { GreekApp, WebBuildInfo } from '../../types/app'
 import { AppActionBar } from './AppActionBar'
 import { AppStatus } from './AppStatus'
+import { FavoriteButton } from './FavoriteButton'
 
 interface SpotlightCardProps {
   app: GreekApp
@@ -97,12 +98,15 @@ export function SpotlightCard({
           </div>
         </div>
 
-        <div className="spotlight-platforms" aria-label={t.labels.supportedPlatformsAria}>
-          {app.platforms.map((platform) => (
-            <span key={platform} className="platform-pill">
-              {getPlatformLabel(platform)}
-            </span>
-          ))}
+        <div className="spotlight-top-right">
+          <div className="spotlight-platforms" aria-label={t.labels.supportedPlatformsAria}>
+            {app.platforms.map((platform) => (
+              <span key={platform} className="platform-pill">
+                {getPlatformLabel(platform)}
+              </span>
+            ))}
+          </div>
+          <FavoriteButton app={app} size="sm" />
         </div>
       </div>
 

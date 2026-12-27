@@ -1,11 +1,13 @@
 import { useRef, type MouseEvent } from 'react'
-import { Settings } from 'lucide-react'
+import { Settings, Star } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
+import { useFavorites } from '../../hooks/useFavorites'
 import { useLanguage } from '../../hooks/useLanguage'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
+import { formatShortcut } from '../../services/shortcutUtils'
 import { BrandLogo } from '../ui/BrandLogo'
 
 const AURORA_TAP_COUNT = 5
@@ -13,18 +15,16 @@ const AURORA_TAP_WINDOW_MS = 2500
 
 export function Header() {
   const { t } = useLanguage()
-  const { accent, setAccent } = usePreferences()
+  const { accent, setAccent, favToggleShortcut } = usePreferences()
   const { openSettings } = useOverlay()
   const { showToast } = useToast()
+  const { favoriteIds } = useFavorites()
   const { pathname } = useLocation()
   const tapTimesRef = useRef<number[]>([])
 
-  const activeTab = pathname === '/about' ? 'about' : 'directory'
-
-  const navItems = [
-    { to: '/', label: t.nav.directory, id: 'directory' as const },
-    { to: '/about', label: t.nav.about, id: 'about' as const },
-  ] as const
+  const activeTab =
+    pathname === '/about' ? 'about' : pathname === '/favorites' ? 'favorites' : 'directory'
+  const favShortcutText = formatShortcut(favToggleShortcut)
 
   const handleBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const now = Date.now()
@@ -50,21 +50,41 @@ export function Header() {
 
         <div className="topbar-right">
           <nav
-            className="nav-links"
+            className="nav-links cols-3"
             data-active={activeTab}
             aria-label={t.nav.primaryNavLabel}
           >
             <span className="nav-slider" aria-hidden="true" />
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+            >
+              {t.nav.directory}
+            </NavLink>
+            <NavLink
+              to="/favorites"
+              className={({ isActive }) => `nav-link nav-link-fav ${isActive ? 'is-active' : ''}`}
+              aria-label={t.nav.favorites}
+              title={`${t.nav.favorites} (${favShortcutText})`}
+            >
+              <Star
+                size={13}
+                fill={favoriteIds.length > 0 ? 'currentColor' : 'none'}
+                className="nav-fav-icon"
+                aria-hidden="true"
+              />
+              <span className="nav-fav-label">{t.nav.favorites}</span>
+              {favoriteIds.length > 0 && (
+                <span className="nav-fav-count">{favoriteIds.length}</span>
+              )}
+            </NavLink>
+            <NavLink
+              to="/about"
+              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+            >
+              {t.nav.about}
+            </NavLink>
           </nav>
 
           <button

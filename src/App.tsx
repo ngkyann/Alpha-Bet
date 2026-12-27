@@ -17,8 +17,12 @@ import { useToast } from './hooks/useToast'
 import { LanguageProvider } from './i18n/LanguageProvider'
 import { PreferencesProvider } from './i18n/PreferencesProvider'
 import { HomePage } from './pages/HomePage'
+import { matchesShortcut } from './services/shortcutUtils'
 
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })))
+const FavoritesPage = lazy(() =>
+  import('./pages/FavoritesPage').then((m) => ({ default: m.FavoritesPage })),
+)
 const InstallPage = lazy(() =>
   import('./pages/InstallPage').then((m) => ({ default: m.InstallPage })),
 )
@@ -38,8 +42,8 @@ function RouteLoadingFallback() {
 }
 
 function GlobalShortcuts() {
-  const { defaultView, setDefaultView } = usePreferences()
-  const { closeCommandPalette, closeSettings, closeShortcuts } = useOverlay()
+  const { defaultView, setDefaultView, favToggleShortcut } = usePreferences()
+  const { closeCommandPalette, closeSettings, closeShortcuts, recordingShortcut } = useOverlay()
   const { t } = useLanguage()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -47,6 +51,23 @@ function GlobalShortcuts() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (recordingShortcut) return
+
+      if (matchesShortcut(event, favToggleShortcut)) {
+        event.preventDefault()
+        closeCommandPalette()
+        closeSettings()
+        closeShortcuts()
+        if (pathname === '/favorites') {
+          navigate('/')
+          showToast(t.favorites.switchedDirectory, 'info')
+        } else {
+          navigate('/favorites')
+          showToast(t.favorites.switchedFavorites, 'info')
+        }
+        return
+      }
+
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
       const key = event.key.toLowerCase()
       if (key === 'g' || key === 'o') {
@@ -75,12 +96,16 @@ function GlobalShortcuts() {
     closeSettings,
     closeShortcuts,
     defaultView,
+    favToggleShortcut,
     navigate,
     pathname,
+    recordingShortcut,
     setDefaultView,
     showToast,
     t.directoryView.switchedGrid,
     t.directoryView.switchedOrbit,
+    t.favorites.switchedDirectory,
+    t.favorites.switchedFavorites,
   ])
 
   return null
@@ -100,6 +125,7 @@ function AppShell() {
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/verify/:appId" element={<VerifyPage />} />
             <Route path="/app/:appId/install" element={<InstallPage />} />
             <Route path="/app/:appId/*" element={<WebAppPage />} />

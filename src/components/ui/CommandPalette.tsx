@@ -15,10 +15,12 @@ import {
   Search,
   Settings,
   Smartphone,
+  Star,
   Sun,
   X,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useFavorites } from '../../hooks/useFavorites'
 import { useLanguage } from '../../hooks/useLanguage'
 import { useModalDialog } from '../../hooks/useModalDialog'
 import { useOverlay } from '../../hooks/useOverlay'
@@ -29,6 +31,7 @@ import { APPS, AVAILABLE_APPS, getWebLaunchHref } from '../../services/appRegist
 import { triggerHaptic } from '../../services/haptics'
 import { recordRecentAppId } from '../../services/recentApps'
 import { normalizeSearchText } from '../../services/searchUtils'
+import { formatShortcut } from '../../services/shortcutUtils'
 
 interface CommandEntry {
   id: string
@@ -76,10 +79,12 @@ function CommandPaletteDialog({
     toggleHaptic,
     defaultView,
     setDefaultView,
+    favToggleShortcut,
     reducedMotion,
     canInstallPwa,
     promptInstallPwa,
   } = usePreferences()
+  const { isFavorite, toggleFavorite } = useFavorites()
   const { showToast } = useToast()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -141,6 +146,23 @@ function CommandPaletteDialog({
           navigate(`/verify/${app.id}`)
         },
       })
+
+      const starred = isFavorite(app.id)
+      items.push({
+        id: `fav-${app.id}`,
+        group: 'apps',
+        label: starred ? t.favorites.removeAria(app.name) : t.favorites.addAria(app.name),
+        keywords: `${app.name} ${app.id} favorite star bookmark yeu thich danh dau`,
+        active: starred,
+        Icon: Star,
+        run: () => {
+          const added = toggleFavorite(app.id)
+          showToast(
+            added ? t.favorites.addedToast(app.name) : t.favorites.removedToast(app.name),
+            'info',
+          )
+        },
+      })
     }
 
     for (const app of APPS.filter((item) => !item.available)) {
@@ -164,6 +186,15 @@ function CommandPaletteDialog({
         keywords: 'directory home danh muc trang chu apps',
         Icon: Compass,
         run: () => navigate('/'),
+      },
+      {
+        id: 'nav-favorites',
+        group: 'navigation',
+        label: t.nav.favorites,
+        meta: formatShortcut(favToggleShortcut),
+        keywords: 'favorites starred bookmarks yeu thich danh dau',
+        Icon: Star,
+        run: () => navigate('/favorites'),
       },
       {
         id: 'nav-about',
@@ -333,7 +364,7 @@ function CommandPaletteDialog({
     }
 
     return items
-  }, [accent, auroraUnlocked, canInstallPwa, defaultView, hapticEnabled, lang, navigate, openSettings, openShortcuts, promptInstallPwa, setAccent, setDefaultView, setLang, setTheme, showToast, supportsVibrate, t, theme, toggleHaptic])
+  }, [accent, auroraUnlocked, canInstallPwa, defaultView, favToggleShortcut, hapticEnabled, isFavorite, lang, navigate, openSettings, openShortcuts, promptInstallPwa, setAccent, setDefaultView, setLang, setTheme, showToast, supportsVibrate, t, theme, toggleFavorite, toggleHaptic])
 
   const filtered = useMemo(() => {
     const normalized = normalizeSearchText(query)

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/assets/images/alpha-bet-logo-192.png" alt="Alpha-Bet logo" width="96" height="96" />
   <h1>Alpha-Bet</h1>
-  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.0).</strong></p>
+  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.1).</strong></p>
   <p>
     <a href="https://alpha-bet.pages.dev">Live Hub</a>
     ·
@@ -17,7 +17,7 @@
 
 **Alpha-Bet** maps applications in the Alpha ecosystem to the 24 letters of the Greek alphabet (`Α Alpha` through `Ω Omega`). It serves simultaneously as a live web launcher for mounted builds and a unified download directory backed directly by GitHub Releases.
 
-The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.0`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
+The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.1`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
 
 ## Registered Applications
 
@@ -49,14 +49,14 @@ Alpha-Bet/
 ├── src/
 │   ├── components/
 │   │   ├── alphabet/        # Grid, Orbit, Item, and Search/Filter controls
-│   │   ├── app/             # ActionBar, Header, QuickSheet, Status, PlatformCard, QR, Sidebar
+│   │   ├── app/             # ActionBar, FavoriteButton, Header, QuickSheet, Status, PlatformCard, QR, Sidebar
 │   │   ├── layout/          # Header, Footer, PageContainer, ScrollToTop
 │   │   └── ui/              # Settings, CommandPalette, Shortcuts, Starfield, Markdown, Toast
 │   ├── data/                # Greek alphabet slots, trivia entries, and site metadata
-│   ├── hooks/               # Live probes, GitHub releases, modal dialog, recent, preferences
+│   ├── hooks/               # Live probes, GitHub releases, modal dialog, favorites, recent, preferences
 │   ├── i18n/                # Language, Preferences, Overlay contexts, and VI/EN translations
-│   ├── pages/               # Home (eager) + About, Install, Verify, WebApp, NotFound (lazy)
-│   ├── services/            # Registry, GitHub API cache, haptics, recent, scroll lock, search, share
+│   ├── pages/               # Home (eager) + Favorites, About, Install, Verify, WebApp, NotFound (lazy)
+│   ├── services/            # Registry, GitHub API cache, favorites, shortcuts, haptics, recent, scroll lock, search, share
 │   ├── styles/              # Modular CSS layers (typography, variables, themes, globals, features, extras, responsive)
 │   └── types/               # TypeScript interfaces for app and manifest models
 ├── Version                  # Single source of truth for Alpha-Bet web version
@@ -71,7 +71,8 @@ Alpha-Bet/
 - **GitHub Releases Integration**: Fetches the latest release tag, publish date, download counts, asset sizes, SHA-256 digests, split Android ABI variants, and collapsible release notes with a 15-minute `localStorage` cache and fallback to `manifest/apps.json`.
 - **Standardized Cross-Platform Actions**: Consistent `Open` / `Download` / `Info` bar across cards, Quick Sheet, and info pages (`Download` expands automatically when no web build exists). Includes URL copy, desktop QR codes for Android APKs, and mobile OS native sharing.
 - **Bilingual (`VI / EN`) & Adaptive Theme**: Full English/Vietnamese parity (verified by unit tests), `System / Light / Dark` mode with inline FOUC prevention, 4 logo-inspired accents (`Indigo`, `Sunset Gold`, `Cyan`, `Violet`), and an unlockable 5-tap logo `Aurora` mode.
-- **Effects & Preferences**: Unified **Settings** dialog (`Ctrl+,`) controlling language, theme, accent, default view, parallax Starfield background, 3D card tilt, reduced motion, optional Android haptics, update check, cache clearing, and reset defaults.
+- **Favorites & Custom Toggle Shortcut**: Star/bookmark active apps or upcoming letter slots across cards, Quick Sheet, info pages, and Command Palette; browse them in a dedicated `/favorites` tab with a live count pill and a customizable toggle shortcut (`Ctrl+B` by default, editable inside **Settings**).
+- **Effects & Preferences**: Unified **Settings** dialog (`Ctrl+,`) controlling language, theme, accent, default view, favorites shortcut recorder, parallax Starfield background, 3D card tilt, reduced motion, optional Android haptics, update check, cache clearing, and reset defaults.
 - **Performance & Accessibility**: Lazy-loaded subpage routes, separated `OverlayContext` from `PreferencesContext`, shared `useModalDialog` hook (reference-counted scroll lock, `Tab` focus trap, `Esc` dismissal), live `aria-live` toasts, route-aware `ErrorBoundary`, and mobile layouts down to `320px`.
 - **PWA Ready**: Web app manifest with home-screen shortcuts (`Open Alpha Web`, `Download Alpha APK`, `Download Theta APK`) and 1-tap install prompt support when offered by the browser.
 
@@ -80,16 +81,18 @@ Alpha-Bet/
 | Route | Component | Purpose |
 | --- | --- | --- |
 | `/` | `HomePage` | Directory (`Grid` / `Orbit`), debounced search (`?q=&filter=`), recent shortcuts, and spotlight cards |
+| `/favorites` | `FavoritesPage` | Dedicated favorites view showing bookmarked active apps, upcoming letter slots, and clear-all action |
 | `/verify/:appId` | `VerifyPage` | Application overview, web runtime probe, release notes, trivia (upcoming slots), and share link |
 | `/app/:appId/install` | `InstallPage` | Download center for `.apk` (with split ABI chips), `.msi`, SHA-256 copy, and desktop QR code |
 | `/app/:appId/` | Static / `WebAppPage` | Serves mounted web build (e.g. `public/app/alpha/`) or displays pending/unavailable status |
-| `/about` | `AboutPage` | Hub metadata (`v1.0.0`), repository link, and inline `README` / `LICENSE` viewer |
+| `/about` | `AboutPage` | Hub metadata (`v1.0.1`), repository link, and inline `README` / `LICENSE` viewer |
 | `*` | `NotFoundPage` | Localized 404 fallback |
 
 ## Keyboard Shortcuts
 
 | Shortcut | Action | Scope |
 | --- | --- | --- |
+| `Ctrl+B` / `Cmd+B` *(customizable)* | Toggle between **Directory** (`/`) and **Favorites** (`/favorites`) | Global |
 | `Ctrl+K` / `Cmd+K` | Open or toggle **Command Palette** | Global |
 | `Ctrl+/` / `Cmd+/` | Open or toggle **Shortcut Keymap** | Global |
 | `Ctrl+,` / `Cmd+,` | Open or toggle **Settings** | Global |

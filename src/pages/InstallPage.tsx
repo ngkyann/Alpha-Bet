@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUpRight, Copy, Share2 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AppHeader } from '../components/app/AppHeader'
 import { EcosystemSidebar } from '../components/app/EcosystemSidebar'
+import { FavoriteButton } from '../components/app/FavoriteButton'
 import { PlatformCard } from '../components/app/PlatformCard'
 import { ReleaseNotesCard } from '../components/app/ReleaseNotesCard'
 import { PageContainer } from '../components/layout/PageContainer'
@@ -68,14 +69,17 @@ export function InstallPage() {
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{t.actions.backToApp(app.name)}</span>
         </Link>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={handleShareOrCopy}>
-          {nativeShare ? (
-            <Share2 size={14} aria-hidden="true" />
-          ) : (
-            <Copy size={14} aria-hidden="true" />
-          )}
-          <span>{nativeShare ? t.shareNative.button : t.share.copyLink}</span>
-        </button>
+        <div className="subpage-top-actions">
+          <FavoriteButton app={app} size="sm" showLabel />
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleShareOrCopy}>
+            {nativeShare ? (
+              <Share2 size={14} aria-hidden="true" />
+            ) : (
+              <Copy size={14} aria-hidden="true" />
+            )}
+            <span>{nativeShare ? t.shareNative.button : t.share.copyLink}</span>
+          </button>
+        </div>
       </div>
 
       <div className="subpage-layout">
