@@ -93,7 +93,7 @@ export function FavoritesPage() {
   const shortcutLabel = formatShortcut(favToggleShortcut)
 
   return (
-    <PageContainer title={t.titles.favorites}>
+    <PageContainer title={t.titles.favorites} robots="noindex, follow">
       <section className="hero-panel favorites-hero">
         <div className="hero-intro">
           <span className="eyebrow">

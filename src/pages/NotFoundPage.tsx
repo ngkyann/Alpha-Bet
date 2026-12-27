@@ -8,7 +8,7 @@ export function NotFoundPage() {
   const { t } = useLanguage()
 
   return (
-    <PageContainer subpage title={t.titles.notFound}>
+    <PageContainer subpage title={t.titles.notFound} robots="noindex, nofollow">
       <div className="subpage-layout">
         <section className="panel-card message-panel">
           <span className="eyebrow">{t.notFound.eyebrow}</span>
