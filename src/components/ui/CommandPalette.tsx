@@ -31,7 +31,7 @@ import { APPS, AVAILABLE_APPS, getWebLaunchHref } from '../../services/appRegist
 import { triggerHaptic } from '../../services/haptics'
 import { recordRecentAppId } from '../../services/recentApps'
 import { normalizeSearchText } from '../../services/searchUtils'
-import { formatShortcut } from '../../services/shortcutUtils'
+import { formatShortcut, getPrimaryModLabel } from '../../services/shortcutUtils'
 
 interface CommandEntry {
   id: string
@@ -90,6 +90,7 @@ function CommandPaletteDialog({
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const supportsVibrate =
     typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
   const { closing, dialogRef, requestClose } = useModalDialog({
@@ -209,7 +210,7 @@ function CommandPaletteDialog({
         id: 'open-settings',
         group: 'navigation',
         label: t.settings.button,
-        meta: 'Ctrl+,',
+        meta: `${getPrimaryModLabel()}+,`,
         keywords: 'settings preferences cai dat tuy chinh theme language',
         Icon: Settings,
         run: () => openSettings(),
@@ -218,7 +219,7 @@ function CommandPaletteDialog({
         id: 'open-shortcuts',
         group: 'navigation',
         label: t.shortcuts.items.keymap,
-        meta: 'Ctrl+/',
+        meta: `${getPrimaryModLabel()}+/`,
         keywords: 'shortcuts keymap phim tat help keyboard',
         Icon: Keyboard,
         run: () => openShortcuts(),
@@ -227,7 +228,7 @@ function CommandPaletteDialog({
         id: 'view-grid',
         group: 'navigation',
         label: t.shortcuts.items.gridView,
-        meta: 'Ctrl+G',
+        meta: `${getPrimaryModLabel()}+G`,
         keywords: 'grid view luoi directory',
         active: defaultView === 'grid',
         Icon: LayoutGrid,
@@ -241,7 +242,7 @@ function CommandPaletteDialog({
         id: 'view-orbit',
         group: 'navigation',
         label: t.shortcuts.items.orbitView,
-        meta: 'Ctrl+O',
+        meta: `${getPrimaryModLabel()}+O`,
         keywords: 'orbit view quy dao xoay directory',
         active: defaultView === 'orbit',
         Icon: Orbit,
@@ -399,6 +400,10 @@ function CommandPaletteDialog({
           filtered.length === 0 ? 0 : (idx - 1 + filtered.length) % filtered.length,
         )
       } else if (event.key === 'Enter' && filtered[safeIndex]) {
+        const active = document.activeElement
+        if (active instanceof HTMLButtonElement && !active.classList.contains('cmd-item')) {
+          return
+        }
         event.preventDefault()
         executeEntry(filtered[safeIndex])
       }
@@ -407,6 +412,13 @@ function CommandPaletteDialog({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [executeEntry, filtered, safeIndex])
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const selected = list.querySelector<HTMLElement>('.cmd-item.is-selected')
+    selected?.scrollIntoView({ block: 'nearest' })
+  }, [safeIndex, filtered.length])
 
   const groups: Array<{ id: CommandEntry['group']; title: string }> = [
     { id: 'apps', title: t.command.groups.apps },
@@ -456,7 +468,7 @@ function CommandPaletteDialog({
           </button>
         </div>
 
-        <div className="cmd-list" role="listbox">
+        <div ref={listRef} className="cmd-list" role="listbox">
           {filtered.length === 0 ? (
             <p className="cmd-empty">{t.command.empty}</p>
           ) : (

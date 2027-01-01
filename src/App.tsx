@@ -41,6 +41,16 @@ function RouteLoadingFallback() {
   )
 }
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    target.isContentEditable
+  )
+}
+
 function GlobalShortcuts() {
   const { defaultView, setDefaultView, favToggleShortcut } = usePreferences()
   const { closeCommandPalette, closeSettings, closeShortcuts, recordingShortcut } = useOverlay()
@@ -51,7 +61,7 @@ function GlobalShortcuts() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (recordingShortcut) return
+      if (recordingShortcut || isEditableTarget(event.target)) return
 
       if (matchesShortcut(event, favToggleShortcut)) {
         event.preventDefault()

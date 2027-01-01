@@ -10,6 +10,7 @@ import { PageContainer } from '../components/layout/PageContainer'
 import { AccentPicker } from '../components/ui/AccentPicker'
 import { useFavorites } from '../hooks/useFavorites'
 import { useLanguage } from '../hooks/useLanguage'
+import { useLiveWebMap } from '../hooks/useLiveWebMap'
 import { useOverlay } from '../hooks/useOverlay'
 import { usePreferences } from '../hooks/usePreferences'
 import { useRecentApps } from '../hooks/useRecentApps'
@@ -18,12 +19,10 @@ import {
   AVAILABLE_APPS,
   formatOrder,
   getPlatformLabel,
-  probeWebApp,
-  subscribeProbeUpdates,
 } from '../services/appRegistry'
 import { triggerHaptic } from '../services/haptics'
 import { normalizeSearchText } from '../services/searchUtils'
-import type { DirectoryFilter, GreekApp, WebBuildInfo } from '../types/app'
+import type { DirectoryFilter, GreekApp } from '../types/app'
 
 type DirectoryView = 'grid' | 'orbit'
 
@@ -46,14 +45,18 @@ export function HomePage() {
   const [queryDraft, setQueryDraft] = useState<string | null>(null)
   const [inputFocused, setInputFocused] = useState(false)
   const [selectedApp, setSelectedApp] = useState<GreekApp | null>(null)
-  const [liveWebMap, setLiveWebMap] = useState<Record<string, WebBuildInfo>>({})
-  const [probeRevision, setProbeRevision] = useState(0)
+  const liveWebMap = useLiveWebMap(AVAILABLE_APPS)
   const { recentIds, recordRecent, clearRecent } = useRecentApps()
   const { favoriteIds } = useFavorites()
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds])
   const searchInputRef = useRef<HTMLInputElement>(null)
   const debounceTimerRef = useRef<number | null>(null)
+  const activeFilterRef = useRef<DirectoryFilter>(activeFilter)
   const query = queryDraft ?? urlQuery
+
+  useEffect(() => {
+    activeFilterRef.current = activeFilter
+  }, [activeFilter])
 
   useEffect(() => {
     return () => {
@@ -61,12 +64,6 @@ export function HomePage() {
         window.clearTimeout(debounceTimerRef.current)
       }
     }
-  }, [])
-
-  useEffect(() => {
-    return subscribeProbeUpdates(() => {
-      setProbeRevision((count) => count + 1)
-    })
   }, [])
 
   const updateSearchParams = (nextQuery: string, nextFilter: DirectoryFilter) => {
@@ -83,7 +80,7 @@ export function HomePage() {
     }
     debounceTimerRef.current = window.setTimeout(() => {
       debounceTimerRef.current = null
-      updateSearchParams(nextQuery, activeFilter)
+      updateSearchParams(nextQuery, activeFilterRef.current)
       setQueryDraft(null)
     }, 120)
   }
@@ -93,6 +90,7 @@ export function HomePage() {
       window.clearTimeout(debounceTimerRef.current)
       debounceTimerRef.current = null
     }
+    activeFilterRef.current = nextFilter
     updateSearchParams(query, nextFilter)
     setQueryDraft(null)
   }
@@ -101,27 +99,6 @@ export function HomePage() {
     if (next === viewMode) return
     setDefaultView(next)
   }
-
-  useEffect(() => {
-    let cancelled = false
-    Promise.all(
-      AVAILABLE_APPS.map(async (app) => {
-        const info = await probeWebApp(app)
-        return [app.id, info] as const
-      }),
-    ).then((entries) => {
-      if (cancelled) return
-      const next: Record<string, WebBuildInfo> = {}
-      for (const [id, info] of entries) {
-        next[id] = info
-      }
-      setLiveWebMap(next)
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [probeRevision])
 
   // "/" focuses inline search; Ctrl+K / Cmd+K is handled globally by PreferencesProvider.
   useEffect(() => {

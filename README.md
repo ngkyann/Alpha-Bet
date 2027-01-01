@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/assets/images/alpha-bet-logo-192.png" alt="Alpha-Bet logo" width="96" height="96" />
   <h1>Alpha-Bet</h1>
-  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.1).</strong></p>
+  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.2).</strong></p>
   <p>
     <a href="https://alpha-bet.pages.dev">Live Hub</a>
     ·
@@ -17,13 +17,13 @@
 
 **Alpha-Bet** maps applications in the Alpha ecosystem to the 24 letters of the Greek alphabet (`Α Alpha` through `Ω Omega`). It serves simultaneously as a live web launcher for mounted builds and a unified download directory backed directly by GitHub Releases.
 
-The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.1`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
+The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.2`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
 
 ## Registered Applications
 
 | Order | Letter | App | Version | Platforms | Repository |
 | --- | --- | --- | --- | --- | --- |
-| `01` | `Α` | **Alpha** | `1.2.1` | Web (`/app/alpha/`), Android (`.apk` + ABI variants), Windows (`.msi`) | [ngkyann/Alpha](https://github.com/ngkyann/Alpha) |
+| `01` | `Α` | **Alpha** | `2.0.0` | Web (`/app/alpha/`), Android (`.apk` + ABI variants), Windows (`.msi`) | [ngkyann/Alpha](https://github.com/ngkyann/Alpha) |
 | `08` | `Θ` | **Theta** | `1.0.0` | Android only (`.apk`) | [ngkyann/Theta](https://github.com/ngkyann/Theta) |
 
 All remaining slots (`Β`–`Ω`) are reserved for upcoming ecosystem applications.
@@ -85,7 +85,7 @@ Alpha-Bet/
 | `/verify/:appId` | `VerifyPage` | Application overview, web runtime probe, release notes, trivia (upcoming slots), and share link |
 | `/app/:appId/install` | `InstallPage` | Download center for `.apk` (with split ABI chips), `.msi`, SHA-256 copy, and desktop QR code |
 | `/app/:appId/` | Static / `WebAppPage` | Serves mounted web build (e.g. `public/app/alpha/`) or displays pending/unavailable status |
-| `/about` | `AboutPage` | Hub metadata (`v1.0.1`), repository link, and inline `README` / `LICENSE` viewer |
+| `/about` | `AboutPage` | Hub metadata (`v1.0.2`), repository link, and inline `README` / `LICENSE` viewer |
 | `*` | `NotFoundPage` | Localized 404 fallback |
 
 ## Keyboard Shortcuts
@@ -110,14 +110,14 @@ Active applications, repositories, web flags, and GitHub Release asset URLs are 
 {
   "alpha": {
     "name": "Alpha",
-    "version": "1.2.1",
+    "version": "2.0.0",
     "repository": "https://github.com/ngkyann/Alpha",
     "web": true,
     "downloads": {
-      "android": "https://github.com/ngkyann/Alpha/releases/download/v1.2.1/app-arm64-v8a-release.apk",
-      "windows": "https://github.com/ngkyann/Alpha/releases/download/v1.2.1/alpha-windows-v1.2.1.msi"
+      "android": "https://github.com/ngkyann/Alpha/releases/download/v2.0.0/alpha-android-arm64-v8a.apk",
+      "windows": "https://github.com/ngkyann/Alpha/releases/download/v2.0.0/alpha-windows-x86_64.msi"
     },
-    "webTag": "v1.2.1"
+    "webTag": "v2.0.0"
   },
   "theta": {
     "name": "Theta",

@@ -1,48 +1,37 @@
 import { useMemo } from 'react'
-import { ArrowLeft, CheckCircle2, Clock, Copy, ExternalLink, Share2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Clock, ExternalLink } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AppActionBar } from '../components/app/AppActionBar'
 import { AppHeader } from '../components/app/AppHeader'
 import { EcosystemSidebar } from '../components/app/EcosystemSidebar'
 import { FavoriteButton } from '../components/app/FavoriteButton'
 import { ReleaseNotesCard } from '../components/app/ReleaseNotesCard'
+import { ShareActionButton } from '../components/app/ShareActionButton'
 import { PageContainer } from '../components/layout/PageContainer'
 import { Button } from '../components/ui/Button'
 import { GREEK_TRIVIA } from '../data/greekTrivia'
 import { useWebBuildInfo } from '../hooks/useAppLiveInfo'
 import { useGitHubRelease } from '../hooks/useGitHubRelease'
 import { useLanguage } from '../hooks/useLanguage'
-import { useToast } from '../hooks/useToast'
 import {
   detectDeviceContext,
   getAppById,
+  getAppDescription,
   getPlatformLabel,
   getRecommendedTarget,
 } from '../services/appRegistry'
-import { canUseNativeShare, shareOrCopy } from '../services/shareUtils'
 
 export function VerifyPage() {
   const { appId = '' } = useParams()
   const { t, lang } = useLanguage()
-  const { showToast } = useToast()
   const app = getAppById(appId)
   const webInfo = useWebBuildInfo(app)
   const { release, loading: releaseLoading } = useGitHubRelease(app?.available ? app.repository : undefined)
   const device = useMemo(() => detectDeviceContext(), [])
-  const nativeShare = canUseNativeShare()
-
-  const handleShareOrCopy = async () => {
-    const outcome = await shareOrCopy({
-      title: app ? `${app.name} — Alpha-Bet` : 'Alpha-Bet',
-      url: window.location.href,
-    })
-    if (outcome === 'copied') showToast(t.share.copiedLink, 'success')
-    else if (outcome === 'failed') showToast(t.share.copyFailed, 'error')
-  }
 
   if (!app) {
     return (
-      <PageContainer subpage title={t.titles.appNotFound}>
+      <PageContainer subpage title={t.titles.appNotFound} robots="noindex, nofollow">
         <Link to="/" className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{t.actions.backToDirectory}</span>
@@ -109,7 +98,11 @@ export function VerifyPage() {
   const displayVersion = release?.version ?? webInfo?.version ?? app.version ?? '1.0.0'
 
   return (
-    <PageContainer subpage title={t.titles.verify(app.name)}>
+    <PageContainer
+      subpage
+      title={t.titles.verify(app.name)}
+      description={`${app.name} — ${getAppDescription(app, t)}`}
+    >
       <div className="subpage-top-row">
         <Link to="/" className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -117,14 +110,7 @@ export function VerifyPage() {
         </Link>
         <div className="subpage-top-actions">
           <FavoriteButton app={app} size="sm" showLabel />
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleShareOrCopy}>
-            {nativeShare ? (
-              <Share2 size={14} aria-hidden="true" />
-            ) : (
-              <Copy size={14} aria-hidden="true" />
-            )}
-            <span>{nativeShare ? t.shareNative.button : t.share.copyLink}</span>
-          </button>
+          <ShareActionButton title={`${app.name} — Alpha-Bet`} />
         </div>
       </div>
 

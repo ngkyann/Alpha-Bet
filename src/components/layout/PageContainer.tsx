@@ -2,8 +2,12 @@ import { useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
 
+const DEFAULT_DESCRIPTION =
+  'Alpha-Bet — central hub for discovering, opening, and downloading applications in the Alpha ecosystem.'
+
 interface PageContainerProps {
   title?: string
+  description?: string
   robots?: string
   subpage?: boolean
   className?: string
@@ -22,6 +26,7 @@ function setMetaContent(selector: string, attribute: 'property' | 'name', key: s
 
 export function PageContainer({
   title,
+  description,
   robots,
   subpage = false,
   className = '',
@@ -48,13 +53,18 @@ export function PageContainer({
       setMetaContent('meta[name="twitter:title"]', 'name', 'twitter:title', title)
     }
 
+    const metaDesc = description ?? DEFAULT_DESCRIPTION
+    setMetaContent('meta[name="description"]', 'name', 'description', metaDesc)
+    setMetaContent('meta[property="og:description"]', 'property', 'og:description', metaDesc)
+    setMetaContent('meta[name="twitter:description"]', 'name', 'twitter:description', metaDesc)
+
     const robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
     if (robots) {
       setMetaContent('meta[name="robots"]', 'name', 'robots', robots)
     } else if (robotsMeta) {
       robotsMeta.remove()
     }
-  }, [pathname, robots, title])
+  }, [description, pathname, robots, title])
 
   const classes = ['container', 'page-enter', subpage ? 'subpage-container' : '', className]
     .filter(Boolean)

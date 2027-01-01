@@ -22,20 +22,27 @@ export function SpotlightCard({
   webInfo,
   onRecordRecent,
 }: SpotlightCardProps) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const { tiltEnabled, reducedMotion } = usePreferences()
   const cardRef = useRef<HTMLElement>(null)
+  const rectRef = useRef<DOMRect | null>(null)
   const isWebLive = webInfo?.status === 'live'
-  const description = webInfo?.description ?? getAppDescription(app, t)
+  const description = (lang === 'en' ? webInfo?.description : undefined) ?? getAppDescription(app, t)
 
   useEffect(() => {
     if (tiltEnabled && !reducedMotion) return
     const el = cardRef.current
     if (!el) return
+    rectRef.current = null
     el.style.setProperty('--tilt-x', '0deg')
     el.style.setProperty('--tilt-y', '0deg')
     el.dataset.tilting = 'false'
   }, [reducedMotion, tiltEnabled])
+
+  const handlePointerEnter = (event: PointerEvent<HTMLElement>) => {
+    if (!tiltEnabled || reducedMotion || event.pointerType !== 'mouse') return
+    rectRef.current = cardRef.current?.getBoundingClientRect() ?? null
+  }
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (!tiltEnabled || reducedMotion || event.pointerType !== 'mouse') return
@@ -43,11 +50,12 @@ export function SpotlightCard({
     const el = cardRef.current
     if (!el) return
 
-    const rect = el.getBoundingClientRect()
+    const rect = rectRef.current ?? el.getBoundingClientRect()
+    rectRef.current = rect
     const x = event.clientX - rect.left
     const y = event.clientY - rect.top
-    const px = x / rect.width
-    const py = y / rect.height
+    const px = x / Math.max(rect.width, 1)
+    const py = y / Math.max(rect.height, 1)
 
     const tiltY = (px - 0.5) * 2 * MAX_TILT_DEG
     const tiltX = (0.5 - py) * 2 * MAX_TILT_DEG
@@ -60,6 +68,7 @@ export function SpotlightCard({
   }
 
   const handlePointerLeave = () => {
+    rectRef.current = null
     const el = cardRef.current
     if (!el) return
     el.style.setProperty('--tilt-x', '0deg')
@@ -72,6 +81,7 @@ export function SpotlightCard({
       ref={cardRef}
       style={{ '--item-index': index } as CSSProperties}
       className={`spotlight-card tilt-card ${isWebLive ? 'is-live' : ''}`}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >

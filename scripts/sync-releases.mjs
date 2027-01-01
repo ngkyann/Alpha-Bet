@@ -2,12 +2,16 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
 const MANIFEST_PATH = path.join(ROOT_DIR, 'manifest', 'apps.json')
 const PUBLIC_APP_DIR = path.join(ROOT_DIR, 'public', 'app')
+const API_TIMEOUT_MS = 15_000
+const DOWNLOAD_TIMEOUT_MS = 120_000
 
 export function parseTargetApp(argv) {
   const idx = argv.indexOf('--app')
@@ -146,6 +150,7 @@ async function fetchLatestRelease(repo) {
 
   const res = await fetch(`https://api.github.com/repos/${repo.owner}/${repo.repo}/releases/latest`, {
     headers,
+    signal: AbortSignal.timeout(API_TIMEOUT_MS),
   })
   if (!res.ok) {
     throw new Error(`GitHub API ${res.status} for ${repo.owner}/${repo.repo}`)
@@ -164,12 +169,18 @@ async function downloadFile(url, destPath) {
       // Skip Authorization header on malformed URLs.
     }
   }
-  const res = await fetch(url, { headers, redirect: 'follow' })
+  const res = await fetch(url, {
+    headers,
+    redirect: 'follow',
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+  })
   if (!res.ok) {
     throw new Error(`Download failed (${res.status}): ${url}`)
   }
-  const buffer = Buffer.from(await res.arrayBuffer())
-  fs.writeFileSync(destPath, buffer)
+  if (!res.body) {
+    throw new Error(`Empty response body while downloading: ${url}`)
+  }
+  await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(destPath))
 }
 
 export function ensureBaseHrefHtml(html, appId) {
@@ -306,6 +317,9 @@ async function main() {
     }
     if (versionChanged && !windowsAsset && prevWindows) {
       console.warn(`  ⚠ No Windows asset found in ${release.tag_name} (was configured on v${entry.version})`)
+    }
+    if (versionChanged && entry.web && !webAsset) {
+      console.warn(`  ⚠ No web ZIP asset found in ${release.tag_name} (keeping existing /app/${appId}/ build)`)
     }
 
     const androidChanged = prevAndroid !== nextAndroid

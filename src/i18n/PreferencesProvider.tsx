@@ -358,11 +358,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const promptEvent = deferredInstallRef.current
     if (!promptEvent) return
     triggerHaptic(10)
-    await promptEvent.prompt()
-    const choice = await promptEvent.userChoice
-    if (choice.outcome === 'accepted') {
-      deferredInstallRef.current = null
-      setCanInstallPwa(false)
+    deferredInstallRef.current = null
+    setCanInstallPwa(false)
+    try {
+      await promptEvent.prompt()
+      await promptEvent.userChoice
+    } catch {
+      // Browser may reject if prompt was already consumed or dismissed.
     }
   }, [])
 

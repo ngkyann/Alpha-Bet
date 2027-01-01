@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowLeft, Star, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AlphabetGrid } from '../components/alphabet/AlphabetGrid'
@@ -8,19 +8,14 @@ import { PageContainer } from '../components/layout/PageContainer'
 import { Button } from '../components/ui/Button'
 import { useFavorites } from '../hooks/useFavorites'
 import { useLanguage } from '../hooks/useLanguage'
+import { useLiveWebMap } from '../hooks/useLiveWebMap'
 import { usePreferences } from '../hooks/usePreferences'
 import { useRecentApps } from '../hooks/useRecentApps'
 import { useToast } from '../hooks/useToast'
-import {
-  APPS,
-  AVAILABLE_APPS,
-  formatOrder,
-  probeWebApp,
-  subscribeProbeUpdates,
-} from '../services/appRegistry'
+import { APPS, formatOrder } from '../services/appRegistry'
 import { triggerHaptic } from '../services/haptics'
 import { formatShortcut } from '../services/shortcutUtils'
-import type { GreekApp, WebBuildInfo } from '../types/app'
+import type { GreekApp } from '../types/app'
 
 export function FavoritesPage() {
   const { t } = useLanguage()
@@ -29,45 +24,8 @@ export function FavoritesPage() {
   const { favoriteIds, clearFavorites } = useFavorites()
   const { recordRecent } = useRecentApps()
   const [selectedApp, setSelectedApp] = useState<GreekApp | null>(null)
-  const [liveWebMap, setLiveWebMap] = useState<Record<string, WebBuildInfo>>({})
-  const [probeRevision, setProbeRevision] = useState(0)
-
-  useEffect(() => {
-    return subscribeProbeUpdates(() => {
-      setProbeRevision((count) => count + 1)
-    })
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    Promise.all(
-      AVAILABLE_APPS.map(async (app) => {
-        const info = await probeWebApp(app)
-        return [app.id, info] as const
-      }),
-    ).then((entries) => {
-      if (cancelled) return
-      const next: Record<string, WebBuildInfo> = {}
-      for (const [id, info] of entries) {
-        next[id] = info
-      }
-      setLiveWebMap(next)
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [probeRevision])
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds])
-
-  const liveWebIds = useMemo(() => {
-    const ids = new Set<string>()
-    for (const [id, info] of Object.entries(liveWebMap)) {
-      if (info.status === 'live') ids.add(id)
-    }
-    return ids
-  }, [liveWebMap])
 
   const favoriteApps = useMemo(() => {
     return favoriteIds
@@ -83,6 +41,19 @@ export function FavoritesPage() {
     () => favoriteApps.filter((app) => !app.available),
     [favoriteApps],
   )
+  const activeWebFavorites = useMemo(
+    () => activeFavorites.filter((app) => app.platforms.includes('web')),
+    [activeFavorites],
+  )
+  const liveWebMap = useLiveWebMap(activeWebFavorites)
+
+  const liveWebIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const [id, info] of Object.entries(liveWebMap)) {
+      if (info.status === 'live') ids.add(id)
+    }
+    return ids
+  }, [liveWebMap])
 
   const handleClearAll = () => {
     triggerHaptic(8)

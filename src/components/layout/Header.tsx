@@ -7,7 +7,7 @@ import { useLanguage } from '../../hooks/useLanguage'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
-import { formatShortcut } from '../../services/shortcutUtils'
+import { formatShortcut, getPrimaryModLabel } from '../../services/shortcutUtils'
 import { BrandLogo } from '../ui/BrandLogo'
 
 const AURORA_TAP_COUNT = 5
@@ -92,7 +92,7 @@ export function Header() {
             className="settings-trigger-btn"
             onClick={openSettings}
             aria-label={t.settings.dialogLabel}
-            title={`${t.settings.button} (Ctrl+,)`}
+            title={`${t.settings.button} (${getPrimaryModLabel()}+,)`}
           >
             <Settings size={16} aria-hidden="true" />
             <span className="settings-trigger-label">{t.settings.button}</span>

@@ -1,5 +1,6 @@
 const FAVORITES_KEY = 'alpha-bet-favorites'
 const listeners = new Set<(ids: string[]) => void>()
+let storageListenerAttached = false
 
 function emitFavorites(ids: string[]): void {
   for (const listener of listeners) {
@@ -7,10 +8,29 @@ function emitFavorites(ids: string[]): void {
   }
 }
 
+function handleStorageEvent(event: StorageEvent): void {
+  if (event.key === FAVORITES_KEY || event.key === null) {
+    emitFavorites(readFavoriteIds())
+  }
+}
+
 export function subscribeFavorites(listener: (ids: string[]) => void): () => void {
   listeners.add(listener)
+  if (!storageListenerAttached && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', handleStorageEvent)
+    storageListenerAttached = true
+  }
   return () => {
     listeners.delete(listener)
+    if (
+      listeners.size === 0 &&
+      storageListenerAttached &&
+      typeof window !== 'undefined' &&
+      typeof window.removeEventListener === 'function'
+    ) {
+      window.removeEventListener('storage', handleStorageEvent)
+      storageListenerAttached = false
+    }
   }
 }
 

@@ -1,43 +1,31 @@
 import { useMemo } from 'react'
-import { ArrowLeft, ArrowUpRight, Copy, Share2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AppHeader } from '../components/app/AppHeader'
 import { EcosystemSidebar } from '../components/app/EcosystemSidebar'
 import { FavoriteButton } from '../components/app/FavoriteButton'
 import { PlatformCard } from '../components/app/PlatformCard'
 import { ReleaseNotesCard } from '../components/app/ReleaseNotesCard'
+import { ShareActionButton } from '../components/app/ShareActionButton'
 import { PageContainer } from '../components/layout/PageContainer'
 import { Button } from '../components/ui/Button'
 import { useWebBuildInfo } from '../hooks/useAppLiveInfo'
 import { useGitHubRelease } from '../hooks/useGitHubRelease'
 import { useLanguage } from '../hooks/useLanguage'
-import { useToast } from '../hooks/useToast'
 import { detectDeviceContext, getAppById, getWebLaunchHref } from '../services/appRegistry'
-import { canUseNativeShare, shareOrCopy } from '../services/shareUtils'
 import type { DownloadPlatform } from '../types/app'
 
 export function InstallPage() {
   const { appId = '' } = useParams()
   const { t } = useLanguage()
-  const { showToast } = useToast()
   const app = getAppById(appId)
   const webInfo = useWebBuildInfo(app)
   const { release, loading: releaseLoading } = useGitHubRelease(app?.available ? app.repository : undefined)
   const device = useMemo(() => detectDeviceContext(), [])
-  const nativeShare = canUseNativeShare()
-
-  const handleShareOrCopy = async () => {
-    const outcome = await shareOrCopy({
-      title: app ? `${app.name} — Alpha-Bet` : 'Alpha-Bet',
-      url: window.location.href,
-    })
-    if (outcome === 'copied') showToast(t.share.copiedLink, 'success')
-    else if (outcome === 'failed') showToast(t.share.copyFailed, 'error')
-  }
 
   if (!app || !app.available) {
     return (
-      <PageContainer subpage title={t.titles.downloadsUnavailable}>
+      <PageContainer subpage title={t.titles.downloadsUnavailable} robots="noindex, nofollow">
         <Link to="/" className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{t.actions.backToDirectory}</span>
@@ -63,7 +51,11 @@ export function InstallPage() {
   const displayVersion = release?.version ?? webInfo?.version ?? app.version ?? '1.0.0'
 
   return (
-    <PageContainer subpage title={t.titles.install(app.name)}>
+    <PageContainer
+      subpage
+      title={t.titles.install(app.name)}
+      description={`${app.name} — ${t.install.subtitle(displayVersion)}`}
+    >
       <div className="subpage-top-row">
         <Link to={`/verify/${app.id}`} className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -71,14 +63,7 @@ export function InstallPage() {
         </Link>
         <div className="subpage-top-actions">
           <FavoriteButton app={app} size="sm" showLabel />
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleShareOrCopy}>
-            {nativeShare ? (
-              <Share2 size={14} aria-hidden="true" />
-            ) : (
-              <Copy size={14} aria-hidden="true" />
-            )}
-            <span>{nativeShare ? t.shareNative.button : t.share.copyLink}</span>
-          </button>
+          <ShareActionButton title={`${app.name} — Alpha-Bet`} />
         </div>
       </div>
 

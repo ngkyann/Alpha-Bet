@@ -18,10 +18,10 @@ export function AppHeader({
   webInfo,
   compact = false,
 }: AppHeaderProps) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const version = webInfo?.version ?? app.version
   const resolvedSubtitle =
-    webInfo?.description ??
+    (lang === 'en' ? webInfo?.description : undefined) ??
     subtitle ??
     (app.available
       ? app.platforms.length === 1 && app.platforms[0] === 'android'

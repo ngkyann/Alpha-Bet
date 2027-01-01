@@ -58,6 +58,7 @@ export function AlphabetOrbit({
   const timerRef = useRef<number | null>(null)
   const clickResetTimerRef = useRef<number | null>(null)
   const dragListenersCleanupRef = useRef<(() => void) | null>(null)
+  const activePointerIdRef = useRef<number | null>(null)
 
   const stateRef = useRef({
     outerAngle: 0,
@@ -88,6 +89,7 @@ export function AlphabetOrbit({
   }, [])
 
   // Drives continuous orbit rotation, drag inertia, and warp acceleration via GPU transforms.
+  // Scopes counter-rotation CSS variables directly to each layer and pauses when tab is hidden.
   useEffect(() => {
     const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
     let rafId = 0
@@ -95,15 +97,15 @@ export function AlphabetOrbit({
 
     const applyAngles = () => {
       const s = stateRef.current
-      if (stageRef.current) {
-        stageRef.current.style.setProperty('--outer-angle', `${s.outerAngle.toFixed(2)}deg`)
-        stageRef.current.style.setProperty('--inner-angle', `${s.innerAngle.toFixed(2)}deg`)
-      }
       if (outerLayerRef.current) {
-        outerLayerRef.current.style.transform = `rotate(${s.outerAngle.toFixed(2)}deg)`
+        const outerStr = `${s.outerAngle.toFixed(2)}deg`
+        outerLayerRef.current.style.setProperty('--outer-angle', outerStr)
+        outerLayerRef.current.style.transform = `rotate(${outerStr})`
       }
       if (innerLayerRef.current) {
-        innerLayerRef.current.style.transform = `rotate(${s.innerAngle.toFixed(2)}deg)`
+        const innerStr = `${s.innerAngle.toFixed(2)}deg`
+        innerLayerRef.current.style.setProperty('--inner-angle', innerStr)
+        innerLayerRef.current.style.transform = `rotate(${innerStr})`
       }
       if (innerRingRef.current) {
         innerRingRef.current.style.transform = `translate(-50%, -50%) rotate(${s.ringAngle.toFixed(2)}deg)`
@@ -129,20 +131,24 @@ export function AlphabetOrbit({
       }
 
       applyAngles()
-      rafId = window.requestAnimationFrame(tick)
+      if (!document.hidden) {
+        rafId = window.requestAnimationFrame(tick)
+      }
     }
 
     const syncLoop = () => {
       window.cancelAnimationFrame(rafId)
-      if (prefReducedMotion || motionMedia.matches) return
+      if (prefReducedMotion || motionMedia.matches || document.hidden) return
       prevTime = performance.now()
       rafId = window.requestAnimationFrame(tick)
     }
 
     syncLoop()
+    document.addEventListener('visibilitychange', syncLoop)
     motionMedia.addEventListener('change', syncLoop)
     return () => {
       window.cancelAnimationFrame(rafId)
+      document.removeEventListener('visibilitychange', syncLoop)
       motionMedia.removeEventListener('change', syncLoop)
     }
   }, [prefReducedMotion])
@@ -192,6 +198,7 @@ export function AlphabetOrbit({
     const s = stateRef.current
     if (!s.dragging) return
     s.dragging = false
+    activePointerIdRef.current = null
     dragListenersCleanupRef.current?.()
     dragListenersCleanupRef.current = null
 
@@ -208,9 +215,13 @@ export function AlphabetOrbit({
 
   const handleStagePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('.orbit-core')) return
+    if (event.button !== 0 && event.pointerType === 'mouse') return
+    if (prefReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (activePointerIdRef.current !== null) return
     dragListenersCleanupRef.current?.()
 
     const s = stateRef.current
+    activePointerIdRef.current = event.pointerId
     s.dragging = true
     s.movedDistance = 0
     s.suppressClick = false
@@ -221,9 +232,11 @@ export function AlphabetOrbit({
     s.dragVelocity = 0
 
     const onWindowMove = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== activePointerIdRef.current) return
       updateDrag(moveEvent.clientX, moveEvent.clientY)
     }
-    const onWindowEnd = () => {
+    const onWindowEnd = (endEvent: PointerEvent) => {
+      if (endEvent.pointerId !== activePointerIdRef.current) return
       endDrag()
     }
     window.addEventListener('pointermove', onWindowMove)
@@ -236,7 +249,9 @@ export function AlphabetOrbit({
     }
   }
 
-  const handleWarpStart = () => {
+  const handleWarpStart = (event?: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event && event.button !== 0 && event.pointerType === 'mouse') return
+    if (prefReducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     stateRef.current.warping = true
     setIsWarping(true)
     triggerHaptic(10)
@@ -302,6 +317,17 @@ export function AlphabetOrbit({
           onPointerUp={handleWarpEnd}
           onPointerCancel={handleWarpEnd}
           onPointerLeave={handleWarpEnd}
+          onKeyDown={(e) => {
+            if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+              handleWarpStart()
+            }
+          }}
+          onKeyUp={(e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+              handleWarpEnd()
+            }
+          }}
+          onBlur={handleWarpEnd}
           aria-label={t.directoryView.orbitCenterLabel}
         >
           <span className="orbit-core-glow" aria-hidden="true" />

@@ -38,8 +38,16 @@ interface RawGitHubRelease {
 
 const CACHE_PREFIX = 'alpha-bet-gh-release:'
 const CACHE_TTL_MS = 15 * 60 * 1000
+const RELEASE_FETCH_TIMEOUT_MS = 10_000
 const memoryCache = new Map<string, { token: symbol; promise: Promise<GitHubReleaseInfo | null> }>()
 const releaseListeners = new Set<() => void>()
+
+function createTimeoutSignal(timeoutMs: number): AbortSignal | undefined {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(timeoutMs)
+  }
+  return undefined
+}
 
 export function subscribeReleaseUpdates(listener: () => void): () => void {
   releaseListeners.add(listener)
@@ -97,7 +105,10 @@ export function clearReleaseCache(): void {
   notifyReleaseUpdates()
 }
 
-function readCachedRelease(cacheKey: string): GitHubReleaseInfo | null {
+function readCachedRelease(
+  cacheKey: string,
+  options?: { allowStale?: boolean },
+): GitHubReleaseInfo | null {
   try {
     const raw = localStorage.getItem(cacheKey)
     if (!raw) return null
@@ -111,7 +122,7 @@ function readCachedRelease(cacheKey: string): GitHubReleaseInfo | null {
     ) {
       return null
     }
-    if (Date.now() - parsed.fetchedAt > CACHE_TTL_MS) return null
+    if (!options?.allowStale && Date.now() - parsed.fetchedAt > CACHE_TTL_MS) return null
     return parsed as GitHubReleaseInfo
   } catch {
     return null
@@ -168,8 +179,8 @@ export function mapRawGitHubRelease(raw: RawGitHubRelease, fetchedAt = Date.now(
 }
 
 /**
- * Fetches latest GitHub Release metadata with a 15-minute localStorage cache
- * and safe `null` fallback on rate limits or network failures.
+ * Fetches latest GitHub Release metadata with a 15-minute localStorage cache,
+ * request timeout, and stale-cache fallback on rate limits or network failures.
  */
 export function fetchLatestGitHubRelease(
   repositoryUrl?: string,
@@ -189,19 +200,24 @@ export function fetchLatestGitHubRelease(
     if (inflight) return inflight.promise
   }
 
+  const staleCache = readCachedRelease(storageKey, { allowStale: true })
   const token = Symbol(slug)
   const request = (async (): Promise<GitHubReleaseInfo | null> => {
     try {
       const response = await fetch(`https://api.github.com/repos/${slug}/releases/latest`, {
         headers: { Accept: 'application/vnd.github+json' },
+        signal: createTimeoutSignal(RELEASE_FETCH_TIMEOUT_MS),
       })
-      if (!response.ok) return null
+      if (!response.ok) return staleCache
       const raw = (await response.json()) as RawGitHubRelease
       const mapped = mapRawGitHubRelease(raw)
-      if (mapped) writeCachedRelease(storageKey, mapped)
-      return mapped
+      if (mapped) {
+        writeCachedRelease(storageKey, mapped)
+        return mapped
+      }
+      return staleCache
     } catch {
-      return null
+      return staleCache
     } finally {
       if (memoryCache.get(slug)?.token === token) {
         memoryCache.delete(slug)

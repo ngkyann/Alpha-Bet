@@ -35,6 +35,7 @@ import {
   captureShortcutFromEvent,
   formatShortcut,
   formatShortcutParts,
+  getPrimaryModLabel,
   serializeShortcut,
 } from '../../services/shortcutUtils'
 import type { ThemeMode } from '../../types/app'
@@ -152,6 +153,7 @@ function SettingsDialog({
   const isDefaultFavShortcut =
     serializeShortcut(favToggleShortcut) === serializeShortcut(DEFAULT_FAV_TOGGLE_SHORTCUT)
   const favShortcutParts = formatShortcutParts(favToggleShortcut)
+  const modKey = getPrimaryModLabel()
 
   const handleCheckUpdates = async () => {
     if (checkingUpdates) return
@@ -430,7 +432,7 @@ function SettingsDialog({
                 <span>{t.shortcuts.items.commandPalette}</span>
               </span>
               <span className="shortcut-keys" aria-hidden="true">
-                <kbd className="kbd-cap">Ctrl</kbd>
+                <kbd className="kbd-cap">{modKey}</kbd>
                 <span className="shortcut-plus">+</span>
                 <kbd className="kbd-cap">K</kbd>
               </span>
@@ -442,7 +444,7 @@ function SettingsDialog({
                 <span>{t.shortcuts.items.keymap}</span>
               </span>
               <span className="shortcut-keys" aria-hidden="true">
-                <kbd className="kbd-cap">Ctrl</kbd>
+                <kbd className="kbd-cap">{modKey}</kbd>
                 <span className="shortcut-plus">+</span>
                 <kbd className="kbd-cap">/</kbd>
               </span>
@@ -502,7 +504,7 @@ function SettingsDialog({
               >
                 <LayoutGrid size={13} aria-hidden="true" />
                 <span>{t.directoryView.grid}</span>
-                <kbd className="kbd-cap">Ctrl+G</kbd>
+                <kbd className="kbd-cap">{modKey}+G</kbd>
               </button>
 
               <button
@@ -512,7 +514,7 @@ function SettingsDialog({
               >
                 <Orbit size={13} aria-hidden="true" />
                 <span>{t.directoryView.orbit}</span>
-                <kbd className="kbd-cap">Ctrl+O</kbd>
+                <kbd className="kbd-cap">{modKey}+O</kbd>
               </button>
             </div>
           </div>

@@ -44,7 +44,28 @@
     return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
   }
 
+  function isReducedMotion() {
+    if (readStorage('alpha-bet-motion') === 'reduced') return true
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }
+
+  function getAccentColors(dark) {
+    var accent = readStorage('alpha-bet-accent') || 'indigo'
+    var map = {
+      indigo: dark ? { solid: '#9aa8ff', soft: 'rgba(154,168,255,0.55)' } : { solid: '#4f61c4', soft: 'rgba(79,97,196,0.45)' },
+      gold: dark ? { solid: '#ffb454', soft: 'rgba(255,180,84,0.55)' } : { solid: '#c96a1b', soft: 'rgba(201,106,27,0.45)' },
+      cyan: dark ? { solid: '#56d3ff', soft: 'rgba(86,211,255,0.55)' } : { solid: '#0f82a8', soft: 'rgba(15,130,168,0.45)' },
+      violet: dark ? { solid: '#c09dff', soft: 'rgba(192,157,255,0.55)' } : { solid: '#7a4fd1', soft: 'rgba(122,79,209,0.45)' },
+      aurora: dark ? { solid: '#c09dff', soft: 'rgba(192,157,255,0.55)' } : { solid: '#7a4fd1', soft: 'rgba(122,79,209,0.45)' },
+    }
+    return map[accent] || map.indigo
+  }
+
   function buildStyles(dark) {
+    var accentColors = getAccentColors(dark)
+    var transitionRule = isReducedMotion()
+      ? '  transition: none;'
+      : '  transition: opacity 180ms ease, box-shadow 180ms ease, border-color 180ms ease;'
     return [
       '.ab-return {',
       '  position: fixed;',
@@ -69,15 +90,15 @@
       '  touch-action: none;',
       '  user-select: none;',
       '  -webkit-user-select: none;',
-      '  transition: opacity 180ms ease, box-shadow 180ms ease, border-color 180ms ease;',
+      transitionRule,
       '}',
       '.ab-return:hover, .ab-return:focus-visible {',
       '  opacity: 1;',
-      '  border-color: ' + (dark ? 'rgba(154,168,255,0.55)' : 'rgba(79,97,196,0.45)') + ';',
+      '  border-color: ' + accentColors.soft + ';',
       '  box-shadow: 0 8px 24px rgba(0,0,0,' + (dark ? '0.52' : '0.22') + ');',
       '}',
       '.ab-return:focus-visible {',
-      '  outline: 2px solid ' + (dark ? '#9aa8ff' : '#4f61c4') + ';',
+      '  outline: 2px solid ' + accentColors.solid + ';',
       '  outline-offset: 2px;',
       '}',
       '.ab-return.is-dragging {',
@@ -125,7 +146,13 @@
     if (!raw) return null
     try {
       var parsed = JSON.parse(raw)
-      if (parsed && typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+      if (
+        parsed &&
+        typeof parsed.x === 'number' &&
+        typeof parsed.y === 'number' &&
+        Number.isFinite(parsed.x) &&
+        Number.isFinite(parsed.y)
+      ) {
         return parsed
       }
     } catch {
@@ -203,7 +230,13 @@
     }
 
     window.addEventListener('storage', function (e) {
-      if (e.key === 'alpha-bet-theme' || e.key === 'alpha-bet-lang' || e.key === null) {
+      if (
+        e.key === 'alpha-bet-theme' ||
+        e.key === 'alpha-bet-lang' ||
+        e.key === 'alpha-bet-accent' ||
+        e.key === 'alpha-bet-motion' ||
+        e.key === null
+      ) {
         applyThemeAndLang()
       }
     })
@@ -228,6 +261,7 @@
     }
 
     var dragging = false
+    var activePointerId = null
     var moved = false
     var startX = 0
     var startY = 0
@@ -235,7 +269,7 @@
     var originY = 0
 
     function onPointerMove(e) {
-      if (!dragging) return
+      if (!dragging || e.pointerId !== activePointerId) return
       var dx = e.clientX - startX
       var dy = e.clientY - startY
       if (!moved && Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
@@ -247,12 +281,20 @@
       }
     }
 
-    function onPointerUp() {
-      if (!dragging) return
+    function onPointerUp(e) {
+      if (!dragging || e.pointerId !== activePointerId) return
       dragging = false
+      activePointerId = null
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
       window.removeEventListener('pointercancel', onPointerUp)
+      if (link.releasePointerCapture) {
+        try {
+          link.releasePointerCapture(e.pointerId)
+        } catch {
+          // Ignore if pointer capture was already released.
+        }
+      }
       if (moved) {
         link.classList.remove('is-dragging')
         var rect = link.getBoundingClientRect()
@@ -263,6 +305,8 @@
 
     link.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 && e.pointerType === 'mouse') return
+      if (activePointerId !== null) return
+      activePointerId = e.pointerId
       dragging = true
       moved = false
       startX = e.clientX
@@ -270,6 +314,13 @@
       var rect = link.getBoundingClientRect()
       originX = rect.left
       originY = rect.top
+      if (link.setPointerCapture) {
+        try {
+          link.setPointerCapture(e.pointerId)
+        } catch {
+          // Ignore unsupported pointer capture.
+        }
+      }
       window.addEventListener('pointermove', onPointerMove)
       window.addEventListener('pointerup', onPointerUp)
       window.addEventListener('pointercancel', onPointerUp)

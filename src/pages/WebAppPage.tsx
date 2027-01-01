@@ -28,7 +28,7 @@ export function WebAppPage() {
       app?.available && app.platforms.some((p) => p === 'android' || p === 'windows'),
     )
     return (
-      <PageContainer subpage title={t.titles.webUnavailable}>
+      <PageContainer subpage title={t.titles.webUnavailable} robots="noindex, nofollow">
         <Link to={app ? `/verify/${app.id}` : '/'} className="back-link">
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{app ? t.actions.backToApp(app.name) : t.actions.backToDirectory}</span>

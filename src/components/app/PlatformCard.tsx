@@ -49,24 +49,23 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
       ? apkVariants.filter((asset) => asset.name !== fileName)
       : []
 
-  const handleCopyUrl = async () => {
-    if (!downloadUrl) return
+  const copyText = async (value: string, successMessage: string) => {
     try {
-      await navigator.clipboard.writeText(downloadUrl)
-      showToast(t.share.copiedDownload, 'success')
+      await navigator.clipboard.writeText(value)
+      showToast(successMessage, 'success')
     } catch {
       showToast(t.share.copyFailed, 'error')
     }
   }
 
-  const handleCopyDigest = async () => {
-    if (!releaseAsset?.digest) return
-    try {
-      await navigator.clipboard.writeText(releaseAsset.digest)
-      showToast(t.sha256.copied, 'success')
-    } catch {
-      showToast(t.share.copyFailed, 'error')
-    }
+  const handleCopyUrl = () => {
+    if (!downloadUrl) return
+    void copyText(downloadUrl, t.share.copiedDownload)
+  }
+
+  const handleCopyDigest = (digest?: string | null) => {
+    if (!digest) return
+    void copyText(digest, t.sha256.copied)
   }
 
   return (
@@ -95,7 +94,7 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
             <button
               type="button"
               className="sha256-btn"
-              onClick={handleCopyDigest}
+              onClick={() => handleCopyDigest(releaseAsset.digest)}
               title={t.sha256.copyLabel}
               aria-label={t.sha256.copyLabel}
             >
@@ -110,21 +109,33 @@ export function PlatformCard({ app, platform, deviceOs, release = null }: Platfo
               {extraApkVariants.map((variant) => {
                 const variantSize = formatBytes(variant.sizeBytes)
                 return (
-                  <a
-                    key={variant.name}
-                    href={variant.browserDownloadUrl}
-                    download={variant.name}
-                    rel="noopener noreferrer"
-                    className="apk-variant-chip"
-                    title={variant.name}
-                    onClick={() => recordRecentAppId(app.id)}
-                  >
-                    <Download size={10} aria-hidden="true" />
-                    <span>
-                      {formatApkVariantLabel(variant.name)}
-                      {variantSize ? ` · ${variantSize}` : ''}
-                    </span>
-                  </a>
+                  <span key={variant.name} className="apk-variant-group">
+                    <a
+                      href={variant.browserDownloadUrl}
+                      download={variant.name}
+                      rel="noopener noreferrer"
+                      className="apk-variant-chip"
+                      title={variant.name}
+                      onClick={() => recordRecentAppId(app.id)}
+                    >
+                      <Download size={10} aria-hidden="true" />
+                      <span>
+                        {formatApkVariantLabel(variant.name)}
+                        {variantSize ? ` · ${variantSize}` : ''}
+                      </span>
+                    </a>
+                    {variant.digest && (
+                      <button
+                        type="button"
+                        className="sha256-mini-btn"
+                        onClick={() => handleCopyDigest(variant.digest)}
+                        title={`${t.sha256.copyLabel} (${formatApkVariantLabel(variant.name)}: ${formatShortHash(variant.digest)})`}
+                        aria-label={`${t.sha256.copyLabel} (${formatApkVariantLabel(variant.name)})`}
+                      >
+                        <ShieldCheck size={11} aria-hidden="true" />
+                      </button>
+                    )}
+                  </span>
                 )
               })}
             </div>

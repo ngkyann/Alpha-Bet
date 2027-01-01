@@ -21,9 +21,11 @@ export function ReleaseNotesCard({ release, loading, repositoryUrl }: ReleaseNot
 
   const formattedDate = formatReleaseDate(release?.publishedAt, lang)
   const noteLines = release ? summarizeReleaseNotes(release.body, 12) : []
-  const totalDownloads = release
-    ? release.assets.reduce((sum, asset) => sum + asset.downloadCount, 0)
-    : 0
+  const installerAssets = release
+    ? release.assets.filter((asset) => !(/web/i.test(asset.name) && asset.name.toLowerCase().endsWith('.zip')))
+    : []
+  const countSource = installerAssets.length > 0 ? installerAssets : release?.assets ?? []
+  const totalDownloads = countSource.reduce((sum, asset) => sum + asset.downloadCount, 0)
   const releaseHref = release?.htmlUrl || `${repositoryUrl}/releases/latest`
 
   return (

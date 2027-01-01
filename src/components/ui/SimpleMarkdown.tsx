@@ -60,6 +60,29 @@ function renderInline(text: string): ReactNode[] {
   return nodes
 }
 
+function splitTableRow(rowLine: string): string[] {
+  let content = rowLine.trim()
+  if (content.startsWith('|')) content = content.slice(1)
+  if (content.endsWith('|') && !content.endsWith('\\|')) content = content.slice(0, -1)
+
+  const cells: string[] = []
+  let current = ''
+  for (let idx = 0; idx < content.length; idx += 1) {
+    const ch = content[idx]
+    if (ch === '\\' && content[idx + 1] === '|') {
+      current += '|'
+      idx += 1
+    } else if (ch === '|') {
+      cells.push(current.trim())
+      current = ''
+    } else {
+      current += ch
+    }
+  }
+  cells.push(current.trim())
+  return cells
+}
+
 /**
  * Lightweight, safe React renderer for project README markdown without
  * `dangerouslySetInnerHTML` or extra markdown parser dependencies.
@@ -125,12 +148,7 @@ export function SimpleMarkdown({ content }: { content: string }) {
       while (i < lines.length && lines[i].trim().startsWith('|')) {
         const rowLine = lines[i].trim()
         if (!/^\|[\s:-]+\|/.test(rowLine)) {
-          rows.push(
-            rowLine
-              .split('|')
-              .slice(1, -1)
-              .map((cell) => cell.trim()),
-          )
+          rows.push(splitTableRow(rowLine))
         }
         i += 1
       }

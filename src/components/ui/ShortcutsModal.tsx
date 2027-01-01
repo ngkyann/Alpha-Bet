@@ -3,7 +3,7 @@ import { useLanguage } from '../../hooks/useLanguage'
 import { useModalDialog } from '../../hooks/useModalDialog'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
-import { formatShortcutParts } from '../../services/shortcutUtils'
+import { formatShortcutParts, getPrimaryModLabel } from '../../services/shortcutUtils'
 import { IconButton } from './IconButton'
 
 const EXIT_MS = 200
@@ -38,22 +38,23 @@ function ShortcutsDialog({
     focusableSelector: 'button:not([disabled]), [tabindex]:not([tabindex="-1"])',
   })
 
+  const modKey = getPrimaryModLabel()
   const groups = [
     {
       title: t.shortcuts.groups.navigation,
       items: [
         { keys: formatShortcutParts(favToggleShortcut), label: t.shortcuts.items.favoritesToggle },
-        { keys: ['Ctrl', 'K'], label: t.shortcuts.items.commandPalette },
-        { keys: ['Ctrl', '/'], label: t.shortcuts.items.keymap },
-        { keys: ['Ctrl', ','], label: t.shortcuts.items.settings },
+        { keys: [modKey, 'K'], label: t.shortcuts.items.commandPalette },
+        { keys: [modKey, '/'], label: t.shortcuts.items.keymap },
+        { keys: [modKey, ','], label: t.shortcuts.items.settings },
         { keys: ['/'], label: t.shortcuts.items.search },
       ],
     },
     {
       title: t.shortcuts.groups.view,
       items: [
-        { keys: ['Ctrl', 'G'], label: t.shortcuts.items.gridView },
-        { keys: ['Ctrl', 'O'], label: t.shortcuts.items.orbitView },
+        { keys: [modKey, 'G'], label: t.shortcuts.items.gridView },
+        { keys: [modKey, 'O'], label: t.shortcuts.items.orbitView },
         { keys: ['↑', '↓', '←', '→'], label: t.shortcuts.items.gridArrows },
         { keys: ['Esc'], label: t.shortcuts.items.closeModal },
       ],

@@ -120,6 +120,11 @@
   --ambient-glow: hsla(var(--aurora-hue) 88% 66% / 0.14);
 }
 
+:root[data-motion='reduced'][data-accent='aurora'] {
+  animation: none;
+  --aurora-hue: 268deg;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-accent='aurora'] {
     animation: none;

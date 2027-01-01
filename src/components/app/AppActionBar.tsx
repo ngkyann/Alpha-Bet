@@ -36,8 +36,11 @@ export function AppActionBar({
   const columns = showInfoButton ? 3 : 2
 
   const track = () => {
-    recordRecentAppId(app.id)
-    onRecordRecent?.(app.id)
+    if (onRecordRecent) {
+      onRecordRecent(app.id)
+    } else {
+      recordRecentAppId(app.id)
+    }
   }
 
   return (

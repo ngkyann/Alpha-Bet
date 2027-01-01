@@ -127,8 +127,8 @@ export function getWebLaunchHref(appId: string): string {
   return import.meta.env.DEV ? `/app/${appId}/index.html` : `/app/${appId}/`
 }
 
-const webBuildCache = new Map<string, Promise<WebBuildInfo>>()
-const downloadCache = new Map<string, Promise<DownloadArtifactInfo>>()
+const webBuildCache = new Map<string, { token: symbol; promise: Promise<WebBuildInfo> }>()
+const downloadCache = new Map<string, { token: symbol; promise: Promise<DownloadArtifactInfo> }>()
 const probeListeners = new Set<() => void>()
 
 export function subscribeProbeUpdates(listener: () => void): () => void {
@@ -146,22 +146,42 @@ export function clearProbeCaches(): void {
   }
 }
 
-async function fetchJsonSafely<T>(url: string): Promise<T | null> {
+const PROBE_TIMEOUT_MS = 10_000
+
+function createTimeoutSignal(timeoutMs: number): AbortSignal | undefined {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(timeoutMs)
+  }
+  return undefined
+}
+
+async function fetchJsonSafely<T>(url: string): Promise<{ data: T | null; definitive: boolean }> {
   try {
-    const response = await fetch(url, { cache: 'no-cache' })
-    const contentType = response.headers.get('content-type') ?? ''
-    if (!response.ok || !contentType.includes('application/json')) {
-      return null
+    const response = await fetch(url, {
+      cache: 'no-cache',
+      signal: createTimeoutSignal(PROBE_TIMEOUT_MS),
+    })
+    if (response.status === 404) {
+      return { data: null, definitive: true }
     }
-    return (await response.json()) as T
+    const contentType = response.headers.get('content-type') ?? ''
+    if (!response.ok) {
+      return { data: null, definitive: false }
+    }
+    if (!contentType.includes('application/json')) {
+      // SPA fallback returned HTML instead of JSON.
+      return { data: null, definitive: true }
+    }
+    return { data: (await response.json()) as T, definitive: true }
   } catch {
-    return null
+    return { data: null, definitive: false }
   }
 }
 
 /**
  * Probes `/app/<id>/version.json` (and `manifest.json` when present) to verify
  * whether a real web build is hosted instead of falling back to the React SPA.
+ * Transient network errors are not permanently cached.
  */
 export function probeWebApp(app: GreekApp): Promise<WebBuildInfo> {
   if (!app.available || !app.platforms.includes('web')) {
@@ -169,15 +189,21 @@ export function probeWebApp(app: GreekApp): Promise<WebBuildInfo> {
   }
 
   const cached = webBuildCache.get(app.id)
-  if (cached) return cached
+  if (cached) return cached.promise
 
-  const request = (async (): Promise<WebBuildInfo> => {
-    const versionInfo = await fetchJsonSafely<LiveVersionInfo>(`/app/${app.id}/version.json`)
-    if (!versionInfo || (!versionInfo.version && !versionInfo.app_name)) {
+  const token = Symbol(app.id)
+  const promise = (async (): Promise<WebBuildInfo> => {
+    const versionRes = await fetchJsonSafely<LiveVersionInfo>(`/app/${app.id}/version.json`)
+    if (!versionRes.data || (!versionRes.data.version && !versionRes.data.app_name)) {
+      if (!versionRes.definitive && webBuildCache.get(app.id)?.token === token) {
+        webBuildCache.delete(app.id)
+      }
       return { status: 'pending' }
     }
+    const versionInfo = versionRes.data
 
-    const webManifest = await fetchJsonSafely<LiveWebManifest>(`/app/${app.id}/manifest.json`)
+    const manifestRes = await fetchJsonSafely<LiveWebManifest>(`/app/${app.id}/manifest.json`)
+    const webManifest = manifestRes.data
     const firstIcon = webManifest?.icons?.[0]?.src
     const iconUrl = firstIcon ? `/app/${app.id}/${firstIcon.replace(/^\.?\//, '')}` : undefined
 
@@ -190,13 +216,14 @@ export function probeWebApp(app: GreekApp): Promise<WebBuildInfo> {
     }
   })()
 
-  webBuildCache.set(app.id, request)
-  return request
+  webBuildCache.set(app.id, { token, promise })
+  return promise
 }
 
 /**
  * Probes whether an actual binary/archive artifact exists for download rather
  * than letting SPA `_redirects` serve `index.html` with HTTP 200.
+ * Transient network errors are not permanently cached.
  */
 export function probeDownloadArtifact(
   app: GreekApp,
@@ -211,13 +238,25 @@ export function probeDownloadArtifact(
   const targetUrl = app.downloadUrls[platform] || `/downloads/${app.id}/${fileName}`
   const cacheKey = `${app.id}:${platform}:${targetUrl}`
   const cached = downloadCache.get(cacheKey)
-  if (cached) return cached
+  if (cached) return cached.promise
 
-  const request = (async (): Promise<DownloadArtifactInfo> => {
+  const token = Symbol(cacheKey)
+  const promise = (async (): Promise<DownloadArtifactInfo> => {
     try {
-      const response = await fetch(targetUrl, { method: 'HEAD', cache: 'no-cache' })
+      const response = await fetch(targetUrl, {
+        method: 'HEAD',
+        cache: 'no-cache',
+        signal: createTimeoutSignal(PROBE_TIMEOUT_MS),
+      })
       const contentType = (response.headers.get('content-type') ?? '').toLowerCase()
       if (!response.ok || contentType.includes('text/html')) {
+        if (
+          response.status !== 404 &&
+          !contentType.includes('text/html') &&
+          downloadCache.get(cacheKey)?.token === token
+        ) {
+          downloadCache.delete(cacheKey)
+        }
         return { status: 'pending', fileName }
       }
       const rawLength = response.headers.get('content-length')
@@ -229,12 +268,15 @@ export function probeDownloadArtifact(
         sizeBytes: Number.isFinite(sizeBytes) ? sizeBytes : undefined,
       }
     } catch {
+      if (downloadCache.get(cacheKey)?.token === token) {
+        downloadCache.delete(cacheKey)
+      }
       return { status: 'pending', fileName }
     }
   })()
 
-  downloadCache.set(cacheKey, request)
-  return request
+  downloadCache.set(cacheKey, { token, promise })
+  return promise
 }
 
 export function detectDeviceContext(): DeviceContext {
@@ -249,7 +291,12 @@ export function detectDeviceContext(): DeviceContext {
   let os: DeviceOS = 'unknown'
   if (ua.includes('android') || uaPlatform.includes('android')) {
     os = 'android'
-  } else if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod')) {
+  } else if (
+    ua.includes('iphone') ||
+    ua.includes('ipad') ||
+    ua.includes('ipod') ||
+    (ua.includes('mac') && navigator.maxTouchPoints > 1)
+  ) {
     os = 'ios'
   } else if (ua.includes('win') || uaPlatform.includes('win')) {
     os = 'windows'

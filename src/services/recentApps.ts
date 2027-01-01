@@ -1,6 +1,7 @@
 const RECENT_KEY = 'alpha-bet-recent'
 const MAX_RECENT = 3
 const listeners = new Set<(ids: string[]) => void>()
+let storageListenerAttached = false
 
 function emitRecent(ids: string[]): void {
   for (const listener of listeners) {
@@ -8,10 +9,29 @@ function emitRecent(ids: string[]): void {
   }
 }
 
+function handleStorageEvent(event: StorageEvent): void {
+  if (event.key === RECENT_KEY || event.key === null) {
+    emitRecent(readRecentAppIds())
+  }
+}
+
 export function subscribeRecentApps(listener: (ids: string[]) => void): () => void {
   listeners.add(listener)
+  if (!storageListenerAttached && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', handleStorageEvent)
+    storageListenerAttached = true
+  }
   return () => {
     listeners.delete(listener)
+    if (
+      listeners.size === 0 &&
+      storageListenerAttached &&
+      typeof window !== 'undefined' &&
+      typeof window.removeEventListener === 'function'
+    ) {
+      window.removeEventListener('storage', handleStorageEvent)
+      storageListenerAttached = false
+    }
   }
 }
 

@@ -72,10 +72,21 @@ export function matchesShortcut(event: KeyboardEvent, binding: ShortcutBinding):
   return normalizeShortcutKey(event.key) === normalizeShortcutKey(binding.key)
 }
 
+export function isMacPlatform(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const navWithUAData = navigator as Navigator & { userAgentData?: { platform?: string } }
+  const platform = (navWithUAData.userAgentData?.platform ?? navigator.platform ?? '').toLowerCase()
+  return platform.includes('mac') || /mac|iphone|ipad|ipod/i.test(navigator.userAgent)
+}
+
+export function getPrimaryModLabel(): string {
+  return isMacPlatform() ? 'Cmd' : 'Ctrl'
+}
+
 export function formatShortcutParts(binding: ShortcutBinding): string[] {
   const parts: string[] = []
-  if (binding.ctrl) parts.push('Ctrl')
-  if (binding.alt) parts.push('Alt')
+  if (binding.ctrl) parts.push(getPrimaryModLabel())
+  if (binding.alt) parts.push(isMacPlatform() ? 'Option' : 'Alt')
   if (binding.shift) parts.push('Shift')
   const key = binding.key === 'space' ? 'Space' : binding.key.toUpperCase()
   parts.push(key)

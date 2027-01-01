@@ -6,14 +6,18 @@ import { TRANSLATIONS } from '../i18n/translations'
 import {
   APPS,
   AVAILABLE_APPS,
+  clearProbeCaches,
   formatBytes,
   getAppById,
   getDirectDownloadArtifact,
   getDownloadFileName,
   getRecommendedTarget,
+  probeWebApp,
 } from './appRegistry'
 import {
+  clearReleaseCache,
   extractSha256,
+  fetchLatestGitHubRelease,
   findAndroidVariants,
   findReleaseAsset,
   formatApkVariantLabel,
@@ -350,5 +354,74 @@ describe('shortcutUtils', () => {
       status: 'ok',
       binding: { ctrl: false, alt: true, shift: false, key: 'space' },
     })
+  })
+})
+
+describe('resilient caching & stale fallback', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+      removeItem: (key: string) => {
+        store.delete(key)
+      },
+      key: (index: number) => Array.from(store.keys())[index] ?? null,
+      get length() {
+        return store.size
+      },
+    })
+    clearProbeCaches()
+    clearReleaseCache()
+  })
+
+  it('does not permanently cache transient web probe failures', async () => {
+    const alpha = getAppById('alpha')!
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json' },
+        json: async () => ({ app_name: 'alpha', version: '2.0.0' }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        headers: { get: () => 'text/html' },
+      })
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await probeWebApp(alpha)).toEqual({ status: 'pending' })
+    const second = await probeWebApp(alpha)
+    expect(second.status).toBe('live')
+    expect(second.version).toBe('2.0.0')
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    vi.unstubAllGlobals()
+  })
+
+  it('falls back to stale cached GitHub release on rate limit or network failure', async () => {
+    const staleRelease = {
+      tagName: 'v2.0.0',
+      version: '2.0.0',
+      name: 'Alpha 2.0.0',
+      body: 'Cached notes',
+      publishedAt: '2026-12-01T00:00:00Z',
+      htmlUrl: 'https://github.com/ngkyann/Alpha/releases/tag/v2.0.0',
+      assets: [],
+      fetchedAt: Date.now() - 60 * 60 * 1000,
+    }
+    localStorage.setItem('alpha-bet-gh-release:ngkyann/Alpha', JSON.stringify(staleRelease))
+
+    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 403 })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await fetchLatestGitHubRelease('https://github.com/ngkyann/Alpha')
+    expect(result?.version).toBe('2.0.0')
+    expect(result?.body).toBe('Cached notes')
+    vi.unstubAllGlobals()
   })
 })
