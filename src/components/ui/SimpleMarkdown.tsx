@@ -147,7 +147,7 @@ export function SimpleMarkdown({ content }: { content: string }) {
       const rows: string[][] = []
       while (i < lines.length && lines[i].trim().startsWith('|')) {
         const rowLine = lines[i].trim()
-        if (!/^\|[\s:-]+\|/.test(rowLine)) {
+        if (!/^\|[\s:|-]+\|$/.test(rowLine)) {
           rows.push(splitTableRow(rowLine))
         }
         i += 1

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { probeWebApp, subscribeProbeUpdates } from '../services/appRegistry'
 import type { GreekApp, WebBuildInfo } from '../types/app'
 
@@ -49,5 +49,18 @@ export function useLiveWebMap(apps: readonly GreekApp[]): Record<string, WebBuil
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appIdsKey, probeRevision])
 
-  return liveWebMap
+  return useMemo(() => {
+    const activeIds = new Set(appIdsKey ? appIdsKey.split(',') : [])
+    const keys = Object.keys(liveWebMap)
+    if (keys.every((id) => activeIds.has(id))) {
+      return liveWebMap
+    }
+    const filtered: Record<string, WebBuildInfo> = {}
+    for (const id of keys) {
+      if (activeIds.has(id)) {
+        filtered[id] = liveWebMap[id]
+      }
+    }
+    return filtered
+  }, [appIdsKey, liveWebMap])
 }

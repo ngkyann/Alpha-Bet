@@ -1,5 +1,5 @@
 import { useRef, type MouseEvent } from 'react'
-import { Settings, Star } from 'lucide-react'
+import { Moon, Settings, Star, Sun } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
 import { useFavorites } from '../../hooks/useFavorites'
@@ -15,12 +15,19 @@ const AURORA_TAP_WINDOW_MS = 2500
 
 export function Header() {
   const { t } = useLanguage()
-  const { accent, setAccent, favToggleShortcut } = usePreferences()
+  const { accent, setAccent, resolvedTheme, setTheme, favToggleShortcut } = usePreferences()
   const { openSettings } = useOverlay()
   const { showToast } = useToast()
   const { favoriteIds } = useFavorites()
   const { pathname } = useLocation()
   const tapTimesRef = useRef<number[]>([])
+
+  const isDark = resolvedTheme === 'dark'
+  const themeToggleLabel = isDark ? t.theme.switchToLight : t.theme.switchToDark
+
+  const handleThemeToggle = () => {
+    setTheme(isDark ? 'light' : 'dark')
+  }
 
   const activeTab =
     pathname === '/about' ? 'about' : pathname === '/favorites' ? 'favorites' : 'directory'
@@ -86,6 +93,20 @@ export function Header() {
               {t.nav.about}
             </NavLink>
           </nav>
+
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={handleThemeToggle}
+            aria-label={themeToggleLabel}
+            title={themeToggleLabel}
+          >
+            {isDark ? (
+              <Sun size={16} aria-hidden="true" />
+            ) : (
+              <Moon size={16} aria-hidden="true" />
+            )}
+          </button>
 
           <button
             type="button"

@@ -35,17 +35,6 @@ function resolveDownloadUrls(entry?: ManifestAppEntry): Partial<Record<DownloadP
   return urls
 }
 
-function resolveDescription(entry: ManifestAppEntry, platforms: Platform[]): string {
-  if (entry.description) return entry.description
-  if (platforms.length === 1 && platforms[0] === 'android') {
-    return 'Android application package (.apk) in the Alpha ecosystem.'
-  }
-  if (platforms.length === 1 && platforms[0] === 'web') {
-    return 'Web application in the Alpha ecosystem.'
-  }
-  return 'Multi-platform application in the Alpha ecosystem.'
-}
-
 export const APPS: readonly GreekApp[] = GREEK_ALPHABET.map((letter) => {
   const entry = manifest[letter.id]
   if (!entry) {
@@ -65,7 +54,7 @@ export const APPS: readonly GreekApp[] = GREEK_ALPHABET.map((letter) => {
     available: true,
     version: entry.version,
     repository: entry.repository,
-    description: resolveDescription(entry, platforms),
+    description: entry.description,
     platforms,
     downloadUrls: resolveDownloadUrls(entry),
   }

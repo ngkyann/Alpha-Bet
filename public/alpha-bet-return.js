@@ -227,6 +227,10 @@
       if (colorMedia.addEventListener) {
         colorMedia.addEventListener('change', applyThemeAndLang)
       }
+      var motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
+      if (motionMedia.addEventListener) {
+        motionMedia.addEventListener('change', applyThemeAndLang)
+      }
     }
 
     window.addEventListener('storage', function (e) {

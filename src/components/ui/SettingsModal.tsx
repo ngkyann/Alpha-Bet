@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import {
+  Clock,
   Command,
   Download,
   Keyboard,
@@ -7,7 +8,6 @@ import {
   Monitor,
   Moon,
   Orbit,
-  RefreshCw,
   RotateCcw,
   Sparkles,
   Star,
@@ -22,12 +22,8 @@ import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
 import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
-import { AVAILABLE_APPS, clearProbeCaches } from '../../services/appRegistry'
-import {
-  clearReleaseCache,
-  fetchLatestGitHubRelease,
-  notifyReleaseUpdates,
-} from '../../services/githubReleases'
+import { clearProbeCaches } from '../../services/appRegistry'
+import { clearReleaseCache } from '../../services/githubReleases'
 import { triggerHaptic } from '../../services/haptics'
 import { clearRecentAppIds } from '../../services/recentApps'
 import {
@@ -103,7 +99,6 @@ function SettingsDialog({
   } = usePreferences()
   const { showToast } = useToast()
 
-  const [checkingUpdates, setCheckingUpdates] = useState(false)
   const { closing, dialogRef, closeBtnRef, requestClose } = useModalDialog({
     onClose: () => {
       setRecordingShortcut(false)
@@ -154,29 +149,6 @@ function SettingsDialog({
     serializeShortcut(favToggleShortcut) === serializeShortcut(DEFAULT_FAV_TOGGLE_SHORTCUT)
   const favShortcutParts = formatShortcutParts(favToggleShortcut)
   const modKey = getPrimaryModLabel()
-
-  const handleCheckUpdates = async () => {
-    if (checkingUpdates) return
-    triggerHaptic(8)
-    setCheckingUpdates(true)
-    try {
-      const results = await Promise.all(
-        AVAILABLE_APPS.map(async (app) => {
-          const release = await fetchLatestGitHubRelease(app.repository, { forceRefresh: true })
-          return release ? `${app.name} v${release.version}` : null
-        }),
-      )
-      notifyReleaseUpdates()
-      const found = results.filter((item): item is string => Boolean(item))
-      if (found.length > 0) {
-        showToast(t.settings.updatesSummary(found.join(' · ')), 'success')
-      } else {
-        showToast(t.settings.updatesFailed, 'error')
-      }
-    } finally {
-      setCheckingUpdates(false)
-    }
-  }
 
   const handleClearCache = () => {
     triggerHaptic(8)
@@ -519,25 +491,16 @@ function SettingsDialog({
             </div>
           </div>
 
-          {/* Updates & Data */}
+          {/* Data & Sync */}
           <div className="settings-section">
             <h3 className="settings-section-title">{t.settings.sections.updates}</h3>
 
-            <div className="settings-action-grid">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={handleCheckUpdates}
-                disabled={checkingUpdates}
-              >
-                <RefreshCw
-                  size={14}
-                  className={checkingUpdates ? 'spin' : ''}
-                  aria-hidden="true"
-                />
-                <span>{checkingUpdates ? t.settings.checkingUpdates : t.settings.checkUpdates}</span>
-              </button>
+            <p className="sync-delay-note">
+              <Clock size={14} aria-hidden="true" />
+              <span>{t.releases.syncDelayNotice}</span>
+            </p>
 
+            <div className="settings-action-grid">
               {canInstallPwa && (
                 <button
                   type="button"

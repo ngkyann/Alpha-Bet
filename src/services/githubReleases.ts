@@ -200,7 +200,9 @@ export function fetchLatestGitHubRelease(
     if (inflight) return inflight.promise
   }
 
-  const staleCache = readCachedRelease(storageKey, { allowStale: true })
+  const staleCache = options?.forceRefresh
+    ? null
+    : readCachedRelease(storageKey, { allowStale: true })
   const token = Symbol(slug)
   const request = (async (): Promise<GitHubReleaseInfo | null> => {
     try {

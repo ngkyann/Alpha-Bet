@@ -89,10 +89,13 @@ describe('appRegistry configuration', () => {
 
   it('configures Theta for Android only', () => {
     const theta = getAppById('theta')
+    const thetaEntry = manifest.theta
     expect(theta).toBeDefined()
+    expect(theta?.version).toBe(thetaEntry.version)
     expect(theta?.platforms).toEqual(['android'])
     expect(theta?.repository).toBe('https://github.com/ngkyann/Theta')
-    expect(getDownloadFileName(theta!, 'android')).toBe('Theta.apk')
+    expect(getDownloadFileName(theta!, 'android')).toBe('Timepamine.apk')
+    expect(getDirectDownloadArtifact(theta!, 'android')?.url).toBe(thetaEntry.downloads.android)
     expect(getDirectDownloadArtifact(theta!, 'windows')?.status).toBe('unavailable')
     expect(getRecommendedTarget(theta!, { os: 'windows', isTouchDevice: false })).toBe(
       'Android only',
@@ -422,6 +425,29 @@ describe('resilient caching & stale fallback', () => {
     const result = await fetchLatestGitHubRelease('https://github.com/ngkyann/Alpha')
     expect(result?.version).toBe('2.0.0')
     expect(result?.body).toBe('Cached notes')
+    vi.unstubAllGlobals()
+  })
+
+  it('returns null instead of stale cache when forceRefresh fails', async () => {
+    const staleRelease = {
+      tagName: 'v2.0.0',
+      version: '2.0.0',
+      name: 'Alpha 2.0.0',
+      body: 'Cached notes',
+      publishedAt: '2026-12-01T00:00:00Z',
+      htmlUrl: 'https://github.com/ngkyann/Alpha/releases/tag/v2.0.0',
+      assets: [],
+      fetchedAt: Date.now() - 60 * 60 * 1000,
+    }
+    localStorage.setItem('alpha-bet-gh-release:ngkyann/Alpha', JSON.stringify(staleRelease))
+
+    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 403 })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await fetchLatestGitHubRelease('https://github.com/ngkyann/Alpha', {
+      forceRefresh: true,
+    })
+    expect(result).toBeNull()
     vi.unstubAllGlobals()
   })
 })

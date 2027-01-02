@@ -251,18 +251,20 @@ export function HomePage() {
             <span className="accent-dot">.</span>
           </h1>
           <p className="hero-copy">{t.home.subtitle}</p>
-          <div className="hero-stats" aria-label="Ecosystem summary">
-            <span>
-              <strong>{formatOrder(AVAILABLE_APPS.length)}</strong> {t.home.activeCount}
-            </span>
-            <span>
-              <strong>{APPS.length}</strong> {t.home.slotsCount}
-            </span>
-            <span>
-              <strong>{webProbeReady ? liveWebCount : '–'}</strong> {t.home.liveWebCount}
-            </span>
+          <div className="hero-meta-row">
+            <div className="hero-stats" aria-label="Ecosystem summary">
+              <span>
+                <strong>{formatOrder(AVAILABLE_APPS.length)}</strong> {t.home.activeCount}
+              </span>
+              <span>
+                <strong>{APPS.length}</strong> {t.home.slotsCount}
+              </span>
+              <span>
+                <strong>{webProbeReady ? liveWebCount : '–'}</strong> {t.home.liveWebCount}
+              </span>
+            </div>
+            <AccentPicker />
           </div>
-          <AccentPicker />
         </div>
 
         <div className="hero-controls">
@@ -381,8 +383,12 @@ export function HomePage() {
           </div>
         </div>
 
-        <div key={viewMode} className="view-switch-panel">
-          {viewMode === 'grid' ? (
+        <div className="view-switch-stage">
+          <div
+            className={`view-switch-pane ${viewMode === 'grid' ? 'is-active' : 'is-inactive'}`}
+            aria-hidden={viewMode !== 'grid'}
+            inert={viewMode !== 'grid'}
+          >
             <AlphabetGrid
               apps={filteredApps}
               liveWebIds={liveWebIds}
@@ -391,7 +397,12 @@ export function HomePage() {
               onSelect={handleSelectApp}
               onReset={resetFilters}
             />
-          ) : (
+          </div>
+          <div
+            className={`view-switch-pane ${viewMode === 'orbit' ? 'is-active' : 'is-inactive'}`}
+            aria-hidden={viewMode !== 'orbit'}
+            inert={viewMode !== 'orbit'}
+          >
             <AlphabetOrbit
               apps={filteredApps}
               liveWebIds={liveWebIds}
@@ -400,7 +411,7 @@ export function HomePage() {
               onReset={resetFilters}
               onRecordRecent={recordRecent}
             />
-          )}
+          </div>
         </div>
       </section>
 

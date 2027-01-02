@@ -2,7 +2,7 @@ name: Sync App Releases
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '0 0 * * *' # Daily at 00:00 UTC (07:00 GMT+7)
   workflow_dispatch:
     inputs:
       app:
@@ -18,15 +18,20 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: sync-releases
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm

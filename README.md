@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/assets/images/alpha-bet-logo-192.png" alt="Alpha-Bet logo" width="96" height="96" />
   <h1>Alpha-Bet</h1>
-  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.2).</strong></p>
+  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.3).</strong></p>
   <p>
     <a href="https://alpha-bet.pages.dev">Live Hub</a>
     ·
@@ -17,14 +17,14 @@
 
 **Alpha-Bet** maps applications in the Alpha ecosystem to the 24 letters of the Greek alphabet (`Α Alpha` through `Ω Omega`). It serves simultaneously as a live web launcher for mounted builds and a unified download directory backed directly by GitHub Releases.
 
-The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.2`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
+The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.3`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
 
 ## Registered Applications
 
 | Order | Letter | App | Version | Platforms | Repository |
 | --- | --- | --- | --- | --- | --- |
 | `01` | `Α` | **Alpha** | `2.0.0` | Web (`/app/alpha/`), Android (`.apk` + ABI variants), Windows (`.msi`) | [ngkyann/Alpha](https://github.com/ngkyann/Alpha) |
-| `08` | `Θ` | **Theta** | `1.0.0` | Android only (`.apk`) | [ngkyann/Theta](https://github.com/ngkyann/Theta) |
+| `08` | `Θ` | **Theta** | `1.1.2` | Android only (`.apk`) | [ngkyann/Theta](https://github.com/ngkyann/Theta) |
 
 All remaining slots (`Β`–`Ω`) are reserved for upcoming ecosystem applications.
 
@@ -32,7 +32,7 @@ All remaining slots (`Β`–`Ω`) are reserved for upcoming ecosystem applicatio
 
 ```text
 Alpha-Bet/
-├── .github/workflows/       # CI checks (ci.yml) & 6-hour release sync (sync-releases.yml)
+├── .github/workflows/       # CI checks (ci.yml) & daily release sync (sync-releases.yml)
 ├── manifest/apps.json       # Canonical registry of active apps, versions, and download URLs
 ├── public/
 │   ├── _headers             # Security and Cache-Control headers for Cloudflare Pages
@@ -49,11 +49,11 @@ Alpha-Bet/
 ├── src/
 │   ├── components/
 │   │   ├── alphabet/        # Grid, Orbit, Item, and Search/Filter controls
-│   │   ├── app/             # ActionBar, FavoriteButton, Header, QuickSheet, Status, PlatformCard, QR, Sidebar
+│   │   ├── app/             # ActionBar, FavoriteButton, Header, QuickSheet, Status, PlatformCard, QR, ReleaseNotes, ShareAction, Sidebar
 │   │   ├── layout/          # Header, Footer, PageContainer, ScrollToTop
 │   │   └── ui/              # Settings, CommandPalette, Shortcuts, Starfield, Markdown, Toast
 │   ├── data/                # Greek alphabet slots, trivia entries, and site metadata
-│   ├── hooks/               # Live probes, GitHub releases, modal dialog, favorites, recent, preferences
+│   ├── hooks/               # Live probes (useLiveWebMap), GitHub releases, modal dialog, favorites, recent, preferences
 │   ├── i18n/                # Language, Preferences, Overlay contexts, and VI/EN translations
 │   ├── pages/               # Home (eager) + Favorites, About, Install, Verify, WebApp, NotFound (lazy)
 │   ├── services/            # Registry, GitHub API cache, favorites, shortcuts, haptics, recent, scroll lock, search, share
@@ -67,14 +67,14 @@ Alpha-Bet/
 
 ## Key Features
 
-- **Dual Directory Views (`Grid` & `Orbit`)**: Toggle between a responsive keyboard-navigable card grid and a continuous-rotation Orbit map with drag inertia, center warp hold, and portal zoom transitions.
-- **GitHub Releases Integration**: Fetches the latest release tag, publish date, download counts, asset sizes, SHA-256 digests, split Android ABI variants, and collapsible release notes with a 15-minute `localStorage` cache and fallback to `manifest/apps.json`.
-- **Standardized Cross-Platform Actions**: Consistent `Open` / `Download` / `Info` bar across cards, Quick Sheet, and info pages (`Download` expands automatically when no web build exists). Includes URL copy, desktop QR codes for Android APKs, and mobile OS native sharing.
-- **Bilingual (`VI / EN`) & Adaptive Theme**: Full English/Vietnamese parity (verified by unit tests), `System / Light / Dark` mode with inline FOUC prevention, 4 logo-inspired accents (`Indigo`, `Sunset Gold`, `Cyan`, `Violet`), and an unlockable 5-tap logo `Aurora` mode.
-- **Favorites & Custom Toggle Shortcut**: Star/bookmark active apps or upcoming letter slots across cards, Quick Sheet, info pages, and Command Palette; browse them in a dedicated `/favorites` tab with a live count pill and a customizable toggle shortcut (`Ctrl+B` by default, editable inside **Settings**).
-- **Effects & Preferences**: Unified **Settings** dialog (`Ctrl+,`) controlling language, theme, accent, default view, favorites shortcut recorder, parallax Starfield background, 3D card tilt, reduced motion, optional Android haptics, update check, cache clearing, and reset defaults.
-- **Performance & Accessibility**: Lazy-loaded subpage routes, separated `OverlayContext` from `PreferencesContext`, shared `useModalDialog` hook (reference-counted scroll lock, `Tab` focus trap, `Esc` dismissal), live `aria-live` toasts, route-aware `ErrorBoundary`, and mobile layouts down to `320px`.
-- **PWA Ready**: Web app manifest with home-screen shortcuts (`Open Alpha Web`, `Download Alpha APK`, `Download Theta APK`) and 1-tap install prompt support when offered by the browser.
+- **Dual Directory Views (`Grid` & `Orbit`)**: Toggle between a responsive keyboard-navigable card grid and a continuous-rotation Orbit map with drag inertia, center warp hold (pointer or `Enter`/`Space`), and portal zoom transitions. Orbit scopes counter-rotation CSS variables per layer, pauses when the tab is hidden, tracks `pointerId` for multi-touch safety, and disables drag under reduced motion.
+- **GitHub Releases Integration**: Fetches the latest release tag, publish date, installer download counts (excluding `web*.zip`), asset sizes, SHA-256 digests (for primary and split Android ABI variants), and collapsible release notes with request timeouts, a 15-minute `localStorage` cache, stale-cache fallback on rate limits/offline errors, and fallback to `manifest/apps.json`. Releases sync daily at `00:00 UTC` (notices in the UI remind users updates may be delayed by up to 1 day or differ from upstream).
+- **Standardized Cross-Platform Actions**: Consistent `Open` / `Download` / `Info` bar across cards, Quick Sheet, and info pages (`Download` expands automatically when no web build exists). Includes URL copy, desktop QR codes for Android APKs, and mobile OS native sharing via a shared `ShareActionButton`.
+- **Bilingual (`VI / EN`) & Adaptive Theme**: Full English/Vietnamese parity (verified by unit tests), localized app descriptions that are not overwritten by English sub-app `manifest.json` files when viewing in Vietnamese, `System / Light / Dark` mode with inline FOUC prevention, 4 logo-inspired accents (`Indigo`, `Sunset Gold`, `Cyan`, `Violet`), and an unlockable 5-tap logo `Aurora` mode.
+- **Favorites & Custom Toggle Shortcut**: Star/bookmark active apps or upcoming letter slots across cards, Quick Sheet, info pages, and Command Palette; browse them in a dedicated `/favorites` tab with a live count pill and a customizable toggle shortcut (`Ctrl+B` by default, editable inside **Settings**). Both Favorites and Recently Opened sync across open tabs via `storage` events.
+- **Effects & Preferences**: Unified **Settings** dialog (`Ctrl+,`) controlling language, theme, accent, default view, favorites shortcut recorder, parallax Starfield background, 3D card tilt (with cached bounds), reduced motion (including pausing Aurora hue animation), optional Android haptics, cache clearing, and reset defaults.
+- **Performance & Accessibility**: Lazy-loaded subpage routes, incremental `useLiveWebMap` probing (transient network errors are not permanently cached), separated `OverlayContext` from `PreferencesContext`, shared `useModalDialog` hook (reference-counted scroll lock, resilient `Tab` focus trap, `Esc` dismissal), OS-aware shortcut labels (`Cmd`/`Option` on Apple, `Ctrl`/`Alt` elsewhere), per-page meta/OG descriptions with `noindex, nofollow` on missing/unavailable states, live `aria-live` toasts, route-aware `ErrorBoundary`, and mobile layouts down to `320px`.
+- **PWA Ready**: Web app manifest with `any` and `maskable` icon entries (192px & 512px), home-screen shortcuts (`Open Alpha Web`, `Download Alpha APK`, `Download Theta APK`), and safe 1-tap install prompt handling when offered by the browser.
 
 ## Routes
 
@@ -85,19 +85,19 @@ Alpha-Bet/
 | `/verify/:appId` | `VerifyPage` | Application overview, web runtime probe, release notes, trivia (upcoming slots), and share link |
 | `/app/:appId/install` | `InstallPage` | Download center for `.apk` (with split ABI chips), `.msi`, SHA-256 copy, and desktop QR code |
 | `/app/:appId/` | Static / `WebAppPage` | Serves mounted web build (e.g. `public/app/alpha/`) or displays pending/unavailable status |
-| `/about` | `AboutPage` | Hub metadata (`v1.0.2`), repository link, and inline `README` / `LICENSE` viewer |
+| `/about` | `AboutPage` | Hub metadata (`v1.0.3`), repository link, and inline `README` / `LICENSE` viewer |
 | `*` | `NotFoundPage` | Localized 404 fallback |
 
 ## Keyboard Shortcuts
 
 | Shortcut | Action | Scope |
 | --- | --- | --- |
-| `Ctrl+B` / `Cmd+B` *(customizable)* | Toggle between **Directory** (`/`) and **Favorites** (`/favorites`) | Global |
+| `Ctrl+B` / `Cmd+B` *(customizable)* | Toggle between **Directory** (`/`) and **Favorites** (`/favorites`) | Global (outside inputs) |
 | `Ctrl+K` / `Cmd+K` | Open or toggle **Command Palette** | Global |
 | `Ctrl+/` / `Cmd+/` | Open or toggle **Shortcut Keymap** | Global |
 | `Ctrl+,` / `Cmd+,` | Open or toggle **Settings** | Global |
-| `Ctrl+G` / `Cmd+G` | Close modals, navigate to `/`, switch to **Grid** view | Global |
-| `Ctrl+O` / `Cmd+O` | Close modals, navigate to `/`, switch to **Orbit** view | Global |
+| `Ctrl+G` / `Cmd+G` | Close modals, navigate to `/`, switch to **Grid** view | Global (outside inputs) |
+| `Ctrl+O` / `Cmd+O` | Close modals, navigate to `/`, switch to **Orbit** view | Global (outside inputs) |
 | `/` | Focus inline directory search | `/` (outside inputs/modals) |
 | `↑` `↓` `←` `→` `Home` `End` | Navigate directory grid letters | Directory Grid |
 | `Esc` | Close active modal or clear/blur search | Global / Search |
@@ -121,11 +121,11 @@ Active applications, repositories, web flags, and GitHub Release asset URLs are 
   },
   "theta": {
     "name": "Theta",
-    "version": "1.0.0",
+    "version": "1.1.2",
     "repository": "https://github.com/ngkyann/Theta",
     "web": false,
     "downloads": {
-      "android": "https://github.com/ngkyann/Theta/releases/download/Version_1.0.0/Theta.apk",
+      "android": "https://github.com/ngkyann/Theta/releases/download/Version_1.1.2/Timepamine.apk",
       "windows": false
     }
   }
@@ -145,10 +145,10 @@ Active applications, repositories, web flags, and GitHub Release asset URLs are 
 
 ## Release Automation & Hosted Sub-Apps
 
-- **Scheduled Sync**: [`.github/workflows/sync-releases.yml`](.github/workflows/sync-releases.yml) runs every 6 hours (`0 */6 * * *`) and supports manual `workflow_dispatch` with optional `app` and `force` inputs passed safely via environment variables. It runs `lint`, `tsc -b`, `test`, and `build` before committing changes.
-- **Sync Script Behavior**: [`scripts/sync-releases.mjs`](scripts/sync-releases.mjs) fetches each app's latest GitHub Release, selects the preferred Android APK (universal or `arm64-v8a`) and Windows installer (`.msi`, `.exe`, or `.zip`), extracts any web bundle atomically into `public/app/<appId>/`, warns instead of keeping stale URLs when a new release omits an asset, and only sends `Authorization` tokens to `api.github.com`.
+- **Workflows & Scheduled Sync**: Both [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [`.github/workflows/sync-releases.yml`](.github/workflows/sync-releases.yml) use `actions/checkout@v7`, `actions/setup-node@v7`, `concurrency` guards, and explicit `timeout-minutes` (`10` / `15`). `sync-releases.yml` runs daily at 00:00 UTC (`0 0 * * *`, 07:00 GMT+7), supports manual `workflow_dispatch` with optional `app` and `force` inputs passed safely via environment variables, and runs `lint`, `tsc -b`, `test`, and `build` before committing changes.
+- **Sync Script Behavior**: [`scripts/sync-releases.mjs`](scripts/sync-releases.mjs) fetches each app's latest GitHub Release with request timeouts (`15s` API / `120s` download), streams web ZIP archives directly to disk (`Readable.fromWeb` + `pipeline`), selects the preferred Android APK (universal or `arm64-v8a`) and Windows installer (`.msi`, `.exe`, or `.zip`), extracts any web bundle atomically into `public/app/<appId>/`, warns when a new release omits an Android, Windows, or web ZIP asset, and only sends `Authorization` tokens to `api.github.com`.
 - **Automatic HTML Injection**: During sync, `sync-releases.mjs` ensures both `<base href="/app/<appId>/">` and `<script src="/alpha-bet-return.js" defer></script>` are present in `index.html`.
-- **Virtual Return Button**: [`public/alpha-bet-return.js`](public/alpha-bet-return.js) mounts a draggable **Shadow DOM** pill inside hosted web sub-apps so users can return to `/` without modifying upstream app code. It adapts live to `alpha-bet-theme`, OS color scheme changes, and `alpha-bet-lang`, and saves its position in `localStorage`.
+- **Virtual Return Button**: [`public/alpha-bet-return.js`](public/alpha-bet-return.js) mounts a draggable **Shadow DOM** pill inside hosted web sub-apps so users can return to `/` without modifying upstream app code. It adapts live to `alpha-bet-theme`, `alpha-bet-accent`, `alpha-bet-motion` (`prefers-reduced-motion`), OS color scheme changes, and `alpha-bet-lang`; validates saved coordinates with `Number.isFinite`; and tracks `pointerId` with pointer capture for safe dragging.
 - **Service Worker Isolation**: Do not register a root Service Worker covering `/app/alpha/*` so it does not conflict with Flutter's own `flutter_service_worker.js`.
 
 ## Adding a New Application
@@ -167,7 +167,7 @@ Requires **Node.js 20.19+ / 22.12+** and **npm**.
 | `npm install` | Install dependencies from `package-lock.json` |
 | `npm run dev` | Start the local Vite development server |
 | `npm run lint` | Run ESLint across `src/`, `scripts/**/*.mjs`, and `public/alpha-bet-return.js` |
-| `npm run test` | Run Vitest unit tests (`appRegistry`, `githubReleases`, `searchUtils`, `i18n`, `sync-releases`) |
+| `npm run test` | Run Vitest unit tests (`appRegistry`, `githubReleases`, `favorites`, `recentApps`, `shortcutUtils`, `searchUtils`, `i18n`, cache resilience, `sync-releases`) |
 | `npm run test:watch` | Run Vitest in watch mode |
 | `npm run sync:releases` | Download and apply the latest GitHub Releases and web bundles |
 | `npm run sync:check` | Dry-run check reporting whether newer upstream releases exist |

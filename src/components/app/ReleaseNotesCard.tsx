@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, ExternalLink, Tag } from 'lucide-react'
+import { ChevronDown, Clock, ExternalLink, Tag } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
 import {
   formatReleaseDate,
@@ -94,6 +94,11 @@ export function ReleaseNotesCard({ release, loading, repositoryUrl }: ReleaseNot
           </div>
         </>
       )}
+
+      <p className="sync-delay-note is-compact">
+        <Clock size={13} aria-hidden="true" />
+        <span>{t.releases.syncDelayNotice}</span>
+      </p>
     </div>
   )
 }

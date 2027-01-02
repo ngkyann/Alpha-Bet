@@ -12,6 +12,8 @@ export interface Translations {
     system: string
     light: string
     dark: string
+    switchToLight: string
+    switchToDark: string
   }
   footer: {
     tagline: string
@@ -208,6 +210,7 @@ export interface Translations {
     noChangelog: string
     viewRelease: string
     loadingMeta: string
+    syncDelayNotice: string
   }
   share: {
     copyLink: string
@@ -357,10 +360,6 @@ export interface Translations {
     reducedMotionDesc: string
     hapticLabel: string
     hapticDesc: string
-    checkUpdates: string
-    checkingUpdates: string
-    updatesSummary: (summary: string) => string
-    updatesFailed: string
     clearCache: string
     cacheCleared: string
     resetDefaults: string
@@ -387,6 +386,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       system: 'System',
       light: 'Light',
       dark: 'Dark',
+      switchToLight: 'Switch to light mode',
+      switchToDark: 'Switch to dark mode',
     },
     footer: {
       tagline: 'Central hub for discovering, opening, and downloading applications in the Alpha ecosystem.',
@@ -590,6 +591,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noChangelog: 'No release notes provided for this build.',
       viewRelease: 'View on GitHub',
       loadingMeta: 'Fetching release details...',
+      syncDelayNotice:
+        'Versions and packages sync automatically once a day (00:00 UTC) and may be delayed by up to 1 day or differ from the latest release.',
     },
     share: {
       copyLink: 'Copy link',
@@ -726,7 +729,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         appearance: 'Colors & Layout',
         effects: 'Effects & Motion',
         shortcuts: 'Shortcuts',
-        updates: 'Updates & Data',
+        updates: 'Data & Sync',
       },
       languageLabel: 'Language',
       themeLabel: 'Theme',
@@ -740,10 +743,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       reducedMotionDesc: 'Minimize animations and pause orbit auto-spin.',
       hapticLabel: 'Haptic feedback',
       hapticDesc: 'Subtle vibration when tapping controls on mobile.',
-      checkUpdates: 'Check latest releases',
-      checkingUpdates: 'Checking...',
-      updatesSummary: (summary) => `Latest: ${summary}`,
-      updatesFailed: 'Could not reach GitHub Releases right now.',
       clearCache: 'Clear cache & recent',
       cacheCleared: 'Cleared release cache and recent history.',
       resetDefaults: 'Reset defaults',
@@ -768,6 +767,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       system: 'Hệ thống',
       light: 'Sáng',
       dark: 'Tối',
+      switchToLight: 'Chuyển sang chế độ sáng',
+      switchToDark: 'Chuyển sang chế độ tối',
     },
     footer: {
       tagline: 'Trung tâm khám phá, mở và tải về các ứng dụng trong hệ sinh thái Alpha.',
@@ -970,6 +971,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noChangelog: 'Phiên bản này chưa kèm ghi chú thay đổi.',
       viewRelease: 'Xem trên GitHub',
       loadingMeta: 'Đang lấy thông tin phát hành...',
+      syncDelayNotice:
+        'Phiên bản và gói cài đặt được đồng bộ tự động mỗi ngày lúc 00:00 UTC (07:00 GMT+7), nên có thể chậm tối đa 1 ngày hoặc khác với bản phát hành mới nhất.',
     },
     share: {
       copyLink: 'Sao chép link',
@@ -1106,7 +1109,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         appearance: 'Màu sắc & Bố cục',
         effects: 'Hiệu ứng & Chuyển động',
         shortcuts: 'Phím tắt',
-        updates: 'Cập nhật & Dữ liệu',
+        updates: 'Dữ liệu & Đồng bộ',
       },
       languageLabel: 'Ngôn ngữ',
       themeLabel: 'Giao diện',
@@ -1120,10 +1123,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       reducedMotionDesc: 'Hạn chế hiệu ứng động và dừng tự xoay Orbit.',
       hapticLabel: 'Phản hồi rung',
       hapticDesc: 'Rung nhẹ khi chạm các nút trên điện thoại Android.',
-      checkUpdates: 'Kiểm tra bản mới',
-      checkingUpdates: 'Đang kiểm tra...',
-      updatesSummary: (summary) => `Mới nhất: ${summary}`,
-      updatesFailed: 'Hiện chưa kết nối được GitHub Releases.',
       clearCache: 'Xóa cache & lịch sử',
       cacheCleared: 'Đã xóa bộ nhớ đệm release và lịch sử mở gần đây.',
       resetDefaults: 'Đặt lại mặc định',

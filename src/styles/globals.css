@@ -67,7 +67,7 @@ a {
   max-width: var(--container-max);
   height: 100%;
   margin: 0 auto;
-  padding: 0 clamp(16px, 3vw, 36px);
+  padding: 0 clamp(16px, 2.5vw, 32px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -299,7 +299,7 @@ a {
   min-width: 0;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 0 clamp(16px, 3vw, 36px);
+  padding: 0 clamp(16px, 2.5vw, 32px);
 }
 
 .page-enter {
@@ -336,8 +336,8 @@ a {
 
 .subpage-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.88fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.85fr);
+  gap: 26px;
   align-items: start;
 }
 
@@ -364,11 +364,11 @@ a {
 
 /* Framed Hero Panel */
 .hero-panel {
-  margin: 24px 0 32px;
-  padding: 28px 32px;
+  margin: 24px 0 30px;
+  padding: 28px 36px;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
-  gap: 28px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  gap: 32px;
   align-items: center;
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
@@ -397,10 +397,17 @@ a {
 }
 
 .hero-copy {
-  max-width: 520px;
+  max-width: 620px;
   margin: 10px 0 16px;
   color: var(--muted);
   font-size: 14.5px;
+}
+
+.hero-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
 }
 
 .hero-stats {
@@ -593,8 +600,8 @@ a {
 
 .spotlight-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 20px;
 }
 
 .spotlight-card {
@@ -829,13 +836,13 @@ a {
 .alphabet-grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 
 .alphabet-item {
   min-width: 0;
-  min-height: 128px;
-  padding: 11px 10px 13px;
+  min-height: 138px;
+  padding: 12px 10px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -924,7 +931,7 @@ a {
   color: var(--text);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(36px, 3.2vw, 48px);
+  font-size: clamp(38px, 3.2vw, 52px);
   line-height: 1;
   letter-spacing: -0.04em;
   text-shadow:
@@ -1708,7 +1715,7 @@ a {
 .footer-inner {
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 20px clamp(16px, 3vw, 36px) calc(20px + env(safe-area-inset-bottom));
+  padding: 20px clamp(16px, 2.5vw, 32px) calc(20px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   justify-content: space-between;
