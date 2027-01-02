@@ -49,7 +49,7 @@ export function AppHeader({
           />
         </div>
         <h1 className="app-title">{app.name}</h1>
-        <p className="app-subtitle">{resolvedSubtitle}</p>
+        {resolvedSubtitle && <p className="app-subtitle">{resolvedSubtitle}</p>}
       </div>
     </div>
   )

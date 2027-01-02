@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#1b1f26",
-  "theme_color": "#1b1f26",
+  "background_color": "#141820",
+  "theme_color": "#141820",
   "icons": [
     {
       "src": "/assets/images/alpha-bet-logo-192.png",

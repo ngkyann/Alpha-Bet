@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { SITE_META } from '../../data/navigation'
+import { useRouteActive } from '../../i18n/routeActiveContext'
 
 const DEFAULT_DESCRIPTION =
   'Alpha-Bet — central hub for discovering, opening, and downloading applications in the Alpha ecosystem.'
@@ -33,8 +34,10 @@ export function PageContainer({
   children,
 }: PageContainerProps) {
   const { pathname } = useLocation()
+  const isRouteActive = useRouteActive()
 
   useEffect(() => {
+    if (!isRouteActive) return
     const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
     const canonicalUrl = `${SITE_META.siteUrl}${normalizedPath}`
 
@@ -64,7 +67,7 @@ export function PageContainer({
     } else if (robotsMeta) {
       robotsMeta.remove()
     }
-  }, [description, pathname, robots, title])
+  }, [description, isRouteActive, pathname, robots, title])
 
   const classes = ['container', 'page-enter', subpage ? 'subpage-container' : '', className]
     .filter(Boolean)

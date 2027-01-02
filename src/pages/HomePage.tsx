@@ -14,6 +14,7 @@ import { useLiveWebMap } from '../hooks/useLiveWebMap'
 import { useOverlay } from '../hooks/useOverlay'
 import { usePreferences } from '../hooks/usePreferences'
 import { useRecentApps } from '../hooks/useRecentApps'
+import { useRouteActive } from '../i18n/routeActiveContext'
 import {
   APPS,
   AVAILABLE_APPS,
@@ -39,6 +40,7 @@ export function HomePage() {
   const { t } = useLanguage()
   const { defaultView: viewMode, setDefaultView } = usePreferences()
   const { commandOpen, settingsOpen, shortcutsOpen } = useOverlay()
+  const isRouteActive = useRouteActive()
   const [searchParams, setSearchParams] = useSearchParams()
   const urlQuery = searchParams.get('q') ?? ''
   const activeFilter = parseFilterParam(searchParams.get('filter'))
@@ -102,6 +104,7 @@ export function HomePage() {
 
   // "/" focuses inline search; Ctrl+K / Cmd+K is handled globally by PreferencesProvider.
   useEffect(() => {
+    if (!isRouteActive) return
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
 
@@ -143,7 +146,7 @@ export function HomePage() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [activeFilter, commandOpen, query, selectedApp, setSearchParams, settingsOpen, shortcutsOpen])
+  }, [activeFilter, commandOpen, isRouteActive, query, selectedApp, setSearchParams, settingsOpen, shortcutsOpen])
 
   const filterOptions = useMemo<FilterChipOption[]>(
     () => [

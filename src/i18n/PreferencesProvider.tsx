@@ -24,7 +24,7 @@ const MOTION_STORAGE_KEY = 'alpha-bet-motion'
 const VIEW_STORAGE_KEY = 'alpha-bet-dir-view'
 const FAV_SHORTCUT_KEY = 'alpha-bet-shortcut-fav-toggle'
 const LIGHT_SURFACE = '#e9ecef'
-const DARK_SURFACE = '#1b1f26'
+const DARK_SURFACE = '#141820'
 
 function readStoredFavShortcut(): ShortcutBinding {
   try {

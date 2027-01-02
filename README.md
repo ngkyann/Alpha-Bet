@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/assets/images/alpha-bet-logo-192.png" alt="Alpha-Bet logo" width="96" height="96" />
   <h1>Alpha-Bet</h1>
-  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.3).</strong></p>
+  <p><strong>Central hub for discovering, launching, and downloading applications in the Alpha ecosystem (v1.0.4).</strong></p>
   <p>
     <a href="https://alpha-bet.pages.dev">Live Hub</a>
     ·
@@ -17,7 +17,7 @@
 
 **Alpha-Bet** maps applications in the Alpha ecosystem to the 24 letters of the Greek alphabet (`Α Alpha` through `Ω Omega`). It serves simultaneously as a live web launcher for mounted builds and a unified download directory backed directly by GitHub Releases.
 
-The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.3`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
+The hub's own release version is tracked in [`Version`](Version) (currently **`v1.0.4`**) and mirrored in [`package.json`](package.json). It is rendered in the footer, the **About** page, and the **Settings** dialog.
 
 ## Registered Applications
 
@@ -55,7 +55,7 @@ Alpha-Bet/
 │   ├── data/                # Greek alphabet slots, trivia entries, and site metadata
 │   ├── hooks/               # Live probes (useLiveWebMap), GitHub releases, modal dialog, favorites, recent, preferences
 │   ├── i18n/                # Language, Preferences, Overlay contexts, and VI/EN translations
-│   ├── pages/               # Home (eager) + Favorites, About, Install, Verify, WebApp, NotFound (lazy)
+│   ├── pages/               # Eagerly bundled pages (Home, Favorites, About kept mounted; Install, Verify, WebApp, NotFound)
 │   ├── services/            # Registry, GitHub API cache, favorites, shortcuts, haptics, recent, scroll lock, search, share
 │   ├── styles/              # Modular CSS layers (typography, variables, themes, globals, features, extras, responsive)
 │   └── types/               # TypeScript interfaces for app and manifest models
@@ -73,7 +73,7 @@ Alpha-Bet/
 - **Bilingual (`VI / EN`) & Adaptive Theme**: Full English/Vietnamese parity (verified by unit tests), localized app descriptions that are not overwritten by English sub-app `manifest.json` files when viewing in Vietnamese, `System / Light / Dark` mode with inline FOUC prevention, 4 logo-inspired accents (`Indigo`, `Sunset Gold`, `Cyan`, `Violet`), and an unlockable 5-tap logo `Aurora` mode.
 - **Favorites & Custom Toggle Shortcut**: Star/bookmark active apps or upcoming letter slots across cards, Quick Sheet, info pages, and Command Palette; browse them in a dedicated `/favorites` tab with a live count pill and a customizable toggle shortcut (`Ctrl+B` by default, editable inside **Settings**). Both Favorites and Recently Opened sync across open tabs via `storage` events.
 - **Effects & Preferences**: Unified **Settings** dialog (`Ctrl+,`) controlling language, theme, accent, default view, favorites shortcut recorder, parallax Starfield background, 3D card tilt (with cached bounds), reduced motion (including pausing Aurora hue animation), optional Android haptics, cache clearing, and reset defaults.
-- **Performance & Accessibility**: Lazy-loaded subpage routes, incremental `useLiveWebMap` probing (transient network errors are not permanently cached), separated `OverlayContext` from `PreferencesContext`, shared `useModalDialog` hook (reference-counted scroll lock, resilient `Tab` focus trap, `Esc` dismissal), OS-aware shortcut labels (`Cmd`/`Option` on Apple, `Ctrl`/`Alt` elsewhere), per-page meta/OG descriptions with `noindex, nofollow` on missing/unavailable states, live `aria-live` toasts, route-aware `ErrorBoundary`, and mobile layouts down to `320px`.
+- **Performance & Accessibility**: All pages eagerly bundled into a single fast chunk (zero route-load spinners), primary tabs (`Directory`, `Favorites`, `About`) and `Grid`/`Orbit` views kept pre-rendered in memory for instant switching via `RouteActiveContext` (`aria-hidden` + `inert` when inactive), incremental `useLiveWebMap` probing (transient network errors are not permanently cached), separated `OverlayContext` from `PreferencesContext`, shared `useModalDialog` hook (reference-counted scroll lock, resilient `Tab` focus trap, `Esc` dismissal), OS-aware shortcut labels (`Cmd`/`Option` on Apple, `Ctrl`/`Alt` elsewhere), per-page meta/OG descriptions with `noindex, nofollow` on missing/unavailable states, live `aria-live` toasts, route-aware `ErrorBoundary`, and mobile layouts down to `320px`.
 - **PWA Ready**: Web app manifest with `any` and `maskable` icon entries (192px & 512px), home-screen shortcuts (`Open Alpha Web`, `Download Alpha APK`, `Download Theta APK`), and safe 1-tap install prompt handling when offered by the browser.
 
 ## Routes
@@ -85,7 +85,7 @@ Alpha-Bet/
 | `/verify/:appId` | `VerifyPage` | Application overview, web runtime probe, release notes, trivia (upcoming slots), and share link |
 | `/app/:appId/install` | `InstallPage` | Download center for `.apk` (with split ABI chips), `.msi`, SHA-256 copy, and desktop QR code |
 | `/app/:appId/` | Static / `WebAppPage` | Serves mounted web build (e.g. `public/app/alpha/`) or displays pending/unavailable status |
-| `/about` | `AboutPage` | Hub metadata (`v1.0.3`), repository link, and inline `README` / `LICENSE` viewer |
+| `/about` | `AboutPage` | Hub metadata (`v1.0.4`), repository link, and inline `README` / `LICENSE` viewer |
 | `*` | `NotFoundPage` | Localized 404 fallback |
 
 ## Keyboard Shortcuts

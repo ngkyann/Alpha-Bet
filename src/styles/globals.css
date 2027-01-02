@@ -15,9 +15,23 @@ body {
   min-height: 100dvh;
   overflow-x: clip;
   background-color: var(--surface);
-  background-image: radial-gradient(circle at 50% -10%, var(--ambient-glow), transparent 62%);
   color: var(--text);
   line-height: 1.5;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 68% 48% at 50% -10%, var(--ambient-glow), transparent 68%),
+    radial-gradient(ellipse 52% 44% at 14% 22%, var(--nebula-1), transparent 72%),
+    radial-gradient(ellipse 48% 42% at 88% 18%, var(--nebula-2), transparent 70%),
+    radial-gradient(ellipse 56% 48% at 76% 84%, var(--nebula-3), transparent 72%),
+    radial-gradient(ellipse 42% 38% at 18% 88%, var(--nebula-4), transparent 72%),
+    radial-gradient(circle at 50% 50%, transparent 48%, var(--cosmic-vignette) 115%);
 }
 
 a {
@@ -1238,6 +1252,25 @@ a {
 .switcher-list {
   display: grid;
   gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.switcher-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.switcher-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.switcher-list::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
 }
 
 .switcher-item {

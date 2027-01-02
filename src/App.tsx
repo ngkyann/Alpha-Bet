@@ -1,11 +1,10 @@
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Footer } from './components/layout/Footer'
 import { Header } from './components/layout/Header'
 import { ScrollToTop } from './components/layout/ScrollToTop'
 import { CommandPalette } from './components/ui/CommandPalette'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
-import { Loading } from './components/ui/Loading'
 import { SettingsModal } from './components/ui/SettingsModal'
 import { ShortcutsModal } from './components/ui/ShortcutsModal'
 import { StarfieldBackground } from './components/ui/StarfieldBackground'
@@ -16,30 +15,15 @@ import { usePreferences } from './hooks/usePreferences'
 import { useToast } from './hooks/useToast'
 import { LanguageProvider } from './i18n/LanguageProvider'
 import { PreferencesProvider } from './i18n/PreferencesProvider'
+import { RouteActiveContext } from './i18n/routeActiveContext'
+import { AboutPage } from './pages/AboutPage'
+import { FavoritesPage } from './pages/FavoritesPage'
 import { HomePage } from './pages/HomePage'
+import { InstallPage } from './pages/InstallPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { VerifyPage } from './pages/VerifyPage'
+import { WebAppPage } from './pages/WebAppPage'
 import { matchesShortcut } from './services/shortcutUtils'
-
-const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })))
-const FavoritesPage = lazy(() =>
-  import('./pages/FavoritesPage').then((m) => ({ default: m.FavoritesPage })),
-)
-const InstallPage = lazy(() =>
-  import('./pages/InstallPage').then((m) => ({ default: m.InstallPage })),
-)
-const VerifyPage = lazy(() => import('./pages/VerifyPage').then((m) => ({ default: m.VerifyPage })))
-const WebAppPage = lazy(() => import('./pages/WebAppPage').then((m) => ({ default: m.WebAppPage })))
-const NotFoundPage = lazy(() =>
-  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
-)
-
-function RouteLoadingFallback() {
-  const { t } = useLanguage()
-  return (
-    <main className="container subpage-container">
-      <Loading label={t.status.checking} />
-    </main>
-  )
-}
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -68,7 +52,8 @@ function GlobalShortcuts() {
         closeCommandPalette()
         closeSettings()
         closeShortcuts()
-        if (pathname === '/favorites') {
+        const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
+        if (normalizedPath === '/favorites') {
           navigate('/')
           showToast(t.favorites.switchedDirectory, 'info')
         } else {
@@ -123,6 +108,11 @@ function GlobalShortcuts() {
 
 function AppShell() {
   const { pathname } = useLocation()
+  const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
+  const isHome = normalizedPath === '/'
+  const isFavorites = normalizedPath === '/favorites'
+  const isAbout = normalizedPath === '/about'
+  const isPrimaryTab = isHome || isFavorites || isAbout
 
   return (
     <ErrorBoundary resetKey={pathname}>
@@ -132,17 +122,46 @@ function AppShell() {
       <div className="app-shell">
         <Header />
 
-        <Suspense fallback={<RouteLoadingFallback />}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/favorites" element={<FavoritesPage />} />
-            <Route path="/verify/:appId" element={<VerifyPage />} />
-            <Route path="/app/:appId/install" element={<InstallPage />} />
-            <Route path="/app/:appId/*" element={<WebAppPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Suspense>
+        <div className="route-keepalive-stage">
+          <div
+            className={`route-keepalive-pane ${isHome ? 'is-active' : 'is-inactive'}`}
+            aria-hidden={!isHome}
+            inert={!isHome}
+          >
+            <RouteActiveContext.Provider value={isHome}>
+              <HomePage />
+            </RouteActiveContext.Provider>
+          </div>
+          <div
+            className={`route-keepalive-pane ${isFavorites ? 'is-active' : 'is-inactive'}`}
+            aria-hidden={!isFavorites}
+            inert={!isFavorites}
+          >
+            <RouteActiveContext.Provider value={isFavorites}>
+              <FavoritesPage />
+            </RouteActiveContext.Provider>
+          </div>
+          <div
+            className={`route-keepalive-pane ${isAbout ? 'is-active' : 'is-inactive'}`}
+            aria-hidden={!isAbout}
+            inert={!isAbout}
+          >
+            <RouteActiveContext.Provider value={isAbout}>
+              <AboutPage />
+            </RouteActiveContext.Provider>
+          </div>
+
+          {!isPrimaryTab && (
+            <RouteActiveContext.Provider value={true}>
+              <Routes>
+                <Route path="/verify/:appId" element={<VerifyPage />} />
+                <Route path="/app/:appId/install" element={<InstallPage />} />
+                <Route path="/app/:appId/*" element={<WebAppPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </RouteActiveContext.Provider>
+          )}
+        </div>
 
         <Footer />
         <CommandPalette />

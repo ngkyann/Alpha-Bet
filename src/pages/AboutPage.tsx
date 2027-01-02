@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowUpRight, Download, ExternalLink, FileText, Scale } from 'lucide-react'
+import { ArrowLeft, Download, ExternalLink, FileText, Scale } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import licenseRaw from '../../LICENSE?raw'
 import readmeRaw from '../../README.md?raw'
@@ -11,7 +11,7 @@ import { SimpleMarkdown } from '../components/ui/SimpleMarkdown'
 import { SITE_META } from '../data/navigation'
 import { useLanguage } from '../hooks/useLanguage'
 import { usePreferences } from '../hooks/usePreferences'
-import { APPS, AVAILABLE_APPS, getWebLaunchHref } from '../services/appRegistry'
+import { APPS, AVAILABLE_APPS } from '../services/appRegistry'
 import { triggerHaptic } from '../services/haptics'
 
 type DocTab = 'readme' | 'license'
@@ -35,8 +35,7 @@ export function AboutPage() {
       </Link>
 
       <div className="subpage-layout">
-        <div className="about-main-stack">
-          <section className="panel-card about-card">
+        <section className="panel-card about-card">
             <div className="about-header">
               <BrandLogo className="about-logo" highRes />
               <div>
@@ -89,10 +88,6 @@ export function AboutPage() {
               <Button kind="link" to="/" variant="primary">
                 {t.actions.exploreDirectory}
               </Button>
-              <Button kind="anchor" href={getWebLaunchHref('alpha')} variant="secondary">
-                <span>{t.actions.openAlpha}</span>
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </Button>
               <a
                 href={SITE_META.repositoryUrl}
                 target="_blank"
@@ -102,67 +97,64 @@ export function AboutPage() {
                 <span>{t.about.githubButton}</span>
                 <ExternalLink size={15} aria-hidden="true" />
               </a>
-            </div>
-            {canInstallPwa && (
-              <div className="about-install-row">
+              {canInstallPwa && (
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  className="btn btn-secondary"
                   onClick={promptInstallPwa}
                 >
                   <Download size={15} aria-hidden="true" />
-                  <span>{t.pwa.commandLabel}</span>
+                  <span>{t.pwa.installApp}</span>
                 </button>
-              </div>
-            )}
-          </section>
-
-          <section className="panel-card about-docs-card" aria-labelledby="about-docs-heading">
-            <div className="about-docs-header">
-              <div>
-                <span className="eyebrow">{t.about.docsEyebrow}</span>
-                <h2 id="about-docs-heading" className="companion-title">
-                  {t.about.docsTitle}
-                </h2>
-              </div>
-
-              <div className="doc-tabs" data-tab={docTab} role="tablist" aria-label={t.about.docsTitle}>
-                <span className="doc-slider" aria-hidden="true" />
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={docTab === 'readme'}
-                  className={`doc-tab ${docTab === 'readme' ? 'is-active' : ''}`}
-                  onClick={() => handleTabChange('readme')}
-                >
-                  <FileText size={13} aria-hidden="true" />
-                  <span>{t.about.readmeTab}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={docTab === 'license'}
-                  className={`doc-tab ${docTab === 'license' ? 'is-active' : ''}`}
-                  onClick={() => handleTabChange('license')}
-                >
-                  <Scale size={13} aria-hidden="true" />
-                  <span>{t.about.licenseTab}</span>
-                </button>
-              </div>
-            </div>
-
-            <div key={docTab} className="doc-panel-body">
-              {docTab === 'readme' ? (
-                <SimpleMarkdown content={readmeRaw} />
-              ) : (
-                <pre className="doc-pre license-pre">{licenseRaw.trim()}</pre>
               )}
             </div>
-          </section>
-        </div>
+        </section>
 
         <EcosystemSidebar mode="directory" />
       </div>
+
+      <section className="panel-card about-docs-card" aria-labelledby="about-docs-heading">
+        <div className="about-docs-header">
+          <div>
+            <span className="eyebrow">{t.about.docsEyebrow}</span>
+            <h2 id="about-docs-heading" className="companion-title">
+              {t.about.docsTitle}
+            </h2>
+          </div>
+
+          <div className="doc-tabs" data-tab={docTab} role="tablist" aria-label={t.about.docsTitle}>
+            <span className="doc-slider" aria-hidden="true" />
+            <button
+              type="button"
+              role="tab"
+              aria-selected={docTab === 'readme'}
+              className={`doc-tab ${docTab === 'readme' ? 'is-active' : ''}`}
+              onClick={() => handleTabChange('readme')}
+            >
+              <FileText size={13} aria-hidden="true" />
+              <span>{t.about.readmeTab}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={docTab === 'license'}
+              className={`doc-tab ${docTab === 'license' ? 'is-active' : ''}`}
+              onClick={() => handleTabChange('license')}
+            >
+              <Scale size={13} aria-hidden="true" />
+              <span>{t.about.licenseTab}</span>
+            </button>
+          </div>
+        </div>
+
+        <div key={docTab} className="doc-panel-body">
+          {docTab === 'readme' ? (
+            <SimpleMarkdown content={readmeRaw} />
+          ) : (
+            <pre className="doc-pre license-pre">{licenseRaw.trim()}</pre>
+          )}
+        </div>
+      </section>
     </PageContainer>
   )
 }
