@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, History, LayoutGrid, Orbit, Sparkles, X } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { LayoutGrid, Orbit, Sparkles } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { AlphabetGrid } from '../components/alphabet/AlphabetGrid'
 import { AlphabetOrbit } from '../components/alphabet/AlphabetOrbit'
 import { AlphabetSearch, type FilterChipOption } from '../components/alphabet/AlphabetSearch'
@@ -257,7 +257,7 @@ export function HomePage() {
           <div className="hero-meta-row">
             <div className="hero-stats" aria-label="Ecosystem summary">
               <span>
-                <strong>{formatOrder(AVAILABLE_APPS.length)}</strong> {t.home.activeCount}
+                <strong>{AVAILABLE_APPS.length}</strong> {t.home.activeCount}
               </span>
               <span>
                 <strong>{APPS.length}</strong> {t.home.slotsCount}
@@ -280,44 +280,12 @@ export function HomePage() {
             filters={filterOptions}
             inputFocused={inputFocused}
             onFocusChange={setInputFocused}
+            recentApps={recentApps}
+            onRecordRecent={recordRecent}
+            onClearRecent={clearRecent}
           />
         </div>
       </section>
-
-      {showSpotlight && recentApps.length > 0 && (
-        <section className="recent-bar" aria-label={t.recent.title}>
-          <div className="recent-bar-label">
-            <History size={14} aria-hidden="true" />
-            <span>{t.recent.title}</span>
-          </div>
-          <div className="recent-chips">
-            {recentApps.map((app) => (
-              <Link
-                key={app.id}
-                to={`/verify/${app.id}`}
-                className="recent-chip"
-                onClick={() => recordRecent(app.id)}
-              >
-                <span className="recent-glyph" aria-hidden="true">
-                  {app.symbol}
-                </span>
-                <span>{app.name}</span>
-                <ArrowUpRight size={13} aria-hidden="true" />
-              </Link>
-            ))}
-            <button
-              type="button"
-              className="recent-clear-btn"
-              onClick={clearRecent}
-              aria-label={t.recent.clear}
-              title={t.recent.clear}
-            >
-              <X size={13} aria-hidden="true" />
-              <span>{t.recent.clear}</span>
-            </button>
-          </div>
-        </section>
-      )}
 
       {showSpotlight && (
         <section className="spotlight-section" aria-labelledby="spotlight-heading">
@@ -329,7 +297,7 @@ export function HomePage() {
               </span>
               <h2 id="spotlight-heading">{t.home.spotlightHeading}</h2>
             </div>
-            <span className="count">{t.home.activeTag(formatOrder(AVAILABLE_APPS.length))}</span>
+            <span className="count">{t.home.activeTag(String(AVAILABLE_APPS.length))}</span>
           </div>
 
           <div className="spotlight-grid">
@@ -381,7 +349,7 @@ export function HomePage() {
               </button>
             </div>
             <span className="count">
-              {formatOrder(filteredApps.length)} / {APPS.length}
+              {filteredApps.length} / {APPS.length}
             </span>
           </div>
         </div>
@@ -411,6 +379,7 @@ export function HomePage() {
               liveWebIds={liveWebIds}
               favoriteIds={favoriteSet}
               query={query.trim()}
+              isActive={isRouteActive && viewMode === 'orbit'}
               onReset={resetFilters}
               onRecordRecent={recordRecent}
             />

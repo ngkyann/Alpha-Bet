@@ -1,6 +1,6 @@
 import { useLanguage } from '../../hooks/useLanguage'
 import { usePreferences } from '../../hooks/usePreferences'
-import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
+import { ACCENT_PRESETS, DEFAULT_ACCENT_PRESET } from '../../i18n/preferencesContext'
 
 export function AccentPicker() {
   const { t } = useLanguage()
@@ -16,8 +16,8 @@ export function AccentPicker() {
             <button
               key={preset.id}
               type="button"
-              className={`accent-dot-btn ${isActive ? 'is-active' : ''}`}
-              style={{ backgroundColor: preset.swatch }}
+              className={`accent-dot-btn is-planet is-${preset.id} ${isActive ? 'is-active' : ''}`}
+              style={{ background: preset.gradient }}
               onClick={() => setAccent(preset.id)}
               aria-label={`${t.accent.label}: ${name}`}
               aria-pressed={isActive}
@@ -28,8 +28,8 @@ export function AccentPicker() {
         {accent === 'aurora' && (
           <button
             type="button"
-            className="accent-dot-btn aurora-swatch is-active"
-            onClick={() => setAccent('indigo')}
+            className="accent-dot-btn is-planet aurora-swatch is-active"
+            onClick={() => setAccent(DEFAULT_ACCENT_PRESET)}
             aria-label={`${t.accent.label}: ${t.accent.aurora}`}
             aria-pressed="true"
             title={t.accent.aurora}

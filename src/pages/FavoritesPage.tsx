@@ -12,7 +12,7 @@ import { useLiveWebMap } from '../hooks/useLiveWebMap'
 import { usePreferences } from '../hooks/usePreferences'
 import { useRecentApps } from '../hooks/useRecentApps'
 import { useToast } from '../hooks/useToast'
-import { APPS, formatOrder } from '../services/appRegistry'
+import { APPS } from '../services/appRegistry'
 import { triggerHaptic } from '../services/haptics'
 import { formatShortcut } from '../services/shortcutUtils'
 import type { GreekApp } from '../types/app'
@@ -78,7 +78,7 @@ export function FavoritesPage() {
           <p className="hero-copy">{t.favorites.subtitle(shortcutLabel)}</p>
           <div className="hero-stats">
             <span>
-              <strong>{formatOrder(favoriteApps.length)}</strong> {t.favorites.savedCount}
+              <strong>{favoriteApps.length}</strong> {t.favorites.savedCount}
             </span>
             <span>
               <strong>{shortcutLabel}</strong> {t.favorites.quickSwitchHint}
@@ -120,7 +120,7 @@ export function FavoritesPage() {
                   <span className="eyebrow">{t.favorites.activeEyebrow}</span>
                   <h2 id="fav-active-heading">{t.favorites.activeHeading}</h2>
                 </div>
-                <span className="count">{formatOrder(activeFavorites.length)}</span>
+                <span className="count">{activeFavorites.length}</span>
               </div>
 
               <div className="spotlight-grid">
@@ -144,7 +144,7 @@ export function FavoritesPage() {
                   <span className="eyebrow">{t.favorites.upcomingEyebrow}</span>
                   <h2 id="fav-upcoming-heading">{t.favorites.upcomingHeading}</h2>
                 </div>
-                <span className="count">{formatOrder(upcomingFavorites.length)}</span>
+                <span className="count">{upcomingFavorites.length}</span>
               </div>
 
               <AlphabetGrid

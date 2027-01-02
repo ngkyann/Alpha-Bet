@@ -110,7 +110,7 @@ export function SimpleMarkdown({ content }: { content: string }) {
       continue
     }
 
-    if (!trimmed || trimmed === '---') {
+    if (!trimmed || trimmed === '---' || (trimmed.startsWith('<!--') && trimmed.endsWith('-->'))) {
       i += 1
       continue
     }

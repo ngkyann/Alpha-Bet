@@ -58,8 +58,21 @@
           document.documentElement.lang = lang
 
           var savedAccent = localStorage.getItem('alpha-bet-accent')
-          var validAccents = { indigo: 1, gold: 1, cyan: 1, violet: 1, aurora: 1 }
-          document.documentElement.dataset.accent = validAccents[savedAccent] ? savedAccent : 'indigo'
+          var accentMap = {
+            indigo: 'neptune',
+            gold: 'sun',
+            cyan: 'mercury',
+            violet: 'venus',
+            neptune: 'neptune',
+            sun: 'sun',
+            mercury: 'mercury',
+            mars: 'mars',
+            jupiter: 'jupiter',
+            saturn: 'saturn',
+            venus: 'venus',
+            aurora: 'aurora',
+          }
+          document.documentElement.dataset.accent = accentMap[savedAccent] || 'neptune'
 
           if (localStorage.getItem('alpha-bet-motion') === 'reduced') {
             document.documentElement.dataset.motion = 'reduced'

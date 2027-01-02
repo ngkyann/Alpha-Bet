@@ -21,8 +21,13 @@ interface ShootingStar {
   vx: number
   vy: number
   length: number
+  width: number
+  opacity: number
   life: number
   maxLife: number
+  colorDark: string
+  colorLight: string
+  headRadius: number
 }
 
 const DARK_STAR_COLORS = [
@@ -114,7 +119,6 @@ function drawSparkle(
   color: string,
   alpha: number,
 ): void {
-  ctx.save()
   ctx.strokeStyle = `rgba(${color}, ${alpha.toFixed(3)})`
   ctx.lineWidth = 0.8
   ctx.beginPath()
@@ -123,7 +127,6 @@ function drawSparkle(
   ctx.moveTo(x, y - size)
   ctx.lineTo(x, y + size)
   ctx.stroke()
-  ctx.restore()
 }
 
 export function StarfieldBackground() {
@@ -149,22 +152,22 @@ export function StarfieldBackground() {
 
     const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
     const isReduced = () => prefReducedMotion || motionMedia.matches
-    let width = window.innerWidth
-    let height = window.innerHeight
+    let width = Math.max(window.innerWidth, 1)
+    let height = Math.max(window.innerHeight, 1)
     let lastStarWidth = 0
     let lastStarHeight = 0
-    let dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     let stars: Star[] = []
-    let shootingStar: ShootingStar | null = null
-    let nextShootAt = performance.now() + 4500 + Math.random() * 5000
+    let shootingStars: ShootingStar[] = []
+    let nextShootAt = performance.now() + 250
     const haloSprites = createHaloSprites(DARK_STAR_COLORS)
 
     const resize = () => {
-      const nextWidth = window.innerWidth
-      const nextHeight = window.innerHeight
+      const nextWidth = Math.max(window.innerWidth, 1)
+      const nextHeight = Math.max(window.innerHeight, 1)
       width = nextWidth
       height = nextHeight
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -191,20 +194,61 @@ export function StarfieldBackground() {
     let listenersAttached = false
 
     const spawnShootingStar = (now: number) => {
-      const startX = width * (0.15 + Math.random() * 0.7)
-      const startY = height * (0.04 + Math.random() * 0.28)
-      const angle = ((24 + Math.random() * 18) * Math.PI) / 180
-      const speed = 420 + Math.random() * 200
-      shootingStar = {
+      const maxConcurrent = width < 640 ? 3 : 6
+      if (shootingStars.length >= maxConcurrent) {
+        nextShootAt = now + 500
+        return
+      }
+      const roll = Math.random()
+      // 3 visual tiers: fine distant streak, medium meteor, bright hero meteor.
+      const tier = roll < 0.5 ? 0 : roll < 0.86 ? 1 : 2
+      // Consistent diagonal shower direction (upper-right -> lower-left).
+      const angle = ((138 + Math.random() * 14) * Math.PI) / 180
+      const speed =
+        tier === 0
+          ? 300 + Math.random() * 140
+          : tier === 1
+            ? 420 + Math.random() * 160
+            : 540 + Math.random() * 160
+      const startX = width * (0.18 + Math.random() * 0.96)
+      const startY = -height * 0.06 + Math.random() * height * 0.52
+      shootingStars.push({
         x: startX,
         y: startY,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        length: 90 + Math.random() * 75,
+        length:
+          tier === 0
+            ? 65 + Math.random() * 45
+            : tier === 1
+              ? 110 + Math.random() * 65
+              : 165 + Math.random() * 85,
+        width: tier === 0 ? 0.9 : tier === 1 ? 1.35 : 2,
+        opacity: tier === 0 ? 0.45 : tier === 1 ? 0.68 : 0.9,
         life: 0,
-        maxLife: 0.75 + Math.random() * 0.35,
+        maxLife: tier === 0 ? 0.95 + Math.random() * 0.45 : 0.8 + Math.random() * 0.45,
+        colorDark: pick(DARK_STAR_COLORS),
+        colorLight: pick(LIGHT_STAR_COLORS),
+        headRadius: tier === 0 ? 1.1 : tier === 1 ? 1.7 : 2.5,
+      })
+      nextShootAt = now + (width < 640 ? 900 + Math.random() * 1100 : 550 + Math.random() * 900)
+    }
+
+    // Seed two initial meteors so the shower feels alive immediately on load.
+    if (!isReduced()) {
+      const now = performance.now()
+      spawnShootingStar(now)
+      spawnShootingStar(now)
+      if (shootingStars[0]) {
+        shootingStars[0].life = shootingStars[0].maxLife * 0.25
+        shootingStars[0].x += shootingStars[0].vx * shootingStars[0].life
+        shootingStars[0].y += shootingStars[0].vy * shootingStars[0].life
       }
-      nextShootAt = now + 7000 + Math.random() * 7500
+      if (shootingStars[1]) {
+        shootingStars[1].life = shootingStars[1].maxLife * 0.55
+        shootingStars[1].x += shootingStars[1].vx * shootingStars[1].life
+        shootingStars[1].y += shootingStars[1].vy * shootingStars[1].life
+      }
     }
 
     const draw = (timeMs: number) => {
@@ -256,37 +300,66 @@ export function StarfieldBackground() {
         }
       }
 
-      if (!reduced && isDark && !document.hidden) {
-        if (!shootingStar && timeMs >= nextShootAt) {
+      if (!reduced && !document.hidden) {
+        if (timeMs >= nextShootAt) {
           spawnShootingStar(timeMs)
         }
-        if (shootingStar) {
-          shootingStar.life += Math.max(dt, 0)
-          shootingStar.x += shootingStar.vx * Math.max(dt, 0)
-          shootingStar.y += shootingStar.vy * Math.max(dt, 0)
-          const progress = shootingStar.life / shootingStar.maxLife
-          if (progress >= 1) {
-            shootingStar = null
-          } else {
-            const fade = Math.sin(progress * Math.PI)
-            const mag = Math.hypot(shootingStar.vx, shootingStar.vy)
-            const tailX = shootingStar.x - (shootingStar.vx / mag) * shootingStar.length
-            const tailY = shootingStar.y - (shootingStar.vy / mag) * shootingStar.length
-            const grad = ctx.createLinearGradient(shootingStar.x, shootingStar.y, tailX, tailY)
-            grad.addColorStop(0, `rgba(232, 240, 255, ${(fade * 0.78).toFixed(3)})`)
-            grad.addColorStop(0.35, `rgba(170, 200, 255, ${(fade * 0.34).toFixed(3)})`)
-            grad.addColorStop(1, 'rgba(170, 200, 255, 0)')
-            ctx.save()
-            ctx.strokeStyle = grad
-            ctx.lineWidth = 1.4
-            ctx.lineCap = 'round'
-            ctx.beginPath()
-            ctx.moveTo(shootingStar.x, shootingStar.y)
-            ctx.lineTo(tailX, tailY)
-            ctx.stroke()
-            ctx.restore()
+        const safeDt = Math.max(dt, 0)
+        const alive: ShootingStar[] = []
+        for (const meteor of shootingStars) {
+          meteor.life += safeDt
+          meteor.x += meteor.vx * safeDt
+          meteor.y += meteor.vy * safeDt
+          const progress = meteor.life / meteor.maxLife
+          if (progress >= 1 || meteor.x < -meteor.length || meteor.y > height + meteor.length) {
+            continue
           }
+          alive.push(meteor)
+
+          const fade = Math.sin(progress * Math.PI)
+          const alpha = meteor.opacity * fade * (isDark ? 1 : 0.42)
+          const rgb = isDark ? meteor.colorDark : meteor.colorLight
+          const mag = Math.hypot(meteor.vx, meteor.vy)
+          const tailX = meteor.x - (meteor.vx / mag) * meteor.length
+          const tailY = meteor.y - (meteor.vy / mag) * meteor.length
+
+          const grad = ctx.createLinearGradient(meteor.x, meteor.y, tailX, tailY)
+          if (isDark) {
+            grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`)
+            grad.addColorStop(0.18, `rgba(${rgb}, ${(alpha * 0.78).toFixed(3)})`)
+            grad.addColorStop(0.55, `rgba(${rgb}, ${(alpha * 0.24).toFixed(3)})`)
+          } else {
+            grad.addColorStop(0, `rgba(${rgb}, ${alpha.toFixed(3)})`)
+            grad.addColorStop(0.45, `rgba(${rgb}, ${(alpha * 0.32).toFixed(3)})`)
+          }
+          grad.addColorStop(1, `rgba(${rgb}, 0)`)
+
+          ctx.strokeStyle = grad
+          ctx.lineWidth = meteor.width
+          ctx.lineCap = 'round'
+          ctx.beginPath()
+          ctx.moveTo(meteor.x, meteor.y)
+          ctx.lineTo(tailX, tailY)
+          ctx.stroke()
+
+          // Glowing meteor head using pre-rendered halo sprite in dark mode.
+          if (isDark) {
+            const sprite = haloSprites.get(meteor.colorDark)
+            if (sprite) {
+              const flareR = meteor.headRadius * 5.2
+              ctx.globalAlpha = Math.min(1, alpha * 1.15)
+              ctx.drawImage(sprite, meteor.x - flareR, meteor.y - flareR, flareR * 2, flareR * 2)
+              ctx.globalAlpha = 1
+            }
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`
+          } else {
+            ctx.fillStyle = `rgba(${rgb}, ${(alpha * 0.9).toFixed(3)})`
+          }
+          ctx.beginPath()
+          ctx.arc(meteor.x, meteor.y, meteor.headRadius * 0.65, 0, Math.PI * 2)
+          ctx.fill()
         }
+        shootingStars = alive
       }
 
       if (!reduced && !document.hidden) {
@@ -327,7 +400,7 @@ export function StarfieldBackground() {
     const syncMotionListeners = () => {
       window.cancelAnimationFrame(rafId)
       if (isReduced()) {
-        shootingStar = null
+        shootingStars = []
         if (listenersAttached) {
           window.removeEventListener('pointermove', onPointerMove)
           window.removeEventListener('deviceorientation', onDeviceOrientation)

@@ -1,0 +1,487 @@
+/* Celestial Background Planet (hidden atmospheric orb behind UI) */
+.planet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --planet-glow: rgba(99, 117, 232, 0.34);
+  --planet-halo: rgba(99, 117, 232, 0.16);
+  --planet-crack: #dbe5ff;
+}
+
+.planet-backdrop.is-neptune {
+  --planet-glow: rgba(99, 117, 232, 0.42);
+  --planet-halo: rgba(99, 117, 232, 0.2);
+  --planet-crack: #d6e2ff;
+}
+
+.planet-backdrop.is-sun {
+  --planet-glow: rgba(255, 174, 62, 0.56);
+  --planet-halo: rgba(245, 130, 32, 0.26);
+  --planet-crack: #fff5c2;
+}
+
+.planet-backdrop.is-mercury {
+  --planet-glow: rgba(74, 206, 245, 0.38);
+  --planet-halo: rgba(62, 195, 223, 0.18);
+  --planet-crack: #d9f8ff;
+}
+
+.planet-backdrop.is-mars {
+  --planet-glow: rgba(239, 100, 82, 0.42);
+  --planet-halo: rgba(214, 72, 54, 0.2);
+  --planet-crack: #ffd7cf;
+}
+
+.planet-backdrop.is-jupiter {
+  --planet-glow: rgba(217, 140, 95, 0.38);
+  --planet-halo: rgba(196, 116, 70, 0.18);
+  --planet-crack: #ffe6cf;
+}
+
+.planet-backdrop.is-saturn {
+  --planet-glow: rgba(224, 197, 116, 0.42);
+  --planet-halo: rgba(212, 178, 92, 0.19);
+  --planet-crack: #fff5cc;
+}
+
+.planet-backdrop.is-venus {
+  --planet-glow: rgba(184, 132, 242, 0.44);
+  --planet-halo: rgba(164, 108, 228, 0.22);
+  --planet-crack: #f0dfff;
+}
+
+.planet-backdrop.is-aurora {
+  --planet-glow: hsla(var(--aurora-hue, 268deg) 90% 66% / 0.48);
+  --planet-halo: hsla(var(--aurora-hue, 268deg) 86% 62% / 0.24);
+  --planet-crack: #ffffff;
+}
+
+.planet-anchor {
+  position: absolute;
+  top: clamp(6vh, 9vh, 11vh);
+  right: clamp(-140px, -7vw, -70px);
+  width: clamp(290px, 38vw, 560px);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  opacity: 0.72;
+  transition: opacity 360ms ease;
+}
+
+:root[data-theme='light'] .planet-anchor {
+  opacity: 0.44;
+}
+
+.planet-ambient-glow {
+  position: absolute;
+  inset: -42%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--planet-glow) 0%,
+    var(--planet-halo) 36%,
+    transparent 68%
+  );
+}
+
+.planet-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.planet-slot.is-zooming-in {
+  will-change: transform, opacity;
+  animation: planetZoomIn 580ms cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
+}
+
+@keyframes planetZoomIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.16) rotate(-18deg);
+  }
+  52% {
+    opacity: 0.96;
+    transform: scale(1.06) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.planet-float {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  animation: planetDrift 14s ease-in-out infinite;
+}
+
+@keyframes planetDrift {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(2.5deg);
+  }
+}
+
+.planet-body {
+  position: relative;
+  width: 72%;
+  height: 72%;
+  display: grid;
+  place-items: center;
+}
+
+.planet-sphere {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  z-index: 2;
+  box-shadow:
+    inset -28px -32px 64px rgba(5, 8, 18, 0.72),
+    0 0 60px var(--planet-glow);
+}
+
+.planet-surface {
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+}
+
+.planet-terminator {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 28% 26%,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.04) 36%,
+    rgba(6, 9, 20, 0.56) 78%,
+    rgba(4, 6, 14, 0.86) 100%
+  );
+}
+
+.planet-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 10px 10px 28px rgba(255, 255, 255, 0.26);
+}
+
+/* Individual Planet Surfaces */
+.planet-body.is-neptune .planet-surface {
+  background:
+    linear-gradient(166deg, transparent 22%, rgba(180, 206, 255, 0.22) 26%, transparent 32%, transparent 60%, rgba(120, 152, 255, 0.2) 64%, transparent 72%),
+    radial-gradient(circle at 30% 26%, #a8c0ff 0%, #5c73ea 44%, #25348a 82%, #131b4f 100%);
+}
+
+.planet-body.is-sun .planet-sphere {
+  box-shadow:
+    0 0 72px rgba(255, 178, 56, 0.65),
+    0 0 110px rgba(245, 128, 30, 0.3);
+}
+
+.planet-body.is-sun .planet-surface {
+  background:
+    radial-gradient(circle at 40% 35%, rgba(255, 250, 214, 0.92) 0%, rgba(255, 198, 76, 0.82) 34%, transparent 62%),
+    radial-gradient(circle at 65% 68%, rgba(255, 120, 32, 0.75) 0%, transparent 56%),
+    radial-gradient(circle at 50% 50%, #ffe999 0%, #ffad33 48%, #e66a17 86%, #b83f0d 100%);
+}
+
+.planet-body.is-sun .planet-terminator {
+  background: radial-gradient(
+    circle at 34% 30%,
+    rgba(255, 255, 232, 0.38) 0%,
+    transparent 52%,
+    rgba(196, 68, 12, 0.32) 100%
+  );
+}
+
+.planet-corona {
+  position: absolute;
+  inset: -16%;
+  border-radius: 50%;
+  z-index: 1;
+  background: radial-gradient(
+    circle,
+    rgba(255, 214, 102, 0.48) 44%,
+    rgba(255, 146, 38, 0.24) 64%,
+    transparent 76%
+  );
+  animation: sunCoronaPulse 5.2s ease-in-out infinite;
+}
+
+@keyframes sunCoronaPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+.planet-body.is-mercury .planet-surface {
+  background:
+    radial-gradient(circle at 62% 38%, rgba(20, 44, 58, 0.26) 0 8%, transparent 10%),
+    radial-gradient(circle at 36% 62%, rgba(20, 44, 58, 0.22) 0 11%, transparent 13%),
+    radial-gradient(circle at 56% 68%, rgba(255, 255, 255, 0.14) 0 6%, transparent 8%),
+    radial-gradient(circle at 28% 28%, #cef3fc 0%, #59bdd6 42%, #246880 78%, #123342 100%);
+}
+
+.planet-body.is-mars .planet-surface {
+  background:
+    radial-gradient(ellipse 32% 14% at 46% 12%, rgba(255, 240, 232, 0.34), transparent 72%),
+    radial-gradient(circle at 64% 48%, rgba(92, 22, 16, 0.32) 0 14%, transparent 22%),
+    radial-gradient(circle at 34% 66%, rgba(110, 28, 20, 0.26) 0 10%, transparent 16%),
+    radial-gradient(circle at 30% 26%, #ffc1b0 0%, #e66450 44%, #9c2f22 80%, #521410 100%);
+}
+
+.planet-body.is-jupiter .planet-surface {
+  background:
+    radial-gradient(ellipse 14% 8% at 62% 62%, rgba(186, 68, 42, 0.56), transparent 78%),
+    linear-gradient(
+      166deg,
+      #f2d8bf 0%,
+      #cf8b5e 16%,
+      #f0dcc7 28%,
+      #bd6e43 42%,
+      #e6c2a0 54%,
+      #c97b4d 68%,
+      #ead4be 80%,
+      #8c4d2f 100%
+    );
+}
+
+.planet-body.is-saturn .planet-surface {
+  background:
+    linear-gradient(
+      166deg,
+      #fff4cc 0%,
+      #e0c273 24%,
+      #f4e2a6 44%,
+      #c9a453 66%,
+      #e8d18b 82%,
+      #8c6f2e 100%
+    );
+}
+
+.planet-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 172%;
+  height: 44%;
+  border-radius: 50%;
+  border: clamp(12px, 2.2vw, 24px) solid rgba(236, 208, 132, 0.52);
+  box-shadow:
+    inset 0 0 0 5px rgba(132, 102, 42, 0.28),
+    0 0 28px rgba(224, 197, 116, 0.26);
+  transform: translate(-50%, -50%) rotate(-18deg);
+  pointer-events: none;
+}
+
+.planet-ring.is-back {
+  z-index: 1;
+  clip-path: inset(0 0 50% 0);
+}
+
+.planet-ring.is-front {
+  z-index: 3;
+  clip-path: inset(50% 0 0 0);
+}
+
+.planet-body.is-venus .planet-surface {
+  background:
+    linear-gradient(156deg, transparent 18%, rgba(255, 232, 255, 0.28) 26%, transparent 36%, transparent 56%, rgba(220, 178, 255, 0.24) 64%, transparent 74%),
+    radial-gradient(circle at 30% 26%, #f3e0ff 0%, #b478f0 46%, #5c3196 82%, #2d1654 100%);
+}
+
+.planet-body.is-aurora .planet-surface {
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.72) 0%, hsla(var(--aurora-hue, 268deg) 92% 72% / 0.9) 34%, hsla(calc(var(--aurora-hue, 268deg) + 95deg) 86% 52% / 0.95) 74%, hsla(calc(var(--aurora-hue, 268deg) + 185deg) 78% 28% / 1) 100%);
+}
+
+/* Crack & Shatter Transition */
+.planet-shatter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 4;
+}
+
+.planet-shockwave {
+  position: absolute;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  border: 2px solid var(--planet-crack);
+  box-shadow: 0 0 28px var(--planet-glow);
+  animation: planetShockwave 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes planetShockwave {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.planet-shard {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  will-change: transform, opacity;
+  animation: planetShardFly 620ms cubic-bezier(0.22, 0.9, 0.32, 1) forwards;
+}
+
+@keyframes planetShardFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(calc(var(--shard-dx) * 0.08), calc(var(--shard-dy) * 0.08)) scale(1.02) rotate(calc(var(--shard-rot) * 0.12));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--shard-dx), var(--shard-dy)) scale(0.66) rotate(var(--shard-rot));
+  }
+}
+
+.planet-cracks {
+  position: absolute;
+  width: 72%;
+  height: 72%;
+  z-index: 5;
+  stroke: var(--planet-crack);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 8px var(--planet-crack));
+  animation: planetCrackFlash 340ms ease-out forwards;
+}
+
+@keyframes planetCrackFlash {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.01);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+
+/* Planetary Mini Swatches */
+.accent-dot-btn.is-planet {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  box-shadow:
+    inset -3px -3px 6px rgba(0, 0, 0, 0.34),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.26);
+}
+
+.accent-dot-btn.is-planet.is-saturn::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 50%;
+  height: 7px;
+  border-radius: 50%;
+  border: 2px solid rgba(246, 224, 150, 0.9);
+  transform: translateY(-50%) rotate(-18deg);
+  pointer-events: none;
+}
+
+.accent-dot-btn.is-planet.is-sun {
+  box-shadow:
+    0 0 10px rgba(255, 174, 52, 0.6),
+    inset -2px -2px 5px rgba(176, 62, 12, 0.32),
+    inset 2px 2px 4px rgba(255, 250, 210, 0.55);
+}
+
+.accent-dot-btn.is-planet.is-active {
+  transform: scale(1.14);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--accent),
+    0 0 14px var(--accent-soft);
+}
+
+@media (max-width: 640px) {
+  .planet-anchor {
+    top: 4vh;
+    right: -110px;
+    width: clamp(230px, 66vw, 320px);
+    opacity: 0.55;
+  }
+
+  :root[data-theme='light'] .planet-anchor {
+    opacity: 0.34;
+  }
+}
+
+@keyframes planetCalmFade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.planet-slot.is-calm-fade {
+  animation: planetCalmFade 220ms ease-out forwards;
+}
+
+:root[data-motion='reduced'] .planet-ambient-glow {
+  filter: none;
+  transition: none;
+}
+
+:root[data-motion='reduced'] .planet-float,
+:root[data-motion='reduced'] .planet-corona,
+:root[data-motion='reduced'] .planet-slot.is-zooming-in {
+  animation: none !important;
+}
+
+:root[data-motion='reduced'] .planet-slot.is-calm-fade {
+  animation: planetCalmFade 220ms ease-out forwards !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet-float,
+  .planet-corona,
+  .planet-slot.is-zooming-in,
+  .planet-slot.is-calm-fade {
+    animation: none !important;
+  }
+}

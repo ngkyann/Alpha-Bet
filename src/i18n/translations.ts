@@ -258,10 +258,13 @@ export interface Translations {
   }
   accent: {
     label: string
-    indigo: string
-    gold: string
-    cyan: string
-    violet: string
+    neptune: string
+    sun: string
+    mercury: string
+    mars: string
+    jupiter: string
+    saturn: string
+    venus: string
     aurora: string
     auroraUnlocked: string
     auroraDisabled: string
@@ -630,14 +633,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       hints: '↑↓ · Enter · Esc',
     },
     accent: {
-      label: 'Accent',
-      indigo: 'Indigo',
-      gold: 'Gold',
-      cyan: 'Cyan',
-      violet: 'Violet',
+      label: 'Planet',
+      neptune: 'Neptune',
+      sun: 'Sun',
+      mercury: 'Mercury',
+      mars: 'Mars',
+      jupiter: 'Jupiter',
+      saturn: 'Saturn',
+      venus: 'Venus',
       aurora: 'Aurora',
       auroraUnlocked: 'Aurora ON',
-      auroraDisabled: 'Indigo',
+      auroraDisabled: 'Neptune',
     },
     pwa: {
       installApp: 'Install',
@@ -747,26 +753,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
   vi: {
     htmlLang: 'vi',
     nav: {
-      directory: 'Apps',
+      directory: 'Ứng dụng',
       favorites: 'Đã lưu',
-      about: 'Info',
+      about: 'Giới thiệu',
       primaryNavLabel: 'Điều hướng',
     },
     theme: {
-      system: 'Auto',
+      system: 'Tự động',
       light: 'Sáng',
       dark: 'Tối',
       switchToLight: 'Chế độ sáng',
       switchToDark: 'Chế độ tối',
     },
     footer: {
-      tagline: 'Hub hệ sinh thái Alpha',
+      tagline: 'Trung tâm Alpha',
       copyright: '© 2026 Alpha-Bet',
     },
     titles: {
       home: 'Alpha-Bet',
       favorites: 'Đã lưu — Alpha-Bet',
-      about: 'Info — Alpha-Bet',
+      about: 'Giới thiệu — Alpha-Bet',
       notFound: '404 — Alpha-Bet',
       appNotFound: 'Không thấy — Alpha-Bet',
       appComingSoon: (name) => `${name} — Sắp có | Alpha-Bet`,
@@ -807,18 +813,18 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     actions: {
       open: 'Mở',
       download: 'Tải',
-      info: 'Info',
+      info: 'Chi tiết',
       done: 'Xong',
       infoPage: 'Chi tiết',
-      backToDirectory: 'Apps',
+      backToDirectory: 'Ứng dụng',
       backToApp: (name) => name,
-      returnToDirectory: 'Apps',
-      exploreDirectory: 'Apps',
+      returnToDirectory: 'Ứng dụng',
+      exploreDirectory: 'Ứng dụng',
     },
     status: {
       comingSoon: 'Sắp có',
       webLive: 'Web',
-      liveOnWeb: 'Web Live',
+      liveOnWeb: 'Web trực tuyến',
       androidApk: 'APK',
       available: 'Có',
       checking: '...',
@@ -850,7 +856,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     descriptions: {
       androidOnly: 'Android APK',
-      webOnly: 'Web app',
+      webOnly: 'Ứng dụng Web',
       multiPlatform: 'Web · Android · Windows',
       reservedSlot: 'Chỗ trống',
       versionInEcosystem: (version) => `v${version}`,
@@ -858,7 +864,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     sheet: {
       appDetailsAria: (name) => `${name}`,
       closeDetails: 'Đóng',
-      applicationEyebrow: 'APP',
+      applicationEyebrow: 'ỨNG DỤNG',
       roadmapEyebrow: 'SẮP CÓ',
       comingSoonBody: (name) => `${name} chưa phát hành.`,
     },
@@ -876,7 +882,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       notFoundTitle: 'Không thấy',
       notFoundBody: (id) => `Không có “${id}”.`,
       comingSoonBody: 'Chưa phát hành.',
-      infoEyebrow: 'INFO',
+      infoEyebrow: 'CHI TIẾT',
       infoSubtitle: '',
       checkingBundle: 'Đang kiểm...',
       finePrint: 'Chỉ bản chính thức.',
@@ -904,17 +910,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     about: {
       eyebrow: 'GIỚI THIỆU',
-      body: 'Hub chung cho các ứng dụng Alpha (Α–Ω).',
+      body: 'Trung tâm ứng dụng Alpha (Α–Ω).',
       registeredApps: 'Hoạt động',
       registeredValue: (active, total) => `${active} / ${total}`,
       supportedTargets: 'Nền tảng',
-      adaptiveDisplay: 'Theme',
-      adaptiveDisplayValue: 'Auto · Sáng · Tối',
-      repository: 'Repo',
+      adaptiveDisplay: 'Giao diện',
+      adaptiveDisplayValue: 'Tự động · Sáng · Tối',
+      repository: 'Mã nguồn',
       license: 'Giấy phép',
       licenseValue: 'MIT',
       githubButton: 'GitHub',
-      docsEyebrow: 'DOCS',
+      docsEyebrow: 'TÀI LIỆU',
       docsTitle: 'README · LICENSE',
       readmeTab: 'README',
       licenseTab: 'LICENSE',
@@ -925,7 +931,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       body: 'Sai đường dẫn.',
     },
     sidebar: {
-      ariaLabel: 'Sidebar',
+      ariaLabel: 'Thanh bên',
       installNotesEyebrow: 'LƯU Ý',
       platformMatrixEyebrow: 'NỀN TẢNG',
       installingTitle: (name) => `Cài ${name}`,
@@ -933,7 +939,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       androidTitle: 'Android (.apk)',
       androidGuide: 'Tải & cài APK.',
       windowsMsiTitle: 'Windows (.msi)',
-      windowsMsiGuide: 'Chạy file .msi.',
+      windowsMsiGuide: 'Chạy tệp .msi.',
       windowsZipTitle: 'Windows (.zip)',
       windowsZipGuide: 'Giải nén & chạy.',
       webBrowserTitle: 'Web',
@@ -953,7 +959,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       noChangelog: 'Trống.',
       viewRelease: 'GitHub',
       loadingMeta: 'Đang tải...',
-      syncDelayNotice: 'Sync 00:00 UTC · Có thể trễ 1 ngày',
+      syncDelayNotice: 'Đồng bộ 00:00 UTC · Có thể trễ 1 ngày',
     },
     share: {
       copyLink: 'Chép',
@@ -982,16 +988,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       dialogLabel: 'Lệnh',
       empty: 'Trống.',
       groups: {
-        apps: 'App',
+        apps: 'Ứng dụng',
         navigation: 'Đi',
         appearance: 'Giao diện',
       },
       openWeb: (name) => `${name} Web`,
       downloadApp: (name) => `Tải ${name}`,
-      appInfo: (name) => `${name} Info`,
-      themeSystem: 'Theme: Auto',
-      themeLight: 'Theme: Sáng',
-      themeDark: 'Theme: Tối',
+      appInfo: (name) => `${name} chi tiết`,
+      themeSystem: 'Giao diện: Tự động',
+      themeLight: 'Giao diện: Sáng',
+      themeDark: 'Giao diện: Tối',
       langVi: 'Ngôn ngữ: VI',
       langEn: 'Ngôn ngữ: EN',
       accentPrefix: (name) => name,
@@ -1001,18 +1007,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       hints: '↑↓ · Enter · Esc',
     },
     accent: {
-      label: 'Màu',
-      indigo: 'Indigo',
-      gold: 'Gold',
-      cyan: 'Cyan',
-      violet: 'Violet',
-      aurora: 'Aurora',
-      auroraUnlocked: 'Aurora BẬT',
-      auroraDisabled: 'Indigo',
+      label: 'Hành tinh',
+      neptune: 'Hải Vương',
+      sun: 'Mặt trời',
+      mercury: 'Thủy tinh',
+      mars: 'Hỏa tinh',
+      jupiter: 'Mộc tinh',
+      saturn: 'Thổ tinh',
+      venus: 'Kim tinh',
+      aurora: 'Cực quang',
+      auroraUnlocked: 'Cực quang BẬT',
+      auroraDisabled: 'Hải Vương',
     },
     pwa: {
       installApp: 'Cài',
-      commandLabel: 'Cài App',
+      commandLabel: 'Cài ứng dụng',
     },
     trivia: {
       eyebrow: 'HY LẠP',
@@ -1055,7 +1064,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addedToast: (name) => `Đã lưu ${name}`,
       removedToast: (name) => `Đã bỏ ${name}`,
       switchedFavorites: 'Đã lưu',
-      switchedDirectory: 'Apps',
+      switchedDirectory: 'Ứng dụng',
     },
     shortcuts: {
       dialogLabel: 'Phím',
@@ -1067,7 +1076,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         view: 'Xem',
       },
       items: {
-        favoritesToggle: 'Apps ↔ Đã lưu',
+        favoritesToggle: 'Ứng dụng ↔ Đã lưu',
         commandPalette: 'Lệnh',
         keymap: 'Phím tắt',
         settings: 'Cài đặt',
@@ -1092,18 +1101,18 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         updates: 'Dữ liệu',
       },
       languageLabel: 'Ngôn ngữ',
-      themeLabel: 'Theme',
+      themeLabel: 'Giao diện',
       accentLabel: 'Màu',
       defaultViewLabel: 'Xem',
       starfieldLabel: 'Nền sao',
-      starfieldDesc: 'Parallax',
+      starfieldDesc: 'Chiều sâu động',
       tiltLabel: 'Nghiêng 3D',
       tiltDesc: 'Ánh sáng thẻ',
       reducedMotionLabel: 'Nhẹ',
       reducedMotionDesc: 'Giảm động',
       hapticLabel: 'Rung',
       hapticDesc: 'Khi chạm',
-      clearCache: 'Xóa cache',
+      clearCache: 'Xóa bộ nhớ',
       cacheCleared: 'Đã xóa.',
       resetDefaults: 'Đặt lại',
       defaultsRestored: 'Đã đặt lại.',

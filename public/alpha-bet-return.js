@@ -50,15 +50,22 @@
   }
 
   function getAccentColors(dark) {
-    var accent = readStorage('alpha-bet-accent') || 'indigo'
+    var accent = readStorage('alpha-bet-accent') || 'neptune'
     var map = {
+      neptune: dark ? { solid: '#9aa8ff', soft: 'rgba(154,168,255,0.55)' } : { solid: '#4f61c4', soft: 'rgba(79,97,196,0.45)' },
       indigo: dark ? { solid: '#9aa8ff', soft: 'rgba(154,168,255,0.55)' } : { solid: '#4f61c4', soft: 'rgba(79,97,196,0.45)' },
+      sun: dark ? { solid: '#ffb454', soft: 'rgba(255,180,84,0.55)' } : { solid: '#c96a1b', soft: 'rgba(201,106,27,0.45)' },
       gold: dark ? { solid: '#ffb454', soft: 'rgba(255,180,84,0.55)' } : { solid: '#c96a1b', soft: 'rgba(201,106,27,0.45)' },
+      mercury: dark ? { solid: '#56d3ff', soft: 'rgba(86,211,255,0.55)' } : { solid: '#0f82a8', soft: 'rgba(15,130,168,0.45)' },
       cyan: dark ? { solid: '#56d3ff', soft: 'rgba(86,211,255,0.55)' } : { solid: '#0f82a8', soft: 'rgba(15,130,168,0.45)' },
-      violet: dark ? { solid: '#c09dff', soft: 'rgba(192,157,255,0.55)' } : { solid: '#7a4fd1', soft: 'rgba(122,79,209,0.45)' },
-      aurora: dark ? { solid: '#c09dff', soft: 'rgba(192,157,255,0.55)' } : { solid: '#7a4fd1', soft: 'rgba(122,79,209,0.45)' },
+      mars: dark ? { solid: '#ff8b78', soft: 'rgba(255,139,120,0.55)' } : { solid: '#c4412c', soft: 'rgba(196,65,44,0.45)' },
+      jupiter: dark ? { solid: '#f0b284', soft: 'rgba(240,178,132,0.55)' } : { solid: '#a65f30', soft: 'rgba(166,95,48,0.45)' },
+      saturn: dark ? { solid: '#f0d788', soft: 'rgba(240,215,136,0.55)' } : { solid: '#9c7926', soft: 'rgba(156,121,38,0.45)' },
+      venus: dark ? { solid: '#cca8ff', soft: 'rgba(204,168,255,0.55)' } : { solid: '#7a4fd1', soft: 'rgba(122,79,209,0.45)' },
+      violet: dark ? { solid: '#cca8ff', soft: 'rgba(204,168,255,0.55)' } : { solid: '#7a4fd1', soft: 'rgba(122,79,209,0.45)' },
+      aurora: dark ? { solid: '#cca8ff', soft: 'rgba(204,168,255,0.55)' } : { solid: '#7a4fd1', soft: 'rgba(122,79,209,0.45)' },
     }
-    return map[accent] || map.indigo
+    return map[accent] || map.neptune
   }
 
   function buildStyles(dark) {

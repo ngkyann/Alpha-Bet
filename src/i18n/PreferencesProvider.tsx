@@ -8,7 +8,13 @@ import {
 } from '../services/shortcutUtils'
 import type { ResolvedTheme, ThemeMode } from '../types/app'
 import { OverlayContext } from './overlayContext'
-import { PreferencesContext, type AccentPreset, type DirectoryViewMode } from './preferencesContext'
+import {
+  DEFAULT_ACCENT_PRESET,
+  PreferencesContext,
+  normalizeAccentPreset,
+  type AccentPreset,
+  type DirectoryViewMode,
+} from './preferencesContext'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -77,20 +83,10 @@ function readStoredTheme(): ThemeMode {
 
 function readStoredAccent(): AccentPreset {
   try {
-    const saved = localStorage.getItem(ACCENT_STORAGE_KEY)
-    if (
-      saved === 'indigo' ||
-      saved === 'gold' ||
-      saved === 'cyan' ||
-      saved === 'violet' ||
-      saved === 'aurora'
-    ) {
-      return saved
-    }
+    return normalizeAccentPreset(localStorage.getItem(ACCENT_STORAGE_KEY))
   } catch {
-    // Ignore storage read errors.
+    return DEFAULT_ACCENT_PRESET
   }
-  return 'indigo'
 }
 
 function readStoredView(): DirectoryViewMode {
@@ -371,7 +367,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const resetPreferences = useCallback(() => {
     triggerHaptic(10)
     setThemeState('system')
-    setAccentState('indigo')
+    setAccentState(DEFAULT_ACCENT_PRESET)
     hapticRef.current = true
     writeHapticPreference(true)
     setHapticState(true)

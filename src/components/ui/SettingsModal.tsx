@@ -21,7 +21,7 @@ import { useModalDialog } from '../../hooks/useModalDialog'
 import { useOverlay } from '../../hooks/useOverlay'
 import { usePreferences } from '../../hooks/usePreferences'
 import { useToast } from '../../hooks/useToast'
-import { ACCENT_PRESETS } from '../../i18n/preferencesContext'
+import { ACCENT_PRESETS, DEFAULT_ACCENT_PRESET } from '../../i18n/preferencesContext'
 import { clearProbeCaches } from '../../services/appRegistry'
 import { clearReleaseCache } from '../../services/githubReleases'
 import { triggerHaptic } from '../../services/haptics'
@@ -270,8 +270,8 @@ function SettingsDialog({
                   <button
                     key={preset.id}
                     type="button"
-                    className={`accent-dot-btn ${accent === preset.id ? 'is-active' : ''}`}
-                    style={{ backgroundColor: preset.swatch }}
+                    className={`accent-dot-btn is-planet is-${preset.id} ${accent === preset.id ? 'is-active' : ''}`}
+                    style={{ background: preset.gradient }}
                     onClick={() => setAccent(preset.id)}
                     aria-label={`${t.accent.label}: ${t.accent[preset.id]}`}
                     aria-pressed={accent === preset.id}
@@ -281,8 +281,8 @@ function SettingsDialog({
                 {(auroraUnlocked || accent === 'aurora') && (
                   <button
                     type="button"
-                    className={`accent-dot-btn aurora-swatch ${accent === 'aurora' ? 'is-active' : ''}`}
-                    onClick={() => setAccent(accent === 'aurora' ? 'indigo' : 'aurora')}
+                    className={`accent-dot-btn is-planet aurora-swatch ${accent === 'aurora' ? 'is-active' : ''}`}
+                    onClick={() => setAccent(accent === 'aurora' ? DEFAULT_ACCENT_PRESET : 'aurora')}
                     aria-label={`${t.accent.label}: ${t.accent.aurora}`}
                     aria-pressed={accent === 'aurora'}
                     title={t.accent.aurora}

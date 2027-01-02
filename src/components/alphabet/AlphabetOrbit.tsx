@@ -18,6 +18,7 @@ interface AlphabetOrbitProps {
   liveWebIds: ReadonlySet<string>
   favoriteIds?: ReadonlySet<string>
   query: string
+  isActive?: boolean
   onReset: () => void
   onRecordRecent?: (appId: string) => void
 }
@@ -43,6 +44,7 @@ export function AlphabetOrbit({
   liveWebIds,
   favoriteIds,
   query,
+  isActive = true,
   onReset,
   onRecordRecent,
 }: AlphabetOrbitProps) {
@@ -74,6 +76,7 @@ export function AlphabetOrbit({
     lastPointerX: 0,
     lastPointerY: 0,
     lastMoveTime: 0,
+    lastActiveTime: 0,
   })
 
   useEffect(() => {
@@ -89,57 +92,70 @@ export function AlphabetOrbit({
   }, [])
 
   // Drives continuous orbit rotation, drag inertia, and warp acceleration via GPU transforms.
-  // Scopes counter-rotation CSS variables directly to each layer and pauses when tab is hidden.
+  // Pauses rAF when hidden (or off-tab) while fast-forwarding angles on resume so it feels seamless.
   useEffect(() => {
     const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const state = stateRef.current
     let rafId = 0
     let prevTime = performance.now()
 
     const applyAngles = () => {
-      const s = stateRef.current
       if (outerLayerRef.current) {
-        const outerStr = `${s.outerAngle.toFixed(2)}deg`
+        const outerStr = `${state.outerAngle.toFixed(2)}deg`
         outerLayerRef.current.style.setProperty('--outer-angle', outerStr)
         outerLayerRef.current.style.transform = `rotate(${outerStr})`
       }
       if (innerLayerRef.current) {
-        const innerStr = `${s.innerAngle.toFixed(2)}deg`
+        const innerStr = `${state.innerAngle.toFixed(2)}deg`
         innerLayerRef.current.style.setProperty('--inner-angle', innerStr)
         innerLayerRef.current.style.transform = `rotate(${innerStr})`
       }
       if (innerRingRef.current) {
-        innerRingRef.current.style.transform = `translate(-50%, -50%) rotate(${s.ringAngle.toFixed(2)}deg)`
+        innerRingRef.current.style.transform = `translate(-50%, -50%) rotate(${state.ringAngle.toFixed(2)}deg)`
       }
     }
 
     const tick = (now: number) => {
       const dt = Math.min((now - prevTime) / 1000, 0.08)
       prevTime = now
-      const s = stateRef.current
 
-      const targetWarp = s.warping ? WARP_MULTIPLIER : 1
-      s.warpFactor += (targetWarp - s.warpFactor) * Math.min(1, dt * 5.2)
+      const targetWarp = state.warping ? WARP_MULTIPLIER : 1
+      state.warpFactor += (targetWarp - state.warpFactor) * Math.min(1, dt * 5.2)
 
-      if (!s.dragging) {
-        s.outerAngle = (s.outerAngle + (BASE_OUTER_DPS * s.warpFactor + s.dragVelocity) * dt) % 360
-        s.innerAngle = (s.innerAngle + (BASE_INNER_DPS * s.warpFactor - s.dragVelocity * 1.15) * dt) % 360
-        s.ringAngle = (s.ringAngle + (BASE_RING_DPS * s.warpFactor + s.dragVelocity * 0.6) * dt) % 360
-        s.dragVelocity *= Math.pow(0.24, dt)
-        if (Math.abs(s.dragVelocity) < 0.08) {
-          s.dragVelocity = 0
+      if (!state.dragging) {
+        state.outerAngle = (state.outerAngle + (BASE_OUTER_DPS * state.warpFactor + state.dragVelocity) * dt) % 360
+        state.innerAngle = (state.innerAngle + (BASE_INNER_DPS * state.warpFactor - state.dragVelocity * 1.15) * dt) % 360
+        state.ringAngle = (state.ringAngle + (BASE_RING_DPS * state.warpFactor + state.dragVelocity * 0.6) * dt) % 360
+        state.dragVelocity *= Math.pow(0.24, dt)
+        if (Math.abs(state.dragVelocity) < 0.08) {
+          state.dragVelocity = 0
         }
       }
 
       applyAngles()
-      if (!document.hidden) {
+      if (!document.hidden && isActive) {
         rafId = window.requestAnimationFrame(tick)
       }
     }
 
     const syncLoop = () => {
       window.cancelAnimationFrame(rafId)
-      if (prefReducedMotion || motionMedia.matches || document.hidden) return
-      prevTime = performance.now()
+      if (prefReducedMotion || motionMedia.matches || document.hidden || !isActive) {
+        if (state.lastActiveTime === 0) {
+          state.lastActiveTime = performance.now()
+        }
+        return
+      }
+      const now = performance.now()
+      if (state.lastActiveTime > 0) {
+        const elapsedSec = Math.min((now - state.lastActiveTime) / 1000, 3600)
+        state.outerAngle = (state.outerAngle + BASE_OUTER_DPS * elapsedSec) % 360
+        state.innerAngle = (state.innerAngle + BASE_INNER_DPS * elapsedSec) % 360
+        state.ringAngle = (state.ringAngle + BASE_RING_DPS * elapsedSec) % 360
+        state.lastActiveTime = 0
+        applyAngles()
+      }
+      prevTime = now
       rafId = window.requestAnimationFrame(tick)
     }
 
@@ -148,10 +164,13 @@ export function AlphabetOrbit({
     motionMedia.addEventListener('change', syncLoop)
     return () => {
       window.cancelAnimationFrame(rafId)
+      if (state.lastActiveTime === 0) {
+        state.lastActiveTime = performance.now()
+      }
       document.removeEventListener('visibilitychange', syncLoop)
       motionMedia.removeEventListener('change', syncLoop)
     }
-  }, [prefReducedMotion])
+  }, [isActive, prefReducedMotion])
 
   const getPointerAngle = (clientX: number, clientY: number) => {
     const el = stageRef.current

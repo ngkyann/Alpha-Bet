@@ -5,6 +5,7 @@ import { Header } from './components/layout/Header'
 import { ScrollToTop } from './components/layout/ScrollToTop'
 import { CommandPalette } from './components/ui/CommandPalette'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
+import { PlanetBackdrop } from './components/ui/PlanetBackdrop'
 import { SettingsModal } from './components/ui/SettingsModal'
 import { ShortcutsModal } from './components/ui/ShortcutsModal'
 import { StarfieldBackground } from './components/ui/StarfieldBackground'
@@ -118,6 +119,7 @@ function AppShell() {
     <ErrorBoundary resetKey={pathname}>
       <GlobalShortcuts />
       <ScrollToTop />
+      <PlanetBackdrop />
       <StarfieldBackground />
       <div className="app-shell">
         <Header />

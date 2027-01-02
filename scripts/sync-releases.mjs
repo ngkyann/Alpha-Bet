@@ -9,7 +9,13 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.resolve(__dirname, '..')
 const MANIFEST_PATH = path.join(ROOT_DIR, 'manifest', 'apps.json')
+const README_PATH = path.join(ROOT_DIR, 'README.md')
+const ALPHABET_PATH = path.join(ROOT_DIR, 'src', 'data', 'alphabet.ts')
 const PUBLIC_APP_DIR = path.join(ROOT_DIR, 'public', 'app')
+const README_APPS_TABLE_START = '<!-- apps-table:start -->'
+const README_APPS_TABLE_END = '<!-- apps-table:end -->'
+const README_APPS_MANIFEST_START = '<!-- apps-manifest:start -->'
+const README_APPS_MANIFEST_END = '<!-- apps-manifest:end -->'
 const API_TIMEOUT_MS = 15_000
 const DOWNLOAD_TIMEOUT_MS = 120_000
 
@@ -286,6 +292,127 @@ async function syncWebBundle(appId, webAsset, latestVersion) {
   }
 }
 
+export function parseAlphabetSource(source) {
+  const map = new Map()
+  const pattern = /id:\s*'([^']+)',\s*name:\s*'([^']+)',\s*symbol:\s*'([^']+)',\s*lowercase:\s*'[^']+',\s*order:\s*(\d+)/g
+  let match
+  while ((match = pattern.exec(source)) !== null) {
+    map.set(match[1].toLowerCase(), {
+      id: match[1].toLowerCase(),
+      name: match[2],
+      symbol: match[3],
+      order: Number(match[4]),
+    })
+  }
+  return map
+}
+
+function getFileExtLabel(url) {
+  if (typeof url !== 'string' || !url) return null
+  try {
+    const pathname = new URL(url).pathname.toLowerCase()
+    const match = pathname.match(/(\.(?:apk|msi|exe|zip))$/)
+    return match ? match[1] : null
+  } catch {
+    return null
+  }
+}
+
+export function formatPlatformsSummary(appId, entry) {
+  const parts = []
+  if (entry.web) {
+    parts.push(`Web (\`/app/${appId}/\`)`)
+  }
+  if (entry.downloads?.android) {
+    const ext = getFileExtLabel(entry.downloads.android) || '.apk'
+    parts.push(`Android (\`${ext}\`)`)
+  }
+  if (entry.downloads?.windows) {
+    const ext = getFileExtLabel(entry.downloads.windows) || '.msi'
+    parts.push(`Windows (\`${ext}\`)`)
+  }
+  return parts.length > 0 ? parts.join(', ') : '—'
+}
+
+export function renderAppsTableMarkdown(manifest, alphabetMap = new Map()) {
+  const entries = Object.entries(manifest).sort(([idA], [idB]) => {
+    const orderA = alphabetMap.get(idA.toLowerCase())?.order ?? Number.MAX_SAFE_INTEGER
+    const orderB = alphabetMap.get(idB.toLowerCase())?.order ?? Number.MAX_SAFE_INTEGER
+    if (orderA !== orderB) return orderA - orderB
+    return idA.localeCompare(idB)
+  })
+
+  const lines = [
+    '| Order | Letter | App | Version | Platforms | Repository |',
+    '| --- | --- | --- | --- | --- | --- |',
+  ]
+
+  for (const [appId, entry] of entries) {
+    const meta = alphabetMap.get(appId.toLowerCase())
+    const orderLabel = meta ? String(meta.order).padStart(2, '0') : '—'
+    const symbolLabel = meta ? meta.symbol : '—'
+    const versionLabel = entry.version ? `\`${entry.version}\`` : '—'
+    const platformsLabel = formatPlatformsSummary(appId, entry)
+    const repo = parseGitHubRepo(entry.repository)
+    const repoLabel = repo
+      ? `[${repo.owner}/${repo.repo}](${entry.repository})`
+      : entry.repository || '—'
+    lines.push(
+      `| \`${orderLabel}\` | \`${symbolLabel}\` | **${entry.name}** | ${versionLabel} | ${platformsLabel} | ${repoLabel} |`,
+    )
+  }
+
+  return lines.join('\n')
+}
+
+function replaceMarkerBlock(content, startMarker, endMarker, body, eol) {
+  const startIdx = content.indexOf(startMarker)
+  const endIdx = content.indexOf(endMarker)
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) return content
+  const normalizedBody = body.replace(/\r?\n/g, eol)
+  const before = content.slice(0, startIdx + startMarker.length)
+  const after = content.slice(endIdx)
+  return `${before}${eol}${normalizedBody}${eol}${after}`
+}
+
+export function updateReadmeFromManifest(readmeContent, manifest, alphabetMap = new Map()) {
+  const eol = readmeContent.includes('\r\n') ? '\r\n' : '\n'
+  const tableMd = renderAppsTableMarkdown(manifest, alphabetMap)
+  const manifestBlock = `\`\`\`json\n${JSON.stringify(manifest, null, 2)}\n\`\`\``
+  let updated = replaceMarkerBlock(
+    readmeContent,
+    README_APPS_TABLE_START,
+    README_APPS_TABLE_END,
+    tableMd,
+    eol,
+  )
+  updated = replaceMarkerBlock(
+    updated,
+    README_APPS_MANIFEST_START,
+    README_APPS_MANIFEST_END,
+    manifestBlock,
+    eol,
+  )
+  return updated
+}
+
+function syncReadmeWithManifest(manifest, checkOnly) {
+  if (!fs.existsSync(README_PATH)) return false
+  const alphabetMap = fs.existsSync(ALPHABET_PATH)
+    ? parseAlphabetSource(fs.readFileSync(ALPHABET_PATH, 'utf8'))
+    : new Map()
+  const currentReadme = fs.readFileSync(README_PATH, 'utf8')
+  const nextReadme = updateReadmeFromManifest(currentReadme, manifest, alphabetMap)
+  if (nextReadme === currentReadme) return false
+  if (checkOnly) {
+    console.log('  • README.md is out of sync with manifest/apps.json')
+    return true
+  }
+  fs.writeFileSync(README_PATH, nextReadme, 'utf8')
+  console.log('✓ Updated README.md')
+  return true
+}
+
 async function main() {
   const targetAppFilter = parseTargetApp(process.argv.slice(2))
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'))
@@ -367,7 +494,9 @@ async function main() {
     console.log('✓ Updated manifest/apps.json')
   }
 
-  if (CHECK_ONLY && changed) {
+  const readmeChanged = syncReadmeWithManifest(manifest, CHECK_ONLY)
+
+  if (CHECK_ONLY && (changed || readmeChanged)) {
     console.log('Updates are available.')
     process.exitCode = 1
   }

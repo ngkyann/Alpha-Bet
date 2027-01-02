@@ -311,9 +311,9 @@ function CommandPaletteDialog({
         id: `accent-${preset.id}`,
         group: 'appearance',
         label: t.command.accentPrefix(name),
-        keywords: `accent color mau nhan ${preset.id} ${name}`,
+        keywords: `accent color planet hanh tinh ${preset.id} ${name}`,
         active: accent === preset.id,
-        swatch: preset.swatch,
+        swatch: preset.gradient,
         Icon: Palette,
         run: () => setAccent(preset.id),
       })

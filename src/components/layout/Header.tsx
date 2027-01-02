@@ -41,7 +41,7 @@ export function Header() {
     if (recent.length >= AURORA_TAP_COUNT) {
       event.preventDefault()
       tapTimesRef.current = []
-      const next = accent === 'aurora' ? 'indigo' : 'aurora'
+      const next = accent === 'aurora' ? 'neptune' : 'aurora'
       setAccent(next)
       showToast(next === 'aurora' ? t.accent.auroraUnlocked : t.accent.auroraDisabled, 'info')
     }
